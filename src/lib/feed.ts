@@ -4,6 +4,7 @@ import { withoutBlocked } from '@/lib/blocks';
 import type { Person } from '@/lib/posts';
 import { parseRecipe, type Recipe } from '@/lib/recipe';
 import { supabase } from '@/lib/supabase';
+import { track } from '@/lib/track';
 
 // Home feed (design flow 15): signature dishes from the cooks and communities a member watches.
 // Orders and today's dishes live on Menu, not here.
@@ -169,6 +170,7 @@ export async function setSaved(me: string, postId: string, saved: boolean): Prom
     : supabase.from('saved_posts').delete().eq('post_id', postId).eq('user_id', me);
   const { error } = await q;
   if (error && error.code !== '23505') throw error;
+  track(saved ? 'save' : 'unsave', { type: 'post', id: postId });
 }
 
 export async function setLiked(me: string, postId: string, liked: boolean): Promise<void> {
@@ -177,6 +179,7 @@ export async function setLiked(me: string, postId: string, liked: boolean): Prom
     : supabase.from('likes').delete().eq('post_id', postId).eq('user_id', me);
   const { error } = await q;
   if (error && error.code !== '23505') throw error;
+  track(liked ? 'like' : 'unlike', { type: 'post', id: postId });
   dataChanged();
 }
 
@@ -250,6 +253,7 @@ export async function postSignature(me: string, caption: string, mediaPath: stri
   if (res.error && Object.keys(extra).length) res = await supabase.from('posts').insert(row).select('id').single();
   const { data, error } = res;
   if (error) throw error;
+  track('compose_posted', { value: 'signature', type: 'post', id: data.id });
   if (morePaths.length) {
     const { error: mediaError } = await supabase.from('post_media').insert(morePaths.map((path, i) => ({ post_id: data.id, position: i + 1, path })));
     if (mediaError) {

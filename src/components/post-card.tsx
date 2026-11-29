@@ -19,6 +19,7 @@ import { mediaUrl, personName } from '@/lib/posts';
 import type { Badge } from '@/lib/rankings';
 import { CriticBadge } from '@/lib/critics';
 import { VerifiedTick } from '@/lib/verified';
+import { track } from '@/lib/track';
 
 /** One signature-dish post in the Home feed (design s6): cook line, photo, caption, likes, comments, share. */
 export function PostCard({
@@ -194,7 +195,7 @@ export function PostCard({
           <Ionicons name="arrow-redo-outline" size={26} color={ui.deep} />
         </Pressable>
         {post.recipe ? (
-          <Pressable style={styles.recipePill} onPress={() => setRecipeOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Show the recipe">
+          <Pressable style={styles.recipePill} onPress={() => { track('recipe_open', { type: 'post', id: post.id }); setRecipeOpen(true); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Show the recipe">
             <MaterialIcons name="menu-book" size={15} color={colors.white} />
             <Text style={styles.recipePillText}>Recipe</Text>
           </Pressable>

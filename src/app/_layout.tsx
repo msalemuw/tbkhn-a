@@ -11,12 +11,14 @@ import { Alert } from '@/lib/alert';
 import { AppGate } from '@/components/app-gate';
 import { LiveAlerts } from '@/components/live-alerts';
 import { PositionReporter } from '@/components/position-reporter';
+import { ScreenTracker } from '@/components/screen-tracker';
 import { PushSetup } from '@/components/push-setup';
 import { WaitingBadgeSync } from '@/components/request-alerts';
 import { colors } from '@/constants/theme';
 import { applyUpdateNow } from '@/lib/auto-update';
 import { LocationProvider } from '@/lib/location';
 import { SessionProvider } from '@/lib/session';
+import { flushEvents, track } from '@/lib/track';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -27,6 +29,8 @@ if (!__DEV__) {
     ErrorUtils.setGlobalHandler((error, isFatal) => {
       if (reported) return;
       reported = true;
+      track('error', { value: isFatal ? 'fatal' : 'js', props: { name: String(error?.name ?? 'Error').slice(0, 40), message: String(error?.message ?? '').slice(0, 200) } });
+      void flushEvents();
       const text = `${isFatal ? 'FATAL ' : ''}${error?.name ?? 'Error'}: ${error?.message ?? String(error)}\n${(error?.stack ?? '').split('\n').slice(0, 6).join('\n')}`;
       try {
         Alert.alert('Something went wrong', text.slice(0, 900));
@@ -114,6 +118,7 @@ export default function RootLayout() {
       <PushSetup />
       <WaitingBadgeSync />
       <PositionReporter />
+      <ScreenTracker />
       </LocationProvider>
       </AppGate>
     </SessionProvider>

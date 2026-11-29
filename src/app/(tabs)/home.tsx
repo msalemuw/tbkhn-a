@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect } from 'expo-router';
 import { startCompose } from '@/lib/photo-flow';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -32,6 +32,7 @@ import { useDataVersion } from '@/lib/live';
 import { reportMyPosition, useMyLocation } from '@/lib/location';
 import { unreadMessageCount } from '@/lib/chat';
 import { unreadNotificationCount } from '@/lib/notifications';
+import { track } from '@/lib/track';
 import { fetchMyCommunities, type MyCommunity, personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { confirmBlock } from '@/lib/blocks';
@@ -46,9 +47,16 @@ import { useRetap } from '@/lib/tab-retap';
 
 // A post counts as seen once it has been on screen for a moment; it then ranks lower the next time Home loads.
 // Module level so the list gets the same function on every render.
+const viewedThisSession = new Set<string>();
 function onViewable({ viewableItems }: { viewableItems: { item: FeedPost }[] }) {
   const ids = viewableItems.map((v) => v.item.id);
   if (ids.length) void markPostsSeen(ids);
+  // One post_view per post per session, so repeated scrolling does not inflate the counts.
+  for (const id of ids) {
+    if (viewedThisSession.has(id)) continue;
+    viewedThisSession.add(id);
+    track('post_view', { type: 'post', id });
+  }
 }
 const VIEW_CONFIG = { itemVisiblePercentThreshold: 60, minimumViewTime: 1000 };
 
@@ -194,6 +202,13 @@ export default function Home() {
     return g.items.some((i) => !seen.includes(i.id)) ? 'unseen' : 'seen';
   };
   const [q, setQ] = useState('');
+  // A search is recorded once the member pauses typing (not on every letter).
+  useEffect(() => {
+    const words = q.trim().toLowerCase();
+    if (words.length < 2) return;
+    const t = setTimeout(() => track('search', { value: words.slice(0, 80) }), 1500);
+    return () => clearTimeout(t);
+  }, [q]);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle) return ranked;
@@ -267,7 +282,7 @@ export default function Home() {
       post={item}
       fullShape={full}
       maxPhotoHeight={maxH}
-      onOpen={full ? undefined : () => setPager({ ids: shown.map((p) => p.id), start: Math.max(0, shown.findIndex((p) => p.id === item.id)) })}
+      onOpen={full ? undefined : () => { track('post_open', { type: 'post', id: item.id }); setPager({ ids: shown.map((p) => p.id), start: Math.max(0, shown.findIndex((p) => p.id === item.id)) }); }}
       story={storyOf(item.author_id)}
       onStory={() => router.push({ pathname: '/story/[id]', params: { id: item.author_id } })}
       badges={badges.get(item.author_id)}
@@ -358,7 +373,10 @@ export default function Home() {
           visible={watchOpen}
           mine={mine}
           value={watching}
-          onChange={setWatching}
+          onChange={(w) => {
+            track('filter_change', { value: w.recipesOnly ? 'recipes' : w.criticsOnly ? 'critics' : 'everything' });
+            setWatching(w);
+          }}
           showCritics={!!criticIds?.size}
           onClose={() => setWatchOpen(false)}
           // "Nearby" needs somewhere to be near: with no saved location, ticking it opens the location picker.
