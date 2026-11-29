@@ -8,11 +8,14 @@ insert into auth.users (id, email) values
 insert into public.admin_staff (user_id, role) values ('c0000000-0000-0000-0000-000000000001','owner');
 insert into public.communities (id, name, kind, governorate, status) values
  ('c1000000-0000-0000-0000-000000000001','Alpha Club','club','Giza','approved'),('c1000000-0000-0000-0000-000000000002','Beta Club','club','Giza','approved');
+-- A belongs to Alpha, B to Beta. Posts carry no community of their own (like every real post), so scoring must follow membership.
+insert into public.community_members (community_id, user_id) values
+ ('c1000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000002'),('c1000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000003');
 -- posts: A in window, A before window, B in window
 insert into public.posts (id, author_id, kind, caption, media_path, community_id, created_at) values
- ('c2000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000002','signature','a1','a.jpg','c1000000-0000-0000-0000-000000000001', now() - interval '2 days'),
- ('c2000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000002','signature','a0','a.jpg','c1000000-0000-0000-0000-000000000001', now() - interval '20 days'),
- ('c2000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000003','signature','b1','a.jpg','c1000000-0000-0000-0000-000000000002', now() - interval '1 day');
+ ('c2000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000002','signature','a1','a.jpg',null, now() - interval '2 days'),
+ ('c2000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000002','signature','a0','a.jpg',null, now() - interval '20 days'),
+ ('c2000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000003','signature','b1','a.jpg',null, now() - interval '1 day');
 -- likes: 3 on a1 (one before window), 1 on a0 (post before window), 2 on b1, 1 self like on b1
 insert into public.likes (post_id, user_id, created_at) values
  ('c2000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000004', now() - interval '1 day'),

@@ -66,7 +66,7 @@ export default function CompetitionCommunities() {
           keyboardShouldPersistTaps="handled"
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
-          ListEmptyComponent={<Text style={styles.empty}>{t('No community matches your search.')}</Text>}
+          ListEmptyComponent={<Text style={styles.empty}>{q.trim() ? t('No community matches your search.') : t('No likes yet. Communities appear here as soon as they get a like.')}</Text>}
           ListFooterComponent={loadingMore ? <ActivityIndicator color={colors.teal} /> : null}
           renderItem={({ item }) => (
             <View style={styles.card}>
