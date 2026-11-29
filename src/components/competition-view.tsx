@@ -53,11 +53,7 @@ export function CompetitionView() {
         </View>
       </View>
       <Banners comp={comp} />
-      <Text style={styles.rule}>
-        {comp.score_mode === 'best_post'
-          ? t('A member scores the likes of their most-liked signature dish posted during the competition. A community scores its best dish.')
-          : t('A member scores the likes of their most-liked signature dish posted during the competition. A community scores all the likes on its members’ dishes.')}
-      </Text>
+      <Text style={styles.rule}>{t('The competitor with the most likes during the competition period wins. Both the post and the like need to be in the same period.')}</Text>
       <Text style={styles.section}>{t('Top 3 members')}</Text>
       {upcoming ? (
         <Text style={styles.emptyText}>{t('Post your signature dish once it starts, and ask your community to like it.')}</Text>
