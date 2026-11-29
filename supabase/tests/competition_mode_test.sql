@@ -1,0 +1,62 @@
+-- Behaviour checks for 0079_competition_mode.sql (run on a database with all migrations applied). Every check raises on failure.
+\set ON_ERROR_STOP on
+create function pg_temp.act_as(uid text) returns void language sql as $$ select set_config('request.jwt.claim.sub', uid, false); $$;
+reset role;
+insert into auth.users (id, email) values
+ ('c0000000-0000-0000-0000-000000000001','o@x.com'),('c0000000-0000-0000-0000-000000000002','a@x.com'),('c0000000-0000-0000-0000-000000000003','b@x.com'),
+ ('c0000000-0000-0000-0000-000000000004','l1@x.com'),('c0000000-0000-0000-0000-000000000005','l2@x.com'),('c0000000-0000-0000-0000-000000000006','l3@x.com');
+insert into public.admin_staff (user_id, role) values ('c0000000-0000-0000-0000-000000000001','owner');
+insert into public.communities (id, name, kind, governorate, status) values
+ ('c1000000-0000-0000-0000-000000000001','Alpha Club','club','Giza','approved'),('c1000000-0000-0000-0000-000000000002','Beta Club','club','Giza','approved');
+-- posts: A in window, A before window, B in window
+insert into public.posts (id, author_id, kind, caption, media_path, community_id, created_at) values
+ ('c2000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000002','signature','a1','a.jpg','c1000000-0000-0000-0000-000000000001', now() - interval '2 days'),
+ ('c2000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000002','signature','a0','a.jpg','c1000000-0000-0000-0000-000000000001', now() - interval '20 days'),
+ ('c2000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000003','signature','b1','a.jpg','c1000000-0000-0000-0000-000000000002', now() - interval '1 day');
+-- likes: 3 on a1 (one before window), 1 on a0 (post before window), 2 on b1, 1 self like on b1
+insert into public.likes (post_id, user_id, created_at) values
+ ('c2000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000004', now() - interval '1 day'),
+ ('c2000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000005', now() - interval '12 hours'),
+ ('c2000000-0000-0000-0000-000000000001','c0000000-0000-0000-0000-000000000006', now() - interval '10 days'),
+ ('c2000000-0000-0000-0000-000000000002','c0000000-0000-0000-0000-000000000004', now() - interval '1 day'),
+ ('c2000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000004', now() - interval '1 day'),
+ ('c2000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000005', now() - interval '2 hours'),
+ ('c2000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000003', now() - interval '2 hours');
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000001');
+set role authenticated;
+select set_config('t.cid', public.admin_save_competition(null, 'Ramadan Cup', now() - interval '5 days', now() + interval '20 days', true, '{}', 'total', null)::text, false);
+do $$ declare s record; begin
+  select * into s from public.competition_standings(current_setting('t.cid')::uuid) where community_name='Alpha Club';
+  if s.likes <> 2 or s.posts <> 1 or s.rank <> 1 and s.rank <> 2 then raise exception 'alpha wrong: %', s; end if;
+  select * into s from public.competition_standings(current_setting('t.cid')::uuid) where community_name='Beta Club';
+  if s.likes <> 2 or s.posts <> 1 then raise exception 'beta wrong (self like must not count): %', s; end if;
+  if (select count(*) from public.competition_standings(current_setting('t.cid')::uuid)) <> 2 then raise exception 'row count'; end if;
+  if (public.current_competition()->>'state') <> 'running' then raise exception 'state %', public.current_competition(); end if;
+  if (public.current_competition()->>'likes')::int <> 4 then raise exception 'total likes %', public.current_competition(); end if;
+end $$;
+-- overlap is refused
+do $$ begin
+  begin perform public.admin_save_competition(null, 'Second', now(), now() + interval '3 days', true, '{}', 'total', null); raise exception 'overlap allowed'; exception when others then if sqlerrm = 'overlap allowed' then raise; end if; end;
+end $$;
+-- started competition needs a reason
+do $$ begin
+  begin perform public.admin_save_competition(current_setting('t.cid')::uuid, 'Ramadan Cup 2', now() - interval '5 days', now() + interval '21 days', true, '{}', 'total', null); raise exception 'no reason allowed'; exception when others then if sqlerrm = 'no reason allowed' then raise; end if; end;
+  perform public.admin_save_competition(current_setting('t.cid')::uuid, 'Ramadan Cup 2', now() - interval '5 days', now() + interval '21 days', true, '{}', 'best_post', 'moved the end by a day');
+  if (select score from public.competition_standings(current_setting('t.cid')::uuid) where community_name='Alpha Club') <> 2 then raise exception 'best_post wrong'; end if;
+end $$;
+-- a member cannot read the tables or call admin functions
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000002');
+do $$ begin
+  begin perform * from public.competitions; raise exception 'member read table'; exception when insufficient_privilege then null; end;
+  begin perform public.admin_competitions(); raise exception 'member listed'; exception when others then if sqlerrm = 'member listed' then raise; end if; end;
+end $$;
+-- three-way menu switch
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000001');
+select public.admin_set_control('menu_mode', '"competition"'::jsonb);
+do $$ begin
+  if (public.app_status()->>'menu_mode') <> 'competition' or (public.app_status()->>'menu_enabled') <> 'false' then raise exception 'mode not applied: %', public.app_status(); end if;
+end $$;
+select public.admin_set_control('menu_mode', '"on"'::jsonb);
+do $$ begin if (public.app_status()->>'menu_enabled') <> 'true' then raise exception 'on not applied'; end if;
+  begin perform public.admin_set_control('menu_mode', '"banana"'::jsonb); raise exception 'bad mode allowed'; exception when others then if sqlerrm = 'bad mode allowed' then raise; end if; end; end $$;
+select 'competition tests ok' as result;

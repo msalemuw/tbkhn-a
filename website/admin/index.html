@@ -652,6 +652,7 @@
   function viewControls(v) {
     var ctl = {};
     function on(k) { return ctl[k] !== false; }
+    function mode() { var m = ctl.menu_mode; return m === 'competition' || m === 'off' || m === 'on' ? m : (on('menu_enabled') ? 'on' : 'off'); }
     function pauseRow(k, label, what, canSet) {
       var live = on(k);
       return '<div class="card"><div class="row"><div class="grow"><b>' + label + '</b> <span class="tag">' + (live ? 'ON' : 'PAUSED') + '</span><div class="muted">' + what + '</div></div>' +
@@ -660,10 +661,12 @@
     function draw() {
       var owner = role === 'owner', mod = canAct();
       v.innerHTML = '<h2>Controls</h2><p class="muted">Quick switches if something goes wrong. Pausing is enforced in the database, so it also stops older app versions. Every change is written to the action log.</p>' +
-        '<div class="card"><div class="row"><div class="grow"><b>Menu tab</b> <span class="tag">' + (on('menu_enabled') ? 'ON' : 'OFF') + '</span><div class="muted">When off, the Menu tab shows the message below, cooks cannot post “Today’s menu” dishes, dishes open now end, and nobody can place a new order (orders already placed continue). Posts, stories, rankings and everything social keep working. Takes effect when a member next opens the tab.</div></div>' +
-        (mod ? '<button class="btn ' + (on('menu_enabled') ? 'danger' : 'strong') + '" data-menu="1">' + (on('menu_enabled') ? 'Turn off' : 'Turn on') + '</button>' : '') + '</div>' +
+        '<div class="card"><div class="row"><div class="grow"><b>Menu tab</b> <span class="tag">' + ({ on: 'MENU ON', off: 'MENU OFF', competition: 'COMPETITION' }[mode()]) + '</span>' +
+        '<div class="muted"><b>Menu on:</b> members see today’s dishes. <b>Menu off:</b> the tab shows the message below. <b>Competition:</b> the tab shows the competition countdown, likes and the communities’ ranking (set it up in Competitions below). Off and Competition both end dishes open now, stop cooks posting “Today’s menu” dishes and stop new orders (orders already placed continue). Posts, stories, rankings and everything social keep working. Takes effect when a member next opens the tab.</div></div></div>' +
+        '<div class="row" style="margin-top:10px;gap:8px">' + ['on', 'off', 'competition'].map(function (m) { return '<button class="btn ' + (mode() === m ? 'strong' : '') + '" data-mode="' + m + '" ' + (mod ? '' : 'disabled') + '>' + { on: 'Menu on', off: 'Menu off', competition: 'Competition mode' }[m] + '</button>'; }).join('') + '</div>' +
         '<div style="margin-top:10px"><textarea id="ctlMenuMsg" maxlength="300" style="width:100%;box-sizing:border-box" ' + (mod ? '' : 'disabled') + ' dir="auto"></textarea>' +
         (mod ? '<div class="row" style="margin-top:8px"><button class="btn" id="ctlMenuMsgSave">Save message</button></div>' : '') + '</div></div>' +
+        '<div class="card" id="cmpCard"><b>Competitions</b><div class="muted">Only signature dishes posted between the start and the end count, and only likes given in that window. The all-time “most likes” ranking is separate and not affected. Windows cannot overlap. Changing one that has started needs a written reason (logged).</div><div id="cmpList" style="margin-top:10px">Loading…</div>' + (owner ? '<div class="row" style="margin-top:10px"><button class="btn strong" id="cmpNew">New competition</button></div>' : '') + '<div id="cmpForm"></div></div>' +
         '<div class="card"><div class="row"><div class="grow"><b>Pay through tabkheen A</b> <span class="tag">' + (ctl.pay_through_app === true ? 'ON' : 'OFF') + '</span>' +
         '<div class="muted">When on, new orders are paid to the InstaPay address below (not to the cook). The eater has 20 minutes after the cook accepts, you confirm each payment in Finance, and the cook marks the order ready only after that. Pickup needs the eater’s 4-digit code. Orders already open keep the old way. Turn it on only when you are ready to confirm payments.</div></div>' +
         (owner ? '<button class="btn ' + (ctl.pay_through_app === true ? 'danger' : 'strong') + '" data-pay="1">' + (ctl.pay_through_app === true ? 'Turn off' : 'Turn on') + '</button>' : '') + '</div>' +
@@ -680,12 +683,75 @@
         '<div class="row" style="margin-top:8px"><input type="text" id="ctlVer" placeholder="e.g. 1.0.2" ' + (owner ? '' : 'disabled') + '>' + (owner ? '<button class="btn strong" id="ctlVerSave">Save</button>' : '') + '</div></div>' +
         '<div class="err" id="ctlErr" hidden></div><div class="ok" id="ctlOk" hidden></div>';
       $('ctlMenuMsg').value = ctl.menu_message || ''; $('ctlMsg').value = ctl.maintenance_message || ''; $('ctlVer').value = ctl.min_app_version || ''; $('ctlPayAddr').value = ctl.app_instapay || ''; $('ctlPayLink').value = ctl.app_instapay_link || '';
+      loadCmp();
+    }
+
+    var cmps = [], cmpComms = [], cmpEdit = null;
+    function cairoIso(local) {
+      // A "yyyy-mm-ddThh:mm" typed in Cairo time -> an exact instant (Egypt's offset for that date).
+      var asUtc = new Date(local + ':00Z'), t = asUtc.getTime();
+      for (var i = 0; i < 2; i++) {
+        var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).reduce(function (o, p) { o[p.type] = p.value; return o; }, {});
+        var shown = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute);
+        t += asUtc.getTime() - shown;
+      }
+      return new Date(t).toISOString();
+    }
+    function cairoLocal(iso) {
+      var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(iso)).reduce(function (o, x) { o[x.type] = x.value; return o; }, {});
+      return p.year + '-' + p.month + '-' + p.day + 'T' + (p.hour === '24' ? '00' : p.hour) + ':' + p.minute;
+    }
+    function loadCmp() {
+      Promise.all([rpc('admin_competitions'), rpc('admin_communities')]).then(function (r) {
+        cmps = r[0] || []; cmpComms = r[1] || [];
+        var owner = role === 'owner';
+        $('cmpList').innerHTML = cmps.length ? cmps.map(function (c, i) {
+          var canEdit = owner && (c.state === 'upcoming' || c.state === 'running');
+          return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line,#ddd)"><div class="grow"><b>' + esc(c.name) + '</b> <span class="tag">' + c.state.toUpperCase() + '</span>' +
+            '<div class="muted">' + esc(when(c.starts_at)) + ' → ' + esc(when(c.ends_at)) + ' (Cairo) · ' + (c.all_communities ? 'all communities' : c.community_ids.length + ' communities') + ' · ' + (c.score_mode === 'best_post' ? 'best post' : 'total likes') + '</div></div>' +
+            (canEdit ? '<button class="btn" data-cedit="' + i + '">Edit</button><button class="btn danger" data-ccancel="' + i + '">Cancel</button>' : '') + '</div>';
+        }).join('') : '<div class="muted">No competitions yet.</div>';
+      }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
+    }
+    function cmpForm(c) {
+      cmpEdit = c || null;
+      var sel = c ? c.community_ids : [];
+      $('cmpForm').innerHTML = '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#ddd)"><b>' + (c ? 'Edit competition' : 'New competition') + '</b>' +
+        '<div class="row" style="margin-top:8px"><input type="text" id="cmpName" maxlength="60" placeholder="Name, e.g. Ramadan Cup 2027" style="flex:1 1 240px" dir="auto"></div>' +
+        '<div class="row" style="margin-top:8px;gap:10px"><label>Starts (Cairo time)<br><input type="datetime-local" id="cmpStart"></label><label>Ends (Cairo time)<br><input type="datetime-local" id="cmpEnd"></label></div>' +
+        '<div class="row" style="margin-top:8px"><label><input type="checkbox" id="cmpAll"> All communities take part</label></div>' +
+        '<div id="cmpPickWrap" style="margin-top:8px"><div class="muted">Communities taking part (hold Ctrl or Cmd to pick several):</div><select id="cmpPick" multiple size="8" style="width:100%;box-sizing:border-box">' + cmpComms.map(function (k) { return '<option value="' + k.id + '"' + (sel.indexOf(k.id) >= 0 ? ' selected' : '') + '>' + esc(k.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="row" style="margin-top:8px"><label>Score <select id="cmpMode"><option value="total">Total likes of the community</option><option value="best_post">Likes of its best post</option></select></label></div>' +
+        '<div class="row" style="margin-top:10px"><button class="btn strong" id="cmpSave">Save</button><button class="btn" id="cmpClose">Close</button></div></div>';
+      if (c) { $('cmpName').value = c.name; $('cmpStart').value = cairoLocal(c.starts_at); $('cmpEnd').value = cairoLocal(c.ends_at); $('cmpAll').checked = c.all_communities; $('cmpMode').value = c.score_mode; }
+      $('cmpPickWrap').hidden = $('cmpAll').checked;
+      $('cmpAll').onchange = function () { $('cmpPickWrap').hidden = $('cmpAll').checked; };
+    }
+    function cmpSave(reason) {
+      var ids = Array.prototype.filter.call($('cmpPick').options, function (o) { return o.selected; }).map(function (o) { return o.value; });
+      if (!$('cmpStart').value || !$('cmpEnd').value) { showErr($('ctlErr'), 'Choose the start and the end.'); return; }
+      return rpc('admin_save_competition', { p_id: cmpEdit ? cmpEdit.id : null, p_name: $('cmpName').value, p_starts: cairoIso($('cmpStart').value), p_ends: cairoIso($('cmpEnd').value), p_all: $('cmpAll').checked, p_community_ids: ids, p_score_mode: $('cmpMode').value, p_reason: reason || null })
+        .then(function () { $('cmpForm').innerHTML = ''; cmpEdit = null; showErr($('ctlErr'), ''); loadCmp(); }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
     }
     function load() { return rpc('admin_get_controls').then(function (rows) { ctl = {}; rows.forEach(function (r) { ctl[r.key] = r.value; }); draw(); }); }
     function set(k, val, okText) { return rpc('admin_set_control', { p_key: k, p_value: val }).then(load).then(function () { if (okText) { var o = $('ctlOk'); o.textContent = okText; o.hidden = false; setTimeout(function () { o.hidden = true; }, 4000); } }).catch(function (e) { showErr($('ctlErr'), msg(e)); }); }
     v.onclick = function (e) {
       var p = e.target.closest('[data-pause]'), m = e.target.closest('[data-maint]'), mn = e.target.closest('[data-menu]');
-      if (mn) { if (on('menu_enabled') && !confirm('Turn the Menu tab off for everyone? Members will see the coming-soon message, cooks cannot post “Today’s menu” dishes, dishes that are open now end, and nobody can place new orders. Orders already placed continue. Posts, stories and rankings keep working.')) return; set('menu_enabled', !on('menu_enabled')); }
+      var md = e.target.closest('[data-mode]');
+      if (md) {
+        var m2 = md.getAttribute('data-mode');
+        if (m2 === mode()) return;
+        if (m2 !== 'on' && !confirm(m2 === 'off' ? 'Turn the Menu tab off for everyone? Members see the coming-soon message, dishes open now end, cooks cannot post “Today’s menu” dishes and nobody can place new orders. Orders already placed continue.' : 'Switch the Menu tab to Competition mode? Members see the competition countdown and ranking instead of dishes. Dishes open now end, cooks cannot post “Today’s menu” dishes and nobody can place new orders. Orders already placed continue.')) return;
+        set('menu_mode', m2);
+      }
+      if (e.target.id === 'cmpNew') cmpForm(null);
+      if (e.target.id === 'cmpClose') { $('cmpForm').innerHTML = ''; cmpEdit = null; }
+      var ce = e.target.closest('[data-cedit]'), cc = e.target.closest('[data-ccancel]');
+      if (ce) cmpForm(cmps[+ce.getAttribute('data-cedit')]);
+      if (cc) { var cx = cmps[+cc.getAttribute('data-ccancel')]; ask('Cancel “' + cx.name + '”?', { action: 'Cancel competition' }).then(function (why) { if (why) return rpc('admin_cancel_competition', { p_id: cx.id, p_reason: why }).then(loadCmp); }).catch(function (er) { showErr($('ctlErr'), msg(er)); }); }
+      if (e.target.id === 'cmpSave') {
+        if (cmpEdit && new Date(cmpEdit.starts_at) <= new Date()) ask('This competition has started. Why are you changing it?', { action: 'Save change' }).then(function (why) { if (why) return cmpSave(why); }); else cmpSave(null);
+      }
       if (e.target.id === 'ctlMenuMsgSave') set('menu_message', $('ctlMenuMsg').value.trim(), 'Saved.');
       if (e.target.id === 'ctlPayLinkSave') set('app_instapay_link', $('ctlPayLink').value.trim(), 'Saved. The pay screen ' + ($('ctlPayLink').value.trim() ? 'now has a “Pay in InstaPay” button.' : 'no longer has the “Pay in InstaPay” button.'));
       if (e.target.id === 'ctlPayAddrSave') set('app_instapay', $('ctlPayAddr').value.trim(), 'Saved. tabkheen A’s InstaPay address is now ' + ($('ctlPayAddr').value.trim() || '(empty)') + '.');

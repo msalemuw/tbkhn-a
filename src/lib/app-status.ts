@@ -12,6 +12,8 @@ export type AppStatus = {
   posting_enabled: boolean;
   /** Menu tab on/off; while off the tab shows `menu_message` instead of the dishes. */
   menu_enabled?: boolean;
+  /** 'on' (dishes), 'off' (coming soon) or 'competition' (statistics and rankings). Older servers do not send it. */
+  menu_mode?: 'on' | 'off' | 'competition';
   menu_message?: string | null;
   /** True when eaters pay tabkheen A (not the cook) and orders use a pickup code. */
   pay_through_app?: boolean;

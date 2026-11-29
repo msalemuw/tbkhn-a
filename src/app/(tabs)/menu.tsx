@@ -10,6 +10,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/text';
 import { ActiveOrderBanner } from '@/components/active-order-banner';
 import { WaitingRequestsBar } from '@/components/request-alerts';
+import { CompetitionView } from '@/components/competition-view';
 import { DishList } from '@/components/dish-list';
 import { colors, fonts, ui } from '@/constants/theme';
 import { fetchAppStatus, MENU_CLOSED_FALLBACK } from '@/lib/app-status';
@@ -37,10 +38,10 @@ export default function Menu() {
   const k = (width * 0.83) / ART_W;
   const { place, ready } = usePlace();
   // undefined = not checked yet; a failed check (null status) leaves the menu open so nobody is locked out by a bad connection.
-  const [closed, setClosed] = useState<{ message: string } | null | undefined>(undefined);
+  const [closed, setClosed] = useState<{ message: string; competition: boolean } | null | undefined>(undefined);
   useFocusEffect(
     useCallback(() => {
-      fetchAppStatus().then((s) => setClosed(s && s.menu_enabled === false ? { message: s.menu_message || MENU_CLOSED_FALLBACK } : null));
+      fetchAppStatus().then((s) => setClosed(s && s.menu_enabled === false ? { message: s.menu_message || MENU_CLOSED_FALLBACK, competition: s.menu_mode === 'competition' } : null));
     }, []),
   );
   // Menu is where the eater's location matters (like Talabat). The first time the tab opens with no location saved, the picker opens once.
@@ -61,7 +62,9 @@ export default function Menu() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: ui.page }} edges={['top']}>
       <StatusBar style="dark" />
-      {closed === undefined ? null : closed ? (
+      {closed === undefined ? null : closed?.competition ? (
+        <CompetitionView emptyMessage={closed.message} />
+      ) : closed ? (
         <View style={styles.soon}>
           <MaterialIcons name="restaurant-menu" size={44} color={ui.deepTeal} />
           <Text style={styles.soonTitle}>Menu coming soon</Text>
