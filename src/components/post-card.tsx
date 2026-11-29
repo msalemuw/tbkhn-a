@@ -123,6 +123,12 @@ export function PostCard({
             <CriticBadge id={post.author_id} />
           </Pressable>
           {badges?.map((b) => <RankBadge key={b.kind} badge={b} />)}
+          {post.area ? (
+            <View style={styles.areaRow}>
+              <MaterialIcons name="place" size={14} color={colors.teal} />
+              <Text style={styles.areaText} numberOfLines={1}>{post.area}</Text>
+            </View>
+          ) : null}
           <Text style={styles.meta} numberOfLines={1}>
             {post.rating != null ? `★ ${post.rating.toFixed(1)} · ` : ''}
             {meta}
@@ -248,6 +254,8 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 15, color: ui.deep },
   meta: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.muted },
+  areaRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  areaText: { fontFamily: fonts.bold, fontSize: 13, color: ui.deep },
   cooking: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2, alignSelf: 'flex-start' },
   cookingText: { fontFamily: fonts.extraBold, fontSize: 13, color: ui.deep },
   photoWrap: { marginTop: 10 },

@@ -14,15 +14,22 @@ import { track } from '@/lib/track';
 
 /** The Menu tab in competition mode: countdown, sponsor banner, the top 3 members, and Rankings per community. */
 export function CompetitionView() {
-  const { comp, members, list, holders, refreshing, refresh } = useCompetition();
+  const { comp, members, list, holders, appTop, refreshing, refresh } = useCompetition();
   if (comp === undefined) return null;
   if (!comp) {
     return (
       <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.deepTeal} />}>
         <View style={styles.emptyInline}>
           <MaterialIcons name="emoji-events" size={44} color={ui.deepTeal} />
-          <Text style={styles.emptyTitle}>{t('Competition coming soon')}</Text>
+          <Text style={styles.emptyTitle}>{t('Top 3 in tabkheen A')}</Text>
         </View>
+        {appTop.length === 0 ? (
+          <Text style={styles.emptyText}>{t('No likes yet. Be the first: post a signature dish and share it.')}</Text>
+        ) : (
+          <View style={styles.table}>
+            {appTop.slice(0, 3).map((m) => <MemberLine key={m.user_id} m={m} all={appTop} />)}
+          </View>
+        )}
         <Lists nextUp={list.filter((c) => c.state === 'upcoming').sort((a, b) => a.starts_at.localeCompare(b.starts_at))} old={list.filter((c) => c.state === 'ended')} holders={holders} />
       </ScrollView>
     );
@@ -60,14 +67,20 @@ export function CompetitionView() {
       </View>
       <Banners comp={comp} />
       <Text style={styles.rule}>{t('The competitor with the most likes during the competition period wins. Both the post and the like need to be in the same period.')}</Text>
-      <Text style={styles.section}>{t('Top 3 members')}</Text>
+      <Text style={styles.section}>{upcoming ? t('Top 3 in tabkheen A') : t('Top 3 members')}</Text>
       {upcoming ? (
-        <Text style={styles.emptyText}>{t('Post your signature dish once it starts, and ask your community to like it.')}</Text>
+        appTop.length === 0 ? (
+          <Text style={styles.emptyText}>{t('Post your signature dish once it starts, and ask your community to like it.')}</Text>
+        ) : (
+          <View style={styles.table}>
+            {appTop.slice(0, 3).map((m) => <MemberLine key={m.user_id} m={m} all={appTop} />)}
+          </View>
+        )
       ) : members.length === 0 ? (
         <Text style={styles.emptyText}>{t('No likes yet. Be the first: post a signature dish and share it.')}</Text>
       ) : (
         <View style={styles.table}>
-          {members.map((m) => <MemberLine key={m.user_id} m={m} />)}
+          {members.map((m) => <MemberLine key={m.user_id} m={m} all={members} />)}
         </View>
       )}
       <Pressable
@@ -110,7 +123,7 @@ function Lists({ nextUp, old, holders }: { nextUp: CompetitionListItem[]; old: C
               <Pressable
                 key={h.competition_id}
                 style={styles.holder}
-                onPress={() => openWinningPost(h)}
+                onPress={() => openWinningPost(h, holders)}
                 accessibilityRole="button"
                 accessibilityLabel={`${personName(holderPerson(h))}, ${h.competition_name}`}>
                 <View style={styles.holderRing}>
@@ -152,11 +165,11 @@ function Lists({ nextUp, old, holders }: { nextUp: CompetitionListItem[]; old: C
 
 const holderPerson = (h: TitleHolder) => ({ id: h.user_id, username: h.username, display_name: h.display_name, avatar_path: h.avatar_path });
 
-function MemberLine({ m }: { m: TopMember }) {
+function MemberLine({ m, all }: { m: TopMember; all: TopMember[] }) {
   return (
     <Pressable
       style={styles.row}
-      onPress={() => openWinningPost(m)}
+      onPress={() => openWinningPost(m, all)}
       accessibilityRole="button"
       accessibilityLabel={`${m.rank}. ${personName(asPerson(m))}, ${m.community_name}, ${m.score}`}>
       <View style={[styles.rank, m.rank === 1 && styles.rankFirst]}><Text style={styles.rankText}>{m.rank}</Text></View>

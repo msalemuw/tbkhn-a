@@ -13,7 +13,7 @@ import { LikesSheet } from '@/components/likes-sheet';
 import { useKeyboardHeight } from '@/components/form';
 import { PostCard } from '@/components/post-card';
 import { colors, fonts, ui } from '@/constants/theme';
-import { deletePost, type FeedPost, fetchPostsBy, fetchSaved, setLiked, setSaved, updateCaption, updateRecipe } from '@/lib/feed';
+import { deletePost, type FeedPost, fetchPostsBy, fetchPostsByIds, fetchSaved, setLiked, setSaved, updateCaption, updateRecipe } from '@/lib/feed';
 import { ReportSheet, type ReportTarget } from '@/components/report-sheet';
 import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
 import { confirmBlock } from '@/lib/blocks';
@@ -25,7 +25,7 @@ import { shareLink } from '@/lib/share';
 // A cook's signature posts as a feed, opened from their profile and scrolled to the post that was tapped.
 // On your own posts the "..." menu can edit the caption or delete the post.
 export default function PostScreen() {
-  const { id, by } = useLocalSearchParams<{ id: string; by?: string }>();
+  const { id, by, ids } = useLocalSearchParams<{ id: string; by?: string; ids?: string }>();
   const { session } = useSession();
   const me = session?.user.id ?? null;
   const canModerate = useCanModerate(me);
@@ -54,8 +54,8 @@ export default function PostScreen() {
   );
 
   const load = useCallback(() => {
-    (by === 'saved' && me ? fetchSaved(me) : fetchPostsBy(me, by ?? me ?? '')).then(setPosts, () => setPosts([]));
-  }, [by, me]);
+    (by === 'saved' && me ? fetchSaved(me) : by === 'ids' ? fetchPostsByIds(me, (ids ?? '').split(',').filter(Boolean)) : fetchPostsBy(me, by ?? me ?? '')).then(setPosts, () => setPosts([]));
+  }, [by, ids, me]);
   useEffect(load, [load]);
 
   // Start at the post that was tapped.
