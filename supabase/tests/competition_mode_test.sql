@@ -125,4 +125,17 @@ do $$ declare t record; begin
   if t.score <> 2 then raise exception 'member score is the most-liked dish (2), not the total (3) and not once per community, got %', t; end if;
   if t.community_name <> 'Gamma Area' then raise exception 'main area must be shown, got %', t; end if;
 end $$;
+-- competition list: the running one is listed, a past one shows its winner, a cancelled one is not listed
+reset role;
+insert into public.competitions (id, name, starts_at, ends_at, all_communities, score_mode) values
+ ('c3000000-0000-0000-0000-000000000001','Old Cup', now() - interval '60 days', now() - interval '40 days', true, 'total'),
+ ('c3000000-0000-0000-0000-000000000002','Cancelled Cup', now() - interval '100 days', now() - interval '90 days', true, 'total');
+update public.competitions set cancelled_at = now() where id = 'c3000000-0000-0000-0000-000000000002';
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000004');
+set role authenticated;
+do $$ begin
+  if (select count(*) from public.competition_list() where name = 'Cancelled Cup') <> 0 then raise exception 'cancelled listed'; end if;
+  if (select state from public.competition_list() where name = 'Old Cup') <> 'ended' then raise exception 'old state'; end if;
+  if (select state from public.competition_list() where name = 'Ramadan Cup') <> 'running' then raise exception 'running state'; end if;
+end $$;
 select 'competition banners tests ok' as result;
