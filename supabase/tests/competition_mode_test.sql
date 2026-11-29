@@ -86,7 +86,7 @@ select 'competition members tests ok' as result;
 -- 0081: several banners per competition.
 select pg_temp.act_as('c0000000-0000-0000-0000-000000000001');
 do $$
-declare cid uuid := current_setting('t.cid')::uuid; b1 uuid; b2 uuid; n int;
+declare cid uuid := current_setting('t.cid')::uuid; b1 uuid; b2 uuid; b3 uuid; n int;
 begin
   b1 := public.admin_save_banner(null, cid, 'sponsor', 'Acme', 'Fresh and local', 'https://acme.example/x', 'c0000000-0000-0000-0000-000000000001/1700000000.png', 2, true);
   b2 := public.admin_save_banner(null, cid, 'announcement', 'Final week', 'Last chance to post your signature dish', null, null, 1, true);
@@ -99,6 +99,11 @@ begin
   perform public.admin_save_banner(b2, cid, 'announcement', 'Final week', 'Last chance to post your signature dish', null, null, 1, false);
   if jsonb_array_length(public.current_competition()->'banners') <> 1 then raise exception 'inactive banner still shown'; end if;
   begin perform public.admin_remove_banner(b1, 'x'); raise exception 'removal without reason allowed'; exception when others then if sqlerrm = 'removal without reason allowed' then raise; end if; end;
+  -- 0089: a picture-only banner is allowed; no picture and no text is not
+  b3 := public.admin_save_banner(null, cid, 'sponsor', '', '', null, 'c0000000-0000-0000-0000-000000000001/1700000001.png', 3, true);
+  begin perform public.admin_save_banner(null, cid, 'sponsor', '', '', null, null, 4, true); raise exception 'empty banner allowed'; exception when others then if sqlerrm = 'empty banner allowed' then raise; end if; end;
+  begin perform public.admin_save_banner(null, cid, 'sponsor', 'X', '', null, null, 4, true); raise exception 'one letter title allowed'; exception when others then if sqlerrm = 'one letter title allowed' then raise; end if; end;
+  perform public.admin_remove_banner(b3, 'test cleanup');
   perform public.admin_remove_banner(b1, 'sponsor withdrew');
   if jsonb_array_length(public.current_competition()->'banners') <> 0 then raise exception 'removed banner still shown'; end if;
   select count(*) into n from public.admin_banners(cid); if n <> 1 then raise exception 'admin list should hold the hidden one only, got %', n; end if;
