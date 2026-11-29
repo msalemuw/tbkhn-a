@@ -178,4 +178,7 @@ do $$ begin
   if (select score from public.app_top_members(3) where user_id = 'c0000000-0000-0000-0000-000000000003') is null then raise exception 'B ranked'; end if;
   if (select post_id from public.app_top_members(3) where user_id = 'c0000000-0000-0000-0000-000000000002') <> 'c2000000-0000-0000-0000-000000000001' then raise exception 'app top post'; end if;
 end $$;
+do $$ begin
+  if (select count(*) from public.competition_top_members(current_setting('t.cid')::uuid, 200)) < (select count(*) from public.competition_top_members(current_setting('t.cid')::uuid, 3)) then raise exception 'p_limit 200 must return at least as many as 3'; end if;
+end $$;
 select 'title holders tests ok' as result;
