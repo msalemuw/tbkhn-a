@@ -32,15 +32,17 @@ export function CompetitionView() {
   const nextUp = list.filter((c) => c.state === 'upcoming' && c.id !== comp.id).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
   const old = list.filter((c) => c.state === 'ended' && c.id !== comp.id);
   const upcoming = comp.state === 'upcoming';
-  const clock = upcoming ? t('Starts in {time}', { time: timeLeft(comp.starts_at) }) : running ? t('{time} left', { time: timeLeft(comp.ends_at) }) : t('Final result');
+  const clock = upcoming ? t('Starts in {time}', { time: timeLeft(comp.starts_at) }) : t('Final result');
   return (
     <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.deepTeal} />}>
       <View style={styles.hero}>
         <MaterialIcons name="emoji-events" size={30} color={colors.yellow} />
         <Text style={styles.heroName}>{comp.name}</Text>
-        <View style={styles.clock}>
-          <Text style={styles.clockText}>{clock}</Text>
-        </View>
+        {!running ? (
+          <View style={styles.clock}>
+            <Text style={styles.clockText}>{clock}</Text>
+          </View>
+        ) : null}
         <View style={styles.stats}>
           {running ? (
             <View style={styles.stat}>

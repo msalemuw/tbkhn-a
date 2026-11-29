@@ -100,7 +100,6 @@ export const ar: Record<string, string> = {
   Announcement: 'إعلان',
   'Competition coming soon': 'المسابقة قريباً',
   'Starts in {time}': 'تبدأ بعد {time}',
-  '{time} left': 'متبقي {time}',
   'Final result': 'النتيجة النهائية',
   'likes so far': 'إعجاب حتى الآن',
   'communities scoring': 'مجتمعات في المنافسة',
