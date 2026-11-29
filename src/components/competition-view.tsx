@@ -46,8 +46,8 @@ export function CompetitionView() {
         <View style={styles.stats}>
           {running ? (
             <View style={styles.stat}>
-              <Text style={styles.statNum}>{daysLeft(comp.ends_at)}</Text>
-              <Text style={styles.statLabel}>{t('days left')}</Text>
+              <Text style={[styles.statNum, { color: colors.yellow }]}>{daysLeft(comp.ends_at)}</Text>
+              <Text style={styles.statLabel}>{t('time left')}</Text>
             </View>
           ) : null}
           {!upcoming ? (
