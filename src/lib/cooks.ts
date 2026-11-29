@@ -3,6 +3,7 @@ import { dataChanged } from '@/lib/live';
 import { type Dish, fetchDishesBy, type Person } from '@/lib/posts';
 import { withoutBlocked } from '@/lib/blocks';
 import { supabase } from '@/lib/supabase';
+import { track } from '@/lib/track';
 
 // Cook profile (design flow 12): who they are, follow, signature dishes, today's menu, reviews.
 
@@ -117,6 +118,7 @@ export async function setFollowing(me: string, cookId: string, follow: boolean):
     : supabase.from('follows').delete().eq('follower_id', me).eq('followee_id', cookId);
   const { error } = await q;
   if (error) throw error;
+  track(follow ? 'follow' : 'unfollow', { type: 'cook', id: cookId });
   dataChanged();
 }
 

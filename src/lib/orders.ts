@@ -1,6 +1,7 @@
 import { dataChanged } from '@/lib/live';
 import type { Person } from '@/lib/posts';
 import { supabase } from '@/lib/supabase';
+import { track } from '@/lib/track';
 
 // Reservations: pickup only. Orders placed while "Pay through tabkheen A" is on (pay_through_app) are paid to tabkheen A's
 // InstaPay and confirmed by staff; older orders are paid person to person. Every change goes through the database functions,
@@ -61,6 +62,7 @@ export async function placeOrder(postId: string, plates: number, pickupAt: numbe
     p_note: note,
   });
   if (error) throw new Error(friendly(error.message));
+  track('order_placed', { type: 'post', id: postId, props: { plates } });
   dataChanged();
   return data as { id: string };
 }

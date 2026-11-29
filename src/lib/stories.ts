@@ -4,6 +4,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { Person } from '@/lib/posts';
 import { withoutBlocked } from '@/lib/blocks';
 import { supabase } from '@/lib/supabase';
+import { track } from '@/lib/track';
 
 // Stories (design flows 4 and 17): a photo for 24 hours, plus an automatic "On today's menu" story
 // for every dish a cook posts under "Today's menu" (it ends at midnight).
@@ -82,6 +83,7 @@ export async function postStory(me: string, caption: string, mediaPath: string, 
     .select('id')
     .single();
   if (error) throw error;
+  track('compose_posted', { value: 'story', type: 'post', id: data.id });
   dataChanged();
   return data.id;
 }
