@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { asPerson, type Banner, type Competition, type CompetitionListItem, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
+import { asPerson, type Banner, type Competition, type CompetitionListItem, dateRangeText, daysLeft, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
 import { t } from '@/lib/i18n';
 import { mediaUrl, personName } from '@/lib/posts';
 import { track } from '@/lib/track';
@@ -43,9 +43,15 @@ export function CompetitionView() {
         </View>
         <View style={styles.stats}>
           <View style={styles.stat}>
-            <Text style={styles.statNum}>{durationText(comp.starts_at, comp.ends_at)}</Text>
-            <Text style={styles.statLabel}>{t('competition duration')}</Text>
+            <Text verbatim style={[styles.statNum, styles.statDates]}>{dateRangeText(comp.starts_at, comp.ends_at)}</Text>
+            <Text style={styles.statLabel}>{t('start and end date')}</Text>
           </View>
+          {running ? (
+            <View style={styles.stat}>
+              <Text style={styles.statNum}>{daysLeft(comp.ends_at)}</Text>
+              <Text style={styles.statLabel}>{t('days left')}</Text>
+            </View>
+          ) : null}
           {!upcoming ? (
             <View style={styles.stat}>
               <Text style={styles.statNum}>{comp.communities_scoring}</Text>
@@ -238,9 +244,10 @@ const styles = StyleSheet.create({
   heroName: { fontFamily: fonts.serif, fontSize: 30, lineHeight: 36, color: colors.white, textAlign: 'center' },
   clock: { backgroundColor: colors.yellow, borderRadius: 999, paddingVertical: 4, paddingHorizontal: 12 },
   clockText: { fontFamily: fonts.extraBold, fontSize: 13.5, color: colors.navy },
-  stats: { flexDirection: 'row', gap: 28, marginTop: 6 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 28, rowGap: 10, marginTop: 6 },
   stat: { alignItems: 'center' },
   statNum: { fontFamily: fonts.extraBold, fontSize: 24, color: colors.white },
+  statDates: { fontSize: 18, paddingTop: 4 },
   statLabel: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.lightBlue },
   banner: { backgroundColor: colors.lightBlue, borderRadius: 14, overflow: 'hidden' },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 },
