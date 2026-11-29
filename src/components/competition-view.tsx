@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { asPerson, type Banner, type Competition, type CompetitionListItem, openWinningPost, type TitleHolder, daysLeft, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
+import { asPerson, type Banner, type Competition, type CompetitionListItem, openCompetitionRanking, openWinningPost, type TitleHolder, daysLeft, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
 import { t } from '@/lib/i18n';
 import { mediaUrl, personName } from '@/lib/posts';
 import { track } from '@/lib/track';
@@ -80,7 +80,7 @@ export function CompetitionView() {
         <Text style={styles.emptyText}>{t('No likes yet. Be the first: post a signature dish and share it.')}</Text>
       ) : (
         <View style={styles.table}>
-          {members.map((m) => <MemberLine key={m.user_id} m={m} all={members} />)}
+          {members.map((m) => <MemberLine key={m.user_id} m={m} all={members} compId={comp.id} />)}
         </View>
       )}
       <Pressable
@@ -165,11 +165,11 @@ function Lists({ nextUp, old, holders }: { nextUp: CompetitionListItem[]; old: C
 
 const holderPerson = (h: TitleHolder) => ({ id: h.user_id, username: h.username, display_name: h.display_name, avatar_path: h.avatar_path });
 
-function MemberLine({ m, all }: { m: TopMember; all: TopMember[] }) {
+function MemberLine({ m, all, compId }: { m: TopMember; all: TopMember[]; compId?: string }) {
   return (
     <Pressable
       style={styles.row}
-      onPress={() => openWinningPost(m, all)}
+      onPress={() => (compId ? openCompetitionRanking(m, compId, all) : openWinningPost(m, all))}
       accessibilityRole="button"
       accessibilityLabel={`${m.rank}. ${personName(asPerson(m))}, ${m.community_name}, ${m.score}`}>
       <View style={[styles.rank, m.rank === 1 && styles.rankFirst]}><Text style={styles.rankText}>{m.rank}</Text></View>

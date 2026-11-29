@@ -36,6 +36,12 @@ export function openWinningPost(m: { user_id: string; post_id?: string | null },
   router.push({ pathname: '/post/[id]', params: { id: m.post_id, by: 'ids', ids: ids.join(',') } });
 }
 
+/** Opens the winning posts of a competition's Top 3 as one swipe that runs to the last person with likes (the list shows only 3). */
+export async function openCompetitionRanking(m: { user_id: string; post_id?: string | null }, compId: string, fallback: { post_id?: string | null }[] = []) {
+  const everyone = await fetchTopMembers(compId, 200).catch(() => fallback as TopMember[]);
+  openWinningPost(m, everyone.length ? everyone : fallback);
+}
+
 /** A ranked member as the Person the avatar and name helpers expect. */
 export const asPerson = (m: MemberRow) => ({ id: m.user_id, username: m.username, display_name: m.display_name, avatar_path: m.avatar_path });
 
@@ -66,8 +72,8 @@ export async function fetchStandings(id: string): Promise<Standing[]> {
   return (data ?? []) as Standing[];
 }
 
-export async function fetchTopMembers(id: string): Promise<TopMember[]> {
-  const { data, error } = await supabase.rpc('competition_top_members', { p_id: id, p_limit: 3 });
+export async function fetchTopMembers(id: string, limit = 3): Promise<TopMember[]> {
+  const { data, error } = await supabase.rpc('competition_top_members', { p_id: id, p_limit: limit });
   if (error) throw error;
   return (data ?? []) as TopMember[];
 }
