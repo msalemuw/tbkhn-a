@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 
-import { t } from '@/lib/i18n';
+import { lang, t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
 export type Banner = { id: string; kind: 'sponsor' | 'announcement'; title: string; body: string; link_url: string | null; image_path: string | null };
@@ -106,6 +106,21 @@ export function timeLeft(targetIso: string, now: number = Date.now()): string {
   if (d > 0) return `${d}d ${h}h`;
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
+}
+
+/** The start and end dates as "1 Dec – 28 Dec 2026", from the server's dates. */
+export function dateRangeText(startIso: string, endIso: string): string {
+  const loc = lang === 'ar' ? 'ar-EG' : 'en-GB';
+  const a = new Date(startIso);
+  const b = new Date(endIso);
+  const short = (d: Date) => d.toLocaleDateString(loc, { day: 'numeric', month: 'short' });
+  const long = (d: Date) => d.toLocaleDateString(loc, { day: 'numeric', month: 'short', year: 'numeric' });
+  return `${a.getFullYear() === b.getFullYear() ? short(a) : long(a)} – ${long(b)}`;
+}
+
+/** Whole days left until the end, as the number shown under "days left" (at least 1 while it is still running). */
+export function daysLeft(endIso: string, now: number = Date.now()): number {
+  return Math.max(1, Math.ceil((new Date(endIso).getTime() - now) / 86400000));
 }
 
 /** A competition's length as "28 days" (or hours when under a day), computed from its dates. */
