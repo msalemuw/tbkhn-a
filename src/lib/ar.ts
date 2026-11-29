@@ -98,7 +98,6 @@ export const ar: Record<string, string> = {
   'Your community': 'مجتمعك',
   Sponsored: 'برعاية',
   Announcement: 'إعلان',
-  'The competition will be announced soon. Stay tuned!': 'هنعلن عن المسابقة قريباً. خليك متابع!',
   'Competition coming soon': 'المسابقة قريباً',
   'Starts in {time}': 'تبدأ بعد {time}',
   '{time} left': 'متبقي {time}',

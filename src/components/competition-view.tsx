@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { asPerson, type Banner, type Competition, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
+import { asPerson, type Banner, type Competition, type CompetitionListItem, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
 import { t } from '@/lib/i18n';
 import { mediaUrl, personName } from '@/lib/posts';
 import { track } from '@/lib/track';
@@ -18,11 +18,13 @@ export function CompetitionView() {
   if (comp === undefined) return null;
   if (!comp) {
     return (
-      <View style={styles.empty}>
-        <MaterialIcons name="emoji-events" size={44} color={ui.deepTeal} />
-        <Text style={styles.emptyTitle}>{t('Competition coming soon')}</Text>
-        <Text style={styles.emptyText}>{t('The competition will be announced soon. Stay tuned!')}</Text>
-      </View>
+      <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.deepTeal} />}>
+        <View style={styles.emptyInline}>
+          <MaterialIcons name="emoji-events" size={44} color={ui.deepTeal} />
+          <Text style={styles.emptyTitle}>{t('Competition coming soon')}</Text>
+        </View>
+        <Lists nextUp={list.filter((c) => c.state === 'upcoming').sort((a, b) => a.starts_at.localeCompare(b.starts_at))} old={list.filter((c) => c.state === 'ended')} />
+      </ScrollView>
     );
   }
   const running = comp.state === 'running';
@@ -73,6 +75,14 @@ export function CompetitionView() {
         <MaterialIcons name="chevron-right" size={22} color={colors.navy} />
       </Pressable>
       {!upcoming && !running && members[0] ? <Text style={styles.winner}>{t('{name} wins', { name: personName(asPerson(members[0])) })}</Text> : null}
+      <Lists nextUp={nextUp} old={old} />
+    </ScrollView>
+  );
+}
+
+function Lists({ nextUp, old }: { nextUp: CompetitionListItem[]; old: CompetitionListItem[] }) {
+  return (
+    <>
       <Text style={styles.section}>{t('Upcoming competitions')}</Text>
       {nextUp.length === 0 ? (
         <Text style={styles.emptyText}>{t('No upcoming competitions yet.')}</Text>
@@ -109,7 +119,7 @@ export function CompetitionView() {
           ))}
         </View>
       )}
-    </ScrollView>
+    </>
   );
 }
 
@@ -253,7 +263,7 @@ const styles = StyleSheet.create({
   moreText: { flex: 1, fontFamily: fonts.extraBold, fontSize: 15.5, color: colors.navy },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.border },
   winner: { fontFamily: fonts.serif, fontSize: 24, color: ui.deep, textAlign: 'center' },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 },
+  emptyInline: { alignItems: 'center', paddingVertical: 24, gap: 12 },
   emptyTitle: { fontFamily: fonts.serif, fontSize: 30, color: ui.deep, textAlign: 'center' },
   emptyText: { fontFamily: fonts.medium, fontSize: 15, color: colors.muted, textAlign: 'center', lineHeight: 22 },
 });
