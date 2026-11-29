@@ -63,7 +63,7 @@ export default function Menu() {
     <SafeAreaView style={{ flex: 1, backgroundColor: ui.page }} edges={['top']}>
       <StatusBar style="dark" />
       {closed === undefined ? null : closed?.competition ? (
-        <CompetitionView emptyMessage={closed.message} />
+        <CompetitionView />
       ) : closed ? (
         <View style={styles.soon}>
           <MaterialIcons name="restaurant-menu" size={44} color={ui.deepTeal} />

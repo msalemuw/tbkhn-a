@@ -13,7 +13,7 @@ import { useSession } from '@/lib/session';
 import { track } from '@/lib/track';
 
 /** The Menu tab in competition mode: countdown, sponsor banner, my community's rank, the top 3 members, and Rankings per community. */
-export function CompetitionView({ emptyMessage }: { emptyMessage: string }) {
+export function CompetitionView() {
   const { comp, rows, members, refreshing, refresh } = useCompetition();
   const { session } = useSession();
   const me = session?.user.id ?? null;
@@ -28,7 +28,7 @@ export function CompetitionView({ emptyMessage }: { emptyMessage: string }) {
       <View style={styles.empty}>
         <MaterialIcons name="emoji-events" size={44} color={ui.deepTeal} />
         <Text style={styles.emptyTitle}>{t('Competition coming soon')}</Text>
-        <Text style={styles.emptyText}>{emptyMessage}</Text>
+        <Text style={styles.emptyText}>{t('The competition will be announced soon. Stay tuned!')}</Text>
       </View>
     );
   }
