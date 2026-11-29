@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -94,6 +95,15 @@ export function WaitingBadgeSync() {
  */
 export function AlertHealthNotice() {
   const [health, setHealth] = useState<AlertHealth>('ok');
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    AsyncStorage.getItem(HIDE_KEY).then((v) => setHidden((Number(v) || 0) > Date.now()), () => {});
+  }, []);
+  const hide = useCallback(() => {
+    const until = Date.now() + HIDE_DAYS * 24 * 60 * 60 * 1000;
+    setHidden(true);
+    AsyncStorage.setItem(HIDE_KEY, String(until)).catch(() => {});
+  }, []);
   const check = useCallback(() => {
     checkAlerts().then(setHealth, () => {});
   }, []);
@@ -104,7 +114,7 @@ export function AlertHealthNotice() {
     });
     return () => sub.remove();
   }, [check]);
-  if (health !== 'off' && health !== 'silent') return null;
+  if ((health !== 'off' && health !== 'silent') || hidden) return null;
   const title = health === 'off' ? t('Alerts are off on this phone') : t('Alert sounds are off on this phone');
   const sub = health === 'off' ? t('You will not be told about new requests. Tap to turn them on.') : t('New requests will not ring. Tap to turn sounds on.');
   return (
@@ -116,15 +126,22 @@ export function AlertHealthNotice() {
         <Text style={styles.title}>{title}</Text>
         <Text style={styles.sub}>{sub}</Text>
       </View>
+      <Pressable style={styles.close} onPress={hide} hitSlop={10} accessibilityRole="button" accessibilityLabel={t('Close')}>
+        <MaterialIcons name="close" size={20} color={colors.navy} />
+      </Pressable>
     </Pressable>
   );
 }
+
+const HIDE_KEY = 'alert_notice_hidden_until';
+const HIDE_DAYS = 7;
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: colors.yellow, borderRadius: 16, paddingVertical: 10, paddingHorizontal: 12, marginHorizontal: 16, marginVertical: 8 },
   flush: { marginHorizontal: 0 },
   silence: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.navy, borderRadius: 999, paddingVertical: 6, paddingHorizontal: 10 },
   silenceText: { fontFamily: fonts.extraBold, fontSize: 13, color: colors.white },
+  close: { width: 28, height: 28, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
   icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
   title: { fontFamily: fonts.extraBold, fontSize: 14.5, color: colors.navy },
   sub: { fontFamily: fonts.semiBold, fontSize: 12.5, color: colors.navy },

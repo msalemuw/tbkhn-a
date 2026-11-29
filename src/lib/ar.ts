@@ -925,6 +925,7 @@ export const ar: Record<string, string> = {
   '1 request is waiting for you': 'فيه طلب مستنيك',
   '{n} requests are waiting for you': 'فيه {n} طلبات مستنيينك',
   'Tap to accept or decline': 'اضغط عشان تقبل أو ترفض',
+  'Close': 'إغلاق',
   'Alerts are off on this phone': 'التنبيهات مقفولة على التليفون ده',
   'Alert sounds are off on this phone': 'صوت التنبيهات مقفول على التليفون ده',
   'You will not be told about new requests. Tap to turn them on.': 'مش هيوصلك تنبيه بالطلبات الجديدة. اضغط عشان تفتحها.',
