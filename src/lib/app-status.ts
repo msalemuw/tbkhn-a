@@ -1,5 +1,6 @@
 import Constants from 'expo-constants';
 import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
 
@@ -85,4 +86,18 @@ export function usePayThroughApp(): boolean {
     return () => { live = false; };
   }, []);
   return on;
+}
+
+/** The Menu tab's mode ('on', 'off' or 'competition'); refreshed every minute and when the app comes back to the front, so the tab changes without a restart. */
+export function useMenuMode(): 'on' | 'off' | 'competition' {
+  const [mode, setMode] = useState<'on' | 'off' | 'competition'>('on');
+  useEffect(() => {
+    let live = true;
+    const read = () => fetchAppStatus().then((s) => live && s && setMode(s.menu_mode ?? (s.menu_enabled === false ? 'off' : 'on')));
+    read();
+    const id = setInterval(read, 60_000);
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && read());
+    return () => { live = false; clearInterval(id); sub.remove(); };
+  }, []);
+  return mode;
 }

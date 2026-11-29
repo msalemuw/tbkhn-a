@@ -5,6 +5,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { t as tr } from '@/lib/i18n';
 import { colors, fonts, ui } from '@/constants/theme';
+import { useMenuMode } from '@/lib/app-status';
 import { useSession } from '@/lib/session';
 import { emitRetap } from '@/lib/tab-retap';
 
@@ -21,6 +22,7 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabLayout() {
   const { loading, session } = useSession();
+  const menuMode = useMenuMode();
   // Members only: anyone not signed in goes back to the welcome screen.
   if (!loading && !session) return <Redirect href="/" />;
   return (
@@ -32,7 +34,10 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontFamily: fonts.semiBold, fontSize: 11 },
         tabBarStyle: styles.bar,
       }}>
-      {TABS.map((t) => (
+      {TABS.map((base) => {
+        // While a competition is on, the Menu tab becomes the Competition tab (trophy).
+        const t = base.name === 'menu' && menuMode === 'competition' ? { ...base, title: 'Competition', icon: 'emoji-events' as IconName } : base;
+        return (
         <Tabs.Screen
           key={t.name}
           name={t.name}
@@ -51,7 +56,8 @@ export default function TabLayout() {
               ),
           }}
         />
-      ))}
+        );
+      })}
     </Tabs>
   );
 }

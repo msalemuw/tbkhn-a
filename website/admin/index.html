@@ -708,7 +708,7 @@
         $('cmpList').innerHTML = cmps.length ? cmps.map(function (c, i) {
           var canEdit = owner && (c.state === 'upcoming' || c.state === 'running');
           return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line,#ddd)"><div class="grow"><b>' + esc(c.name) + '</b> <span class="tag">' + c.state.toUpperCase() + '</span>' +
-            '<div class="muted">' + esc(when(c.starts_at)) + ' → ' + esc(when(c.ends_at)) + ' (Cairo) · ' + (c.all_communities ? 'all communities' : c.community_ids.length + ' communities') + ' · ' + (c.score_mode === 'best_post' ? 'best post' : 'total likes') + '</div></div>' +
+            '<div class="muted">' + esc(when(c.starts_at)) + ' → ' + esc(when(c.ends_at)) + ' (Cairo) · ' + (c.all_communities ? 'all communities' : c.community_ids.length + ' communities') + ' · ' + (c.score_mode === 'best_post' ? 'best post' : 'total likes') + (c.banner_sponsor ? ' · banner: ' + esc(c.banner_sponsor) : '') + '</div></div>' +
             (canEdit ? '<button class="btn" data-cedit="' + i + '">Edit</button><button class="btn danger" data-ccancel="' + i + '">Cancel</button>' : '') + '</div>';
         }).join('') : '<div class="muted">No competitions yet.</div>';
       }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
@@ -722,15 +722,18 @@
         '<div class="row" style="margin-top:8px"><label><input type="checkbox" id="cmpAll"> All communities take part</label></div>' +
         '<div id="cmpPickWrap" style="margin-top:8px"><div class="muted">Communities taking part (hold Ctrl or Cmd to pick several):</div><select id="cmpPick" multiple size="8" style="width:100%;box-sizing:border-box">' + cmpComms.map(function (k) { return '<option value="' + k.id + '"' + (sel.indexOf(k.id) >= 0 ? ' selected' : '') + '>' + esc(k.name) + '</option>'; }).join('') + '</select></div>' +
         '<div class="row" style="margin-top:8px"><label>Score <select id="cmpMode"><option value="total">Total likes of the community</option><option value="best_post">Likes of its best post</option></select></label></div>' +
+        '<div style="margin-top:10px"><b>Sponsor banner</b> <span class="muted">(optional: sponsor name and one line together, link must start with https://)</span></div>' +
+        '<div class="row" style="margin-top:6px;gap:8px"><input type="text" id="cmpSp" maxlength="40" placeholder="Sponsor name" style="flex:1 1 160px" dir="auto"><input type="text" id="cmpTx" maxlength="120" placeholder="One line, e.g. Fresh dairy for every iftar" style="flex:2 1 260px" dir="auto"></div>' +
+        '<div class="row" style="margin-top:6px"><input type="text" id="cmpUrl" maxlength="250" placeholder="https://… link when the banner is tapped (optional)" style="flex:1 1 240px"></div>' +
         '<div class="row" style="margin-top:10px"><button class="btn strong" id="cmpSave">Save</button><button class="btn" id="cmpClose">Close</button></div></div>';
-      if (c) { $('cmpName').value = c.name; $('cmpStart').value = cairoLocal(c.starts_at); $('cmpEnd').value = cairoLocal(c.ends_at); $('cmpAll').checked = c.all_communities; $('cmpMode').value = c.score_mode; }
+      if (c) { $('cmpName').value = c.name; $('cmpStart').value = cairoLocal(c.starts_at); $('cmpEnd').value = cairoLocal(c.ends_at); $('cmpAll').checked = c.all_communities; $('cmpMode').value = c.score_mode; $('cmpSp').value = c.banner_sponsor || ''; $('cmpTx').value = c.banner_text || ''; $('cmpUrl').value = c.banner_url || ''; }
       $('cmpPickWrap').hidden = $('cmpAll').checked;
       $('cmpAll').onchange = function () { $('cmpPickWrap').hidden = $('cmpAll').checked; };
     }
     function cmpSave(reason) {
       var ids = Array.prototype.filter.call($('cmpPick').options, function (o) { return o.selected; }).map(function (o) { return o.value; });
       if (!$('cmpStart').value || !$('cmpEnd').value) { showErr($('ctlErr'), 'Choose the start and the end.'); return; }
-      return rpc('admin_save_competition', { p_id: cmpEdit ? cmpEdit.id : null, p_name: $('cmpName').value, p_starts: cairoIso($('cmpStart').value), p_ends: cairoIso($('cmpEnd').value), p_all: $('cmpAll').checked, p_community_ids: ids, p_score_mode: $('cmpMode').value, p_reason: reason || null })
+      return rpc('admin_save_competition', { p_id: cmpEdit ? cmpEdit.id : null, p_name: $('cmpName').value, p_starts: cairoIso($('cmpStart').value), p_ends: cairoIso($('cmpEnd').value), p_all: $('cmpAll').checked, p_community_ids: ids, p_score_mode: $('cmpMode').value, p_reason: reason || null, p_banner_sponsor: $('cmpSp').value.trim() || null, p_banner_text: $('cmpTx').value.trim() || null, p_banner_url: $('cmpUrl').value.trim() || null })
         .then(function () { $('cmpForm').innerHTML = ''; cmpEdit = null; showErr($('ctlErr'), ''); loadCmp(); }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
     }
     function load() { return rpc('admin_get_controls').then(function (rows) { ctl = {}; rows.forEach(function (r) { ctl[r.key] = r.value; }); draw(); }); }
