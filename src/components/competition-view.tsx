@@ -66,7 +66,7 @@ export function CompetitionView() {
         </View>
       </View>
       <Banners comp={comp} />
-      <Text style={styles.rule}>{t('The competitor with the most likes during the competition period wins. Both the post and the like need to be in the same period.')}</Text>
+      <Text style={styles.rule}>{t('The competitor with the most likes during the competition period wins.')}</Text>
       <Text style={styles.section}>{upcoming ? t('Top 3 in tabkheen A') : t('Top 3 members')}</Text>
       {upcoming ? (
         appTop.length === 0 ? (
