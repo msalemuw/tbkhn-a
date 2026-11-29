@@ -661,7 +661,7 @@
     function draw() {
       var owner = role === 'owner', mod = canAct();
       v.innerHTML = '<h2>Controls</h2><p class="muted">Quick switches if something goes wrong. Pausing is enforced in the database, so it also stops older app versions. Every change is written to the action log.</p>' +
-        '<div class="card"><div class="row"><div class="grow"><b>Menu tab</b> <span class="tag">' + ({ on: 'MENU ON', off: 'MENU OFF', competition: 'COMPETITION MODE' }[mode()]) + '</span>' +
+        '<div class="card"><div class="row"><div class="grow"><b>Select mode</b> <span class="tag">' + ({ on: 'MENU ON', off: 'MENU OFF', competition: 'COMPETITION MODE' }[mode()]) + '</span>' +
         '<div class="muted"><b>Menu on:</b> members see today’s dishes. <b>Competition mode:</b> the tab shows the competition countdown, likes and the communities’ ranking (set it up in Competitions below); if no competition is set up yet it shows the message below. Competition mode ends dishes open now, stops cooks posting “Today’s menu” dishes and stops new orders (orders already placed continue). Posts, stories, rankings and everything social keep working. Takes effect when a member next opens the tab.</div></div></div>' +
         '<div class="row" style="margin-top:10px;gap:8px">' + ['on', 'competition'].map(function (m) { return '<button class="btn ' + (mode() === m ? 'strong' : '') + '" data-mode="' + m + '" ' + (mod ? '' : 'disabled') + '>' + { on: 'Menu on', off: 'Menu off', competition: 'Competition mode' }[m] + '</button>'; }).join('') + '</div>' +
         '<div style="margin-top:10px"><textarea id="ctlMenuMsg" maxlength="300" style="width:100%;box-sizing:border-box" ' + (mod ? '' : 'disabled') + ' dir="auto"></textarea>' +
