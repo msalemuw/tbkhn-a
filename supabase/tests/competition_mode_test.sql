@@ -111,4 +111,18 @@ begin
   begin perform * from public.competition_banners; raise exception 'member read banners'; exception when insufficient_privilege then null; end;
   begin perform public.admin_save_banner(null, current_setting('t.cid')::uuid, 'sponsor', 'Sneaky', 'Not allowed to add', null, null, 0, true); raise exception 'member added banner'; exception when others then if sqlerrm = 'member added banner' then raise; end if; end;
 end $$;
+-- top members: a member in two communities is scored once, and shown with their main area
+reset role;
+insert into public.communities (id, name, kind, governorate, status) values ('c1000000-0000-0000-0000-000000000003','Gamma Area','area','Giza','approved');
+insert into public.community_members (community_id, user_id) values ('c1000000-0000-0000-0000-000000000003','c0000000-0000-0000-0000-000000000002');
+insert into public.posts (id, author_id, kind, caption, media_path, community_id, created_at) values
+ ('c2000000-0000-0000-0000-000000000004','c0000000-0000-0000-0000-000000000002','signature','a2','a.jpg',null, now() - interval '1 day');
+insert into public.likes (post_id, user_id, created_at) values ('c2000000-0000-0000-0000-000000000004','c0000000-0000-0000-0000-000000000006', now() - interval '3 hours');
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000004');
+set role authenticated;
+do $$ declare t record; begin
+  select * into t from public.competition_top_members(current_setting('t.cid')::uuid, 3) where username is not distinct from (select username from public.profiles where id = 'c0000000-0000-0000-0000-000000000002');
+  if t.score <> 2 then raise exception 'member score is the most-liked dish (2), not the total (3) and not once per community, got %', t; end if;
+  if t.community_name <> 'Gamma Area' then raise exception 'main area must be shown, got %', t; end if;
+end $$;
 select 'competition banners tests ok' as result;

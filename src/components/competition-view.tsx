@@ -18,10 +18,10 @@ export function CompetitionView() {
   const { comp, rows, members, refreshing, refresh } = useCompetition();
   const { session } = useSession();
   const me = session?.user.id ?? null;
-  const [mine, setMine] = useState<string[]>([]);
+  const [mine, setMine] = useState<{ id: string; kind: string }[]>([]);
   useEffect(() => {
     if (!me) return;
-    fetchMyCommunities(me).then((c) => setMine(c.map((x) => x.id)), () => {});
+    fetchMyCommunities(me).then((c) => setMine(c.map((x) => ({ id: x.id, kind: x.kind }))), () => {});
   }, [me]);
   if (comp === undefined) return null;
   if (!comp) {
@@ -36,8 +36,11 @@ export function CompetitionView() {
   const running = comp.state === 'running';
   const upcoming = comp.state === 'upcoming';
   const clock = upcoming ? t('Starts in {time}', { time: timeLeft(comp.starts_at) }) : running ? t('{time} left', { time: timeLeft(comp.ends_at) }) : t('Final result');
-  // My community with the best rank (a member can belong to several).
-  const myRow = rows.filter((r) => mine.includes(r.community_id)).sort((a, b) => a.rank - b.rank)[0];
+  // My main area if it scores, else my community with the best rank (a member can belong to several).
+  const myIds = mine.map((x) => x.id);
+  const myAreas = mine.filter((x) => x.kind === 'area').map((x) => x.id);
+  const myRows = rows.filter((r) => myIds.includes(r.community_id)).sort((a, b) => a.rank - b.rank);
+  const myRow = myRows.find((r) => myAreas.includes(r.community_id)) ?? myRows[0];
   return (
     <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.deepTeal} />}>
       <View style={styles.hero}>
@@ -62,22 +65,22 @@ export function CompetitionView() {
       <Banners comp={comp} />
       <Text style={styles.rule}>
         {comp.score_mode === 'best_post'
-          ? t('A member scores the likes of their best signature dish posted during the competition.')
-          : t('A member scores every like on signature dishes posted during the competition, given during the competition.')}
+          ? t('A member scores the likes of their most-liked signature dish posted during the competition. A community scores its best dish.')
+          : t('A member scores the likes of their most-liked signature dish posted during the competition. A community scores all the likes on its members’ dishes.')}
       </Text>
       {myRow ? (
         <Pressable
           style={[styles.row, styles.mine]}
           onPress={() => router.push({ pathname: '/community/[id]', params: { id: myRow.community_id } })}
           accessibilityRole="button"
-          accessibilityLabel={`${t('Your community')}: ${myRow.community_name}, ${myRow.rank}`}>
+          accessibilityLabel={`${t('Your community')}: ${myRow.community_name}, ${t('Rank {n}', { n: myRow.rank })}, ${t('{n} likes', { n: myRow.score })}`}>
           <View style={styles.rank}><Text style={styles.rankText}>{myRow.rank}</Text></View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.name} numberOfLines={1}>{t('Your community')}</Text>
-            <Text style={styles.meta} numberOfLines={1}>{myRow.community_name} · {t('{n} posts', { n: myRow.posts })}</Text>
+            <Text style={styles.meta} numberOfLines={1}>{t('Your community')} · {t('Rank {n}', { n: myRow.rank })}</Text>
+            <Text style={styles.name} numberOfLines={1}>{myRow.community_name}</Text>
           </View>
           <Text style={styles.score}>{myRow.score}</Text>
-          <MaterialIcons name="favorite" size={16} color={colors.teal} />
+          <Text style={styles.meta}>{t('likes')}</Text>
         </Pressable>
       ) : null}
       <Text style={styles.section}>{t('Top 3 members')}</Text>
