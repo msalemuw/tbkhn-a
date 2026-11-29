@@ -102,7 +102,7 @@ export const ar: Record<string, string> = {
   'Starts in {time}': 'تبدأ بعد {time}',
   'Final result': 'النتيجة النهائية',
   'likes so far': 'إعجاب حتى الآن',
-  'communities scoring': 'مجتمعات في المنافسة',
+  'communities competing': 'مجتمعات في المنافسة',
   'The competitor with the most likes during the competition period wins. Both the post and the like need to be in the same period.': 'المتسابق صاحب أكثر إعجابات خلال فترة المسابقة هو الفائز. لازم المنشور والإعجاب يكونوا في نفس الفترة.',
   'time left': 'الوقت المتبقي',
   'Upcoming competitions': 'المسابقات القادمة',

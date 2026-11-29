@@ -53,7 +53,7 @@ export function CompetitionView() {
           {!upcoming ? (
             <View style={styles.stat}>
               <Text style={styles.statNum}>{comp.communities_scoring}</Text>
-              <Text style={styles.statLabel}>{t('communities scoring')}</Text>
+              <Text style={styles.statLabel}>{t('communities competing')}</Text>
             </View>
           ) : null}
         </View>
