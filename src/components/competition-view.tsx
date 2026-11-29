@@ -115,29 +115,29 @@ function Lists({ nextUp, old, holders }: { nextUp: CompetitionListItem[]; old: C
           ))}
         </View>
       )}
-      {holders.length > 0 ? (
-        <>
-          <Text style={styles.section}>{t('Title holders')}</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.holdersScroll} contentContainerStyle={styles.holders}>
-            {holders.map((h) => (
-              <Pressable
-                key={h.competition_id}
-                style={styles.holder}
-                onPress={() => openWinningPost(h, holders)}
-                accessibilityRole="button"
-                accessibilityLabel={`${personName(holderPerson(h))}, ${h.competition_name}`}>
-                <View style={styles.holderRing}>
-                  <View style={styles.holderInner}>
-                    <Avatar person={holderPerson(h)} size={64} />
-                  </View>
+      <Text style={styles.section}>{t('Title holders')}</Text>
+      {holders.length === 0 ? (
+        <Text style={styles.emptyText}>{t('No title holders yet.')}</Text>
+      ) : (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.holdersScroll} contentContainerStyle={styles.holders}>
+          {holders.map((h) => (
+            <Pressable
+              key={h.competition_id}
+              style={styles.holder}
+              onPress={() => openWinningPost(h, holders)}
+              accessibilityRole="button"
+              accessibilityLabel={`${personName(holderPerson(h))}, ${h.competition_name}`}>
+              <View style={styles.holderRing}>
+                <View style={styles.holderInner}>
+                  <Avatar person={holderPerson(h)} size={64} />
                 </View>
-                <Text verbatim style={styles.holderName} numberOfLines={1}>{personName(holderPerson(h)).split(' ')[0]}</Text>
-                <Text verbatim style={styles.holderComp} numberOfLines={2}>{h.competition_name}</Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </>
-      ) : null}
+              </View>
+              <Text verbatim style={styles.holderName} numberOfLines={1}>{personName(holderPerson(h)).split(' ')[0]}</Text>
+              <Text verbatim style={styles.holderComp} numberOfLines={2}>{h.competition_name}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       <Text style={styles.section}>{t('Old competitions')}</Text>
       {old.length === 0 ? (
         <Text style={styles.emptyText}>{t('No old competitions yet.')}</Text>
