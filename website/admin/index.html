@@ -753,7 +753,8 @@
         '<div class="row" style="margin-top:8px;gap:8px"><select id="bnKind"><option value="sponsor">Sponsor</option><option value="announcement">Announcement</option></select>' +
         '<input type="text" id="bnTitle" maxlength="40" placeholder="Sponsor name or announcement title" style="flex:1 1 220px" dir="auto"></div>' +
         '<div class="row" style="margin-top:6px"><input type="text" id="bnBody" maxlength="120" placeholder="One line, e.g. Fresh dairy for every iftar" style="flex:1 1 260px" dir="auto"></div>' +
-        '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><img id="bnImgPrev" alt="" style="max-width:240px;max-height:80px;border-radius:8px;display:none"><button class="btn" id="bnImgChoose" type="button">Choose picture</button><input type="file" id="bnImgFile" accept="image/png,image/jpeg,image/webp" hidden><button class="btn" id="bnImgClear" type="button">Remove picture</button><span class="muted">Wide picture, 3 : 1 (best 1200 × 400; at least 900 px wide, shape between 2.5 : 1 and 3.5 : 1), JPG, PNG or WebP, up to 2 MB (optional)</span></div>' +
+        '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><img id="bnImgPrev" alt="" style="max-width:240px;max-height:80px;border-radius:8px;display:none"><button class="btn" id="bnImgChoose" type="button">Choose picture</button><input type="file" id="bnImgFile" accept="image/png,image/jpeg,image/webp" hidden><button class="btn" id="bnImgClear" type="button">Remove picture</button><span class="muted">Any JPG, PNG or WebP picture up to 10 MB (optional). You will move and zoom it inside the banner frame before it is used.</span></div>' +
+        '<div id="bnCrop" style="display:none;margin-top:8px"></div>' +
         '<div class="row" style="margin-top:6px"><input type="text" id="bnUrl" maxlength="250" placeholder="https://… link when the banner is tapped (optional)" style="flex:1 1 240px"></div>' +
         '<div class="row" style="margin-top:6px;gap:12px;align-items:center"><label>Order <input type="number" id="bnPos" min="0" max="99" style="width:70px"></label><label><input type="checkbox" id="bnActive"> Shown to members</label></div>' +
         '<div style="margin-top:10px"><div class="muted">Preview, as members see it on a phone:</div><div id="bnPrev" style="width:340px;max-width:100%;margin-top:6px;background:#CAE7F1;border-radius:14px;overflow:hidden;color:#28303A;font-family:sans-serif"></div></div>' +
@@ -764,17 +765,48 @@
       $('bnImgChoose').onclick = function () { $('bnImgFile').click(); };
       $('bnImgFile').onchange = function () {
         var f = this.files && this.files[0]; if (!f) return;
-        if (['image/png', 'image/jpeg', 'image/webp'].indexOf(f.type) < 0 || f.size > 2 * 1024 * 1024) { showErr($('ctlErr'), 'Choose a JPG, PNG or WebP picture of up to 2 MB.'); this.value = ''; return; }
+        if (['image/png', 'image/jpeg', 'image/webp'].indexOf(f.type) < 0 || f.size > 10 * 1024 * 1024) { showErr($('ctlErr'), 'Choose a JPG, PNG or WebP picture of up to 10 MB.'); this.value = ''; return; }
         var input = this, img = new Image(), objUrl = URL.createObjectURL(f);
         img.onerror = function () { URL.revokeObjectURL(objUrl); showErr($('ctlErr'), 'That file could not be read as a picture.'); input.value = ''; };
-        img.onload = function () {
-          URL.revokeObjectURL(objUrl);
-          var ratio = img.naturalWidth / img.naturalHeight;
-          if (img.naturalWidth < 900 || ratio < 2.5 || ratio > 3.5) { showErr($('ctlErr'), 'This picture is ' + img.naturalWidth + ' × ' + img.naturalHeight + '. Use a wide picture about 3 : 1 (best 1200 × 400, at least 900 px wide) so nothing important is cut off.'); input.value = ''; return; }
-          bnUpload(f);
-        };
+        img.onload = function () { showErr($('ctlErr'), ''); bnCrop(img, objUrl); input.value = ''; };
         img.src = objUrl;
       };
+      // Move and zoom a picture inside the 3 : 1 banner frame, then save the framed part as a 1200 x 400 picture.
+      function bnCrop(img, objUrl) {
+        var box = $('bnCrop'), W = Math.max(240, Math.min(720, box.parentNode.clientWidth - 4)), H = Math.round(W / 3);
+        var iw = img.naturalWidth, ih = img.naturalHeight, base = Math.max(W / iw, H / ih), zoom = 1, ox = (W - iw * base) / 2, oy = (H - ih * base) / 2;
+        box.style.display = '';
+        box.innerHTML = '<div class="muted">Drag the picture to move it. Use the slider to zoom. The frame is exactly what members see.</div>' +
+          '<canvas id="bnCv" width="' + W + '" height="' + H + '" style="display:block;margin-top:6px;border:2px solid #FFC107;border-radius:10px;cursor:grab;touch-action:none;max-width:100%"></canvas>' +
+          '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><span class="muted">Zoom</span><input type="range" id="bnZoom" min="100" max="400" value="100" style="width:220px"><span class="muted" id="bnWarn"></span></div>' +
+          '<div class="row" style="margin-top:8px"><button class="btn strong" id="bnCropOk" type="button">Use this picture</button><button class="btn" id="bnCropNo" type="button">Cancel</button></div>';
+        var cv = $('bnCv'), ctx = cv.getContext('2d');
+        function scale() { return base * zoom; }
+        function clamp() { var sc = scale(); ox = Math.min(0, Math.max(W - iw * sc, ox)); oy = Math.min(0, Math.max(H - ih * sc, oy)); }
+        function draw() {
+          clamp(); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, ox, oy, iw * scale(), ih * scale());
+          $('bnWarn').textContent = (W / scale()) < 900 ? 'Low resolution: this part of the picture may look blurry on phones.' : '';
+        }
+        var drag = null;
+        cv.onpointerdown = function (e) { drag = { x: e.clientX, y: e.clientY, ox: ox, oy: oy }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; };
+        cv.onpointermove = function (e) { if (!drag) return; var k = W / cv.getBoundingClientRect().width; ox = drag.ox + (e.clientX - drag.x) * k; oy = drag.oy + (e.clientY - drag.y) * k; draw(); };
+        cv.onpointerup = cv.onpointercancel = function () { drag = null; cv.style.cursor = 'grab'; };
+        $('bnZoom').oninput = function () {
+          var cx = (W / 2 - ox) / scale(), cy = (H / 2 - oy) / scale(); zoom = this.value / 100;
+          ox = W / 2 - cx * scale(); oy = H / 2 - cy * scale(); draw();
+        };
+        function close() { URL.revokeObjectURL(objUrl); box.style.display = 'none'; box.innerHTML = ''; }
+        $('bnCropNo').onclick = close;
+        $('bnCropOk').onclick = function () {
+          var out = document.createElement('canvas'); out.width = 1200; out.height = 400; var c2 = out.getContext('2d'), sc = scale();
+          c2.fillStyle = '#fff'; c2.fillRect(0, 0, 1200, 400); c2.drawImage(img, -ox / sc, -oy / sc, W / sc, H / sc, 0, 0, 1200, 400);
+          out.toBlob(function (blob) {
+            if (!blob) { showErr($('ctlErr'), 'The picture could not be prepared. Try another one.'); return; }
+            close(); bnUpload(new File([blob], 'banner.jpg', { type: 'image/jpeg' }));
+          }, 'image/jpeg', 0.9);
+        };
+        draw();
+      }
       function bnUpload(f) {
         sb.uploadMedia(f, me).then(function (path) { bnImg = path; bnImgShow(); bnPreview(); showErr($('ctlErr'), ''); }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
       };
