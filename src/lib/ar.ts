@@ -93,6 +93,7 @@ export const ar: Record<string, string> = {
   'Top 3 members': 'أفضل ٣ أعضاء',
   'Rankings per community': 'الترتيب لكل مجتمع',
   'No community matches your search.': 'مفيش مجتمع مطابق للبحث.',
+  'No likes yet. Communities appear here as soon as they get a like.': 'مفيش إعجابات لسه. المجتمعات بتظهر هنا أول ما ياخدوا إعجاب.',
   'No likes yet in this community.': 'مفيش إعجابات لسه في المجتمع ده.',
   'Your community': 'مجتمعك',
   Sponsored: 'برعاية',
