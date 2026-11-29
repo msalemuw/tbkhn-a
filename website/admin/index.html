@@ -661,9 +661,9 @@
     function draw() {
       var owner = role === 'owner', mod = canAct();
       v.innerHTML = '<h2>Controls</h2><p class="muted">Quick switches if something goes wrong. Pausing is enforced in the database, so it also stops older app versions. Every change is written to the action log.</p>' +
-        '<div class="card"><div class="row"><div class="grow"><b>Menu tab</b> <span class="tag">' + ({ on: 'MENU ON', off: 'MENU OFF', competition: 'COMPETITION' }[mode()]) + '</span>' +
-        '<div class="muted"><b>Menu on:</b> members see today’s dishes. <b>Menu off:</b> the tab shows the message below. <b>Competition:</b> the tab shows the competition countdown, likes and the communities’ ranking (set it up in Competitions below). Off and Competition both end dishes open now, stop cooks posting “Today’s menu” dishes and stop new orders (orders already placed continue). Posts, stories, rankings and everything social keep working. Takes effect when a member next opens the tab.</div></div></div>' +
-        '<div class="row" style="margin-top:10px;gap:8px">' + ['on', 'off', 'competition'].map(function (m) { return '<button class="btn ' + (mode() === m ? 'strong' : '') + '" data-mode="' + m + '" ' + (mod ? '' : 'disabled') + '>' + { on: 'Menu on', off: 'Menu off', competition: 'Competition mode' }[m] + '</button>'; }).join('') + '</div>' +
+        '<div class="card"><div class="row"><div class="grow"><b>Menu tab</b> <span class="tag">' + ({ on: 'MENU ON', off: 'MENU OFF', competition: 'COMPETITION MODE' }[mode()]) + '</span>' +
+        '<div class="muted"><b>Menu on:</b> members see today’s dishes. <b>Competition mode:</b> the tab shows the competition countdown, likes and the communities’ ranking (set it up in Competitions below); if no competition is set up yet it shows the message below. Competition mode ends dishes open now, stops cooks posting “Today’s menu” dishes and stops new orders (orders already placed continue). Posts, stories, rankings and everything social keep working. Takes effect when a member next opens the tab.</div></div></div>' +
+        '<div class="row" style="margin-top:10px;gap:8px">' + ['on', 'competition'].map(function (m) { return '<button class="btn ' + (mode() === m ? 'strong' : '') + '" data-mode="' + m + '" ' + (mod ? '' : 'disabled') + '>' + { on: 'Menu on', off: 'Menu off', competition: 'Competition mode' }[m] + '</button>'; }).join('') + '</div>' +
         '<div style="margin-top:10px"><textarea id="ctlMenuMsg" maxlength="300" style="width:100%;box-sizing:border-box" ' + (mod ? '' : 'disabled') + ' dir="auto"></textarea>' +
         (mod ? '<div class="row" style="margin-top:8px"><button class="btn" id="ctlMenuMsgSave">Save message</button></div>' : '') + '</div></div>' +
         '<div class="card" id="cmpCard"><b>Competitions</b><div class="muted">Only signature dishes posted between the start and the end count, and only likes given in that window. The all-time “most likes” ranking is separate and not affected. Windows cannot overlap. Changing one that has started needs a written reason (logged).</div><div id="cmpList" style="margin-top:10px">Loading…</div>' + (owner ? '<div class="row" style="margin-top:10px"><button class="btn strong" id="cmpNew">New competition</button></div>' : '') + '<div id="cmpForm"></div></div>' +
@@ -741,7 +741,7 @@
       if (md) {
         var m2 = md.getAttribute('data-mode');
         if (m2 === mode()) return;
-        if (m2 !== 'on' && !confirm(m2 === 'off' ? 'Turn the Menu tab off for everyone? Members see the coming-soon message, dishes open now end, cooks cannot post “Today’s menu” dishes and nobody can place new orders. Orders already placed continue.' : 'Switch the Menu tab to Competition mode? Members see the competition countdown and ranking instead of dishes. Dishes open now end, cooks cannot post “Today’s menu” dishes and nobody can place new orders. Orders already placed continue.')) return;
+        if (m2 !== 'on' && !confirm('Switch the Menu tab to Competition mode? Members see the competition countdown and ranking instead of dishes. Dishes open now end, cooks cannot post “Today’s menu” dishes and nobody can place new orders. Orders already placed continue.')) return;
         set('menu_mode', m2);
       }
       if (e.target.id === 'cmpNew') cmpForm(null);
