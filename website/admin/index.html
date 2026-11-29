@@ -726,7 +726,7 @@
     }
 
     var bnComp = null, bnList = [], bnEdit = null, bnImg = null;
-    function bnImgShow() { var im = $('bnImgPrev'); if (!im) return; im.style.display = bnImg ? '' : 'none'; if (bnImg) im.src = CFG.supabaseUrl + '/storage/v1/object/public/media/' + bnImg; }
+    function bnImgShow() { var im = $('bnImgPrev'); if (!im) return; var rm = $('bnImgClear'); if (rm) rm.disabled = !bnImg; im.style.display = bnImg ? '' : 'none'; if (bnImg) im.src = CFG.supabaseUrl + '/storage/v1/object/public/media/' + bnImg; }
     function bnPreview() {
       var el = $('bnPrev'); if (!el) return;
       var sponsor = $('bnKind').value === 'sponsor', t = $('bnTitle').value.trim() || (sponsor ? 'Sponsor name' : 'Announcement title'), b = $('bnBody').value.trim() || 'Your one line goes here';
@@ -753,7 +753,7 @@
         '<div class="row" style="margin-top:8px;gap:8px"><select id="bnKind"><option value="sponsor">Sponsor</option><option value="announcement">Announcement</option></select>' +
         '<input type="text" id="bnTitle" maxlength="40" placeholder="Sponsor name or announcement title" style="flex:1 1 220px" dir="auto"></div>' +
         '<div class="row" style="margin-top:6px"><input type="text" id="bnBody" maxlength="120" placeholder="One line, e.g. Fresh dairy for every iftar" style="flex:1 1 260px" dir="auto"></div>' +
-        '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><img id="bnImgPrev" alt="" style="max-width:240px;max-height:80px;border-radius:8px;display:none"><label class="btn" style="cursor:pointer">Choose picture<input type="file" id="bnImgFile" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn" id="bnImgClear" type="button">Remove picture</button><span class="muted">Wide picture, 3 : 1 (best 1200 × 400; at least 900 px wide, shape between 2.5 : 1 and 3.5 : 1), JPG, PNG or WebP, up to 2 MB (optional)</span></div>' +
+        '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><img id="bnImgPrev" alt="" style="max-width:240px;max-height:80px;border-radius:8px;display:none"><button class="btn" id="bnImgChoose" type="button">Choose picture</button><input type="file" id="bnImgFile" accept="image/png,image/jpeg,image/webp" hidden><button class="btn" id="bnImgClear" type="button">Remove picture</button><span class="muted">Wide picture, 3 : 1 (best 1200 × 400; at least 900 px wide, shape between 2.5 : 1 and 3.5 : 1), JPG, PNG or WebP, up to 2 MB (optional)</span></div>' +
         '<div class="row" style="margin-top:6px"><input type="text" id="bnUrl" maxlength="250" placeholder="https://… link when the banner is tapped (optional)" style="flex:1 1 240px"></div>' +
         '<div class="row" style="margin-top:6px;gap:12px;align-items:center"><label>Order <input type="number" id="bnPos" min="0" max="99" style="width:70px"></label><label><input type="checkbox" id="bnActive"> Shown to members</label></div>' +
         '<div style="margin-top:10px"><div class="muted">Preview, as members see it on a phone:</div><div id="bnPrev" style="width:340px;max-width:100%;margin-top:6px;background:#CAE7F1;border-radius:14px;overflow:hidden;color:#28303A;font-family:sans-serif"></div></div>' +
@@ -761,6 +761,7 @@
       $('bnKind').value = b ? b.kind : 'sponsor'; $('bnTitle').value = b ? b.title : ''; $('bnBody').value = b ? b.body : ''; $('bnUrl').value = b && b.link_url || '';
       $('bnPos').value = b ? b.position : bnList.length; $('bnActive').checked = b ? b.active : true; bnImgShow(); bnPreview();
       ['bnKind', 'bnTitle', 'bnBody', 'bnUrl'].forEach(function (id) { $(id).oninput = bnPreview; $(id).onchange = bnPreview; });
+      $('bnImgChoose').onclick = function () { $('bnImgFile').click(); };
       $('bnImgFile').onchange = function () {
         var f = this.files && this.files[0]; if (!f) return;
         if (['image/png', 'image/jpeg', 'image/webp'].indexOf(f.type) < 0 || f.size > 2 * 1024 * 1024) { showErr($('ctlErr'), 'Choose a JPG, PNG or WebP picture of up to 2 MB.'); this.value = ''; return; }
