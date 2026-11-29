@@ -163,4 +163,8 @@ do $$ begin
   if (select post_id from public.competition_top_members(current_setting('t.cid')::uuid, 3) where user_id = 'c0000000-0000-0000-0000-000000000002') <> 'c2000000-0000-0000-0000-000000000001' then raise exception 'running top member post'; end if;
   if not exists (select 1 from public.competition_community_tops(current_setting('t.cid')::uuid, null, 20, 0) t, jsonb_array_elements(t.top) e where e->>'post_id' is not null) then raise exception 'community tops carry post ids'; end if;
 end $$;
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000002');
+do $$ begin
+  if (select members from public.my_community_ranks() where community_name = 'Alpha Club') <> 1 then raise exception 'member count'; end if;
+end $$;
 select 'title holders tests ok' as result;
