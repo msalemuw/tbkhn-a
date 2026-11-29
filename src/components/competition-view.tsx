@@ -7,7 +7,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { asPerson, type Banner, type Competition, type CompetitionListItem, dateRangeText, daysLeft, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
+import { asPerson, type Banner, type Competition, type CompetitionListItem, daysLeft, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
 import { t } from '@/lib/i18n';
 import { mediaUrl, personName } from '@/lib/posts';
 import { track } from '@/lib/track';
@@ -42,10 +42,6 @@ export function CompetitionView() {
           <Text style={styles.clockText}>{clock}</Text>
         </View>
         <View style={styles.stats}>
-          <View style={styles.stat}>
-            <Text verbatim style={[styles.statNum, styles.statDates]}>{dateRangeText(comp.starts_at, comp.ends_at)}</Text>
-            <Text style={styles.statLabel}>{t('start and end date')}</Text>
-          </View>
           {running ? (
             <View style={styles.stat}>
               <Text style={styles.statNum}>{daysLeft(comp.ends_at)}</Text>
@@ -247,7 +243,6 @@ const styles = StyleSheet.create({
   stats: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: 28, rowGap: 10, marginTop: 6 },
   stat: { alignItems: 'center' },
   statNum: { fontFamily: fonts.extraBold, fontSize: 24, color: colors.white },
-  statDates: { fontSize: 18, paddingTop: 4 },
   statLabel: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.lightBlue },
   banner: { backgroundColor: colors.lightBlue, borderRadius: 14, overflow: 'hidden' },
   bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 },
