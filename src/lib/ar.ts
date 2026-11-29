@@ -96,6 +96,7 @@ export const ar: Record<string, string> = {
   'No likes yet in this community.': 'مفيش إعجابات لسه في المجتمع ده.',
   'Your community': 'مجتمعك',
   Sponsored: 'برعاية',
+  Announcement: 'إعلان',
   'A member scores the likes of their best signature dish posted during the competition.': 'يحسب للعضو إعجابات أفضل طبق مميز نشره خلال المسابقة.',
   'A member scores every like on signature dishes posted during the competition, given during the competition.': 'يحسب للعضو كل إعجاب على أطباقه المميزة المنشورة خلال المسابقة، بشرط أن يكون الإعجاب خلالها.',
   'The competition will be announced soon. Stay tuned!': 'هنعلن عن المسابقة قريباً. خليك متابع!',

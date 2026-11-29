@@ -1,14 +1,15 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
+import { Image } from 'expo-image';
 import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Avatar } from '@/components/avatar';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { asPerson, type Competition, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
+import { asPerson, type Banner, type Competition, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
 import { t } from '@/lib/i18n';
-import { fetchMyCommunities, personName } from '@/lib/posts';
+import { fetchMyCommunities, mediaUrl, personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { track } from '@/lib/track';
 
@@ -58,7 +59,7 @@ export function CompetitionView() {
           </View>
         ) : null}
       </View>
-      <Banner comp={comp} />
+      <Banners comp={comp} />
       <Text style={styles.rule}>
         {comp.score_mode === 'best_post'
           ? t('A member scores the likes of their best signature dish posted during the competition.')
@@ -121,38 +122,95 @@ function MemberLine({ m }: { m: TopMember }) {
   );
 }
 
-/** One sponsor banner per competition, set by staff. A tap opens the sponsor's link and is counted in the click data. */
-function Banner({ comp }: { comp: Competition }) {
-  if (!comp.banner_sponsor || !comp.banner_text) return null;
-  const url = comp.banner_url;
+/** The competition's banners (announcements and sponsors) as a swipeable strip that moves on by itself. A view is counted once per banner per visit; a tap opens its link and is counted too. */
+function Banners({ comp }: { comp: Competition }) {
+  const banners = useMemo(() => comp.banners ?? [], [comp.banners]);
+  const [w, setW] = useState(0);
+  const [i, setI] = useState(0);
+  const current = useRef(0);
+  const scroller = useRef<ScrollView>(null);
+  const seen = useRef(new Set<string>());
+  const n = banners.length;
+  useEffect(() => {
+    const b = banners[i];
+    if (b && !seen.current.has(b.id)) {
+      seen.current.add(b.id);
+      track('banner_view', { type: 'competition_banner', id: b.id });
+    }
+  }, [i, banners]);
+  useEffect(() => {
+    if (n < 2 || !w) return;
+    const id = setInterval(() => {
+      const next = (current.current + 1) % n;
+      scroller.current?.scrollTo({ x: next * w, animated: true });
+      current.current = next;
+      setI(next);
+    }, 6000);
+    return () => clearInterval(id);
+  }, [n, w]);
+  if (n === 0) return null;
+  return (
+    <View onLayout={(e) => setW(e.nativeEvent.layout.width)}>
+      {w > 0 ? (
+        <ScrollView
+          ref={scroller}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          onMomentumScrollEnd={(e) => {
+            const k = Math.round(e.nativeEvent.contentOffset.x / w);
+            current.current = k;
+            setI(k);
+          }}>
+          {banners.map((b) => <BannerCard key={b.id} b={b} width={w} compId={comp.id} />)}
+        </ScrollView>
+      ) : null}
+      {n > 1 ? (
+        <View style={styles.dots}>
+          {banners.map((b, k) => <View key={b.id} style={[styles.dot, k === i && styles.dotOn]} />)}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function BannerCard({ b, width, compId }: { b: Banner; width: number; compId: string }) {
+  const uri = mediaUrl(b.image_path);
+  const label = b.kind === 'sponsor' ? t('Sponsored') : t('Announcement');
   const body = (
     <>
-      <View style={styles.bannerMark}>
-        <Text verbatim style={styles.bannerLetter}>{comp.banner_sponsor.charAt(0).toUpperCase()}</Text>
+      {uri ? <Image source={{ uri }} style={{ width, height: Math.round(width / 3) }} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
+      <View style={styles.bannerRow}>
+        {!uri ? (
+          <View style={styles.bannerMark}>
+            <MaterialIcons name={b.kind === 'sponsor' ? 'storefront' : 'campaign'} size={22} color={colors.navy} />
+          </View>
+        ) : null}
+        <View style={{ flex: 1 }}>
+          <Text style={styles.sponsored}>{label}</Text>
+          <Text verbatim style={styles.name} numberOfLines={1}>{b.title}</Text>
+          <Text verbatim style={styles.meta} numberOfLines={2}>{b.body}</Text>
+        </View>
+        {b.link_url ? <MaterialIcons name="open-in-new" size={18} color={colors.navy} /> : null}
       </View>
-      <View style={{ flex: 1 }}>
-        <Text style={styles.sponsored}>{t('Sponsored')}</Text>
-        <Text verbatim style={styles.name} numberOfLines={1}>{comp.banner_sponsor}</Text>
-        <Text verbatim style={styles.meta} numberOfLines={2}>{comp.banner_text}</Text>
-      </View>
-      {url ? <MaterialIcons name="open-in-new" size={18} color={colors.navy} /> : null}
     </>
   );
-  if (!url) return <View style={styles.banner}>{body}</View>;
+  const box = { width };
+  if (!b.link_url) return <View style={[styles.banner, box]}>{body}</View>;
+  const url = b.link_url;
   return (
     <Pressable
-      style={styles.banner}
+      style={[styles.banner, box]}
       onPress={() => {
-        track('tap', { value: 'competition_banner', type: 'competition', id: comp.id });
+        track('tap', { value: 'competition_banner', type: 'competition_banner', id: b.id, props: { competition: compId } });
         Linking.openURL(url).catch(() => {});
       }}
       accessibilityRole="link"
-      accessibilityLabel={`${t('Sponsored')}: ${comp.banner_sponsor}. ${comp.banner_text}`}>
+      accessibilityLabel={`${label}: ${b.title}. ${b.body}`}>
       {body}
     </Pressable>
   );
 }
-
 
 const styles = StyleSheet.create({
   content: { padding: 16, gap: 14, paddingBottom: 40 },
@@ -164,9 +222,12 @@ const styles = StyleSheet.create({
   stat: { alignItems: 'center' },
   statNum: { fontFamily: fonts.extraBold, fontSize: 24, color: colors.white },
   statLabel: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.lightBlue },
-  banner: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: colors.lightBlue, borderRadius: 14, padding: 10 },
+  banner: { backgroundColor: colors.lightBlue, borderRadius: 14, overflow: 'hidden' },
+  bannerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 10 },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 8 },
+  dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.lightBlue },
+  dotOn: { backgroundColor: colors.navy },
   bannerMark: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  bannerLetter: { fontFamily: fonts.extraBold, fontSize: 18, color: colors.navy },
   sponsored: { fontFamily: fonts.semiBold, fontSize: 10.5, color: colors.muted },
   rule: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, textAlign: 'center' },
   section: { fontFamily: fonts.extraBold, fontSize: 17, color: ui.deep },

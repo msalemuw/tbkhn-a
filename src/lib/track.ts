@@ -29,6 +29,7 @@ export type EventName =
   | 'compose_posted'
   | 'compose_abandon'
   | 'tap'
+  | 'banner_view'
   | 'error';
 
 type Detail = { screen?: string; type?: string; id?: string; value?: string; ms?: number; props?: Record<string, string | number | boolean | null> };
