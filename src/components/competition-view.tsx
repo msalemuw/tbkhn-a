@@ -7,22 +7,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { asPerson, type Banner, type Competition, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
+import { asPerson, type Banner, type Competition, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
 import { t } from '@/lib/i18n';
-import { fetchMyCommunities, mediaUrl, personName } from '@/lib/posts';
-import { useSession } from '@/lib/session';
+import { mediaUrl, personName } from '@/lib/posts';
 import { track } from '@/lib/track';
 
-/** The Menu tab in competition mode: countdown, sponsor banner, my community's rank, the top 3 members, and Rankings per community. */
+/** The Menu tab in competition mode: countdown, sponsor banner, the top 3 members, and Rankings per community. */
 export function CompetitionView() {
-  const { comp, rows, members, refreshing, refresh } = useCompetition();
-  const { session } = useSession();
-  const me = session?.user.id ?? null;
-  const [mine, setMine] = useState<{ id: string; kind: string }[]>([]);
-  useEffect(() => {
-    if (!me) return;
-    fetchMyCommunities(me).then((c) => setMine(c.map((x) => ({ id: x.id, kind: x.kind }))), () => {});
-  }, [me]);
+  const { comp, members, list, refreshing, refresh } = useCompetition();
   if (comp === undefined) return null;
   if (!comp) {
     return (
@@ -34,13 +26,11 @@ export function CompetitionView() {
     );
   }
   const running = comp.state === 'running';
+  // Other competitions: the ones still to come, and the ones that are over (the one shown above is left out).
+  const nextUp = list.filter((c) => c.state === 'upcoming' && c.id !== comp.id).sort((a, b) => a.starts_at.localeCompare(b.starts_at));
+  const old = list.filter((c) => c.state === 'ended' && c.id !== comp.id);
   const upcoming = comp.state === 'upcoming';
   const clock = upcoming ? t('Starts in {time}', { time: timeLeft(comp.starts_at) }) : running ? t('{time} left', { time: timeLeft(comp.ends_at) }) : t('Final result');
-  // My main area if it scores, else my community with the best rank (a member can belong to several).
-  const myIds = mine.map((x) => x.id);
-  const myAreas = mine.filter((x) => x.kind === 'area').map((x) => x.id);
-  const myRows = rows.filter((r) => myIds.includes(r.community_id)).sort((a, b) => a.rank - b.rank);
-  const myRow = myRows.find((r) => myAreas.includes(r.community_id)) ?? myRows[0];
   return (
     <ScrollView contentContainerStyle={styles.content} refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={ui.deepTeal} />}>
       <View style={styles.hero}>
@@ -49,18 +39,18 @@ export function CompetitionView() {
         <View style={styles.clock}>
           <Text style={styles.clockText}>{clock}</Text>
         </View>
-        {!upcoming ? (
-          <View style={styles.stats}>
-            <View style={styles.stat}>
-              <Text style={styles.statNum}>{comp.likes}</Text>
-              <Text style={styles.statLabel}>{t('likes so far')}</Text>
-            </View>
+        <View style={styles.stats}>
+          <View style={styles.stat}>
+            <Text style={styles.statNum}>{durationText(comp.starts_at, comp.ends_at)}</Text>
+            <Text style={styles.statLabel}>{t('competition duration')}</Text>
+          </View>
+          {!upcoming ? (
             <View style={styles.stat}>
               <Text style={styles.statNum}>{comp.communities_scoring}</Text>
               <Text style={styles.statLabel}>{t('communities scoring')}</Text>
             </View>
-          </View>
-        ) : null}
+          ) : null}
+        </View>
       </View>
       <Banners comp={comp} />
       <Text style={styles.rule}>
@@ -68,21 +58,6 @@ export function CompetitionView() {
           ? t('A member scores the likes of their most-liked signature dish posted during the competition. A community scores its best dish.')
           : t('A member scores the likes of their most-liked signature dish posted during the competition. A community scores all the likes on its members’ dishes.')}
       </Text>
-      {myRow ? (
-        <Pressable
-          style={[styles.row, styles.mine]}
-          onPress={() => router.push({ pathname: '/community/[id]', params: { id: myRow.community_id } })}
-          accessibilityRole="button"
-          accessibilityLabel={`${t('Your community')}: ${myRow.community_name}, ${t('Rank {n}', { n: myRow.rank })}, ${t('{n} likes', { n: myRow.score })}`}>
-          <View style={styles.rank}><Text style={styles.rankText}>{myRow.rank}</Text></View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.meta} numberOfLines={1}>{t('Your community')} · {t('Rank {n}', { n: myRow.rank })}</Text>
-            <Text style={styles.name} numberOfLines={1}>{myRow.community_name}</Text>
-          </View>
-          <Text style={styles.score}>{myRow.score}</Text>
-          <Text style={styles.meta}>{t('likes')}</Text>
-        </Pressable>
-      ) : null}
       <Text style={styles.section}>{t('Top 3 members')}</Text>
       {upcoming ? (
         <Text style={styles.emptyText}>{t('Post your signature dish once it starts, and ask your community to like it.')}</Text>
@@ -102,6 +77,42 @@ export function CompetitionView() {
         <MaterialIcons name="chevron-right" size={22} color={colors.navy} />
       </Pressable>
       {!upcoming && !running && members[0] ? <Text style={styles.winner}>{t('{name} wins', { name: personName(asPerson(members[0])) })}</Text> : null}
+      <Text style={styles.section}>{t('Upcoming competitions')}</Text>
+      {nextUp.length === 0 ? (
+        <Text style={styles.emptyText}>{t('No upcoming competitions yet.')}</Text>
+      ) : (
+        <View style={styles.table}>
+          {nextUp.map((c) => (
+            <View key={c.id} style={styles.listRow}>
+              <View style={{ flex: 1 }}>
+                <Text verbatim style={styles.name} numberOfLines={2}>{c.name}</Text>
+                <Text style={styles.meta}>{t('Starts in {time}', { time: timeLeft(c.starts_at) })} · {durationText(c.starts_at, c.ends_at)}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+      <Text style={styles.section}>{t('Old competitions')}</Text>
+      {old.length === 0 ? (
+        <Text style={styles.emptyText}>{t('No old competitions yet.')}</Text>
+      ) : (
+        <View style={styles.table}>
+          {old.map((c) => (
+            <Pressable
+              key={c.id}
+              style={styles.listRow}
+              onPress={() => router.push({ pathname: '/competition-communities', params: { id: c.id, name: c.name } })}
+              accessibilityRole="button"
+              accessibilityLabel={c.name}>
+              <View style={{ flex: 1 }}>
+                <Text verbatim style={styles.name} numberOfLines={2}>{c.name}</Text>
+                <Text verbatim style={styles.meta}>{durationText(c.starts_at, c.ends_at)}{c.winner ? ` · ${t('Winner: {name}', { name: c.winner })}` : ''}</Text>
+              </View>
+              <MaterialIcons name="chevron-right" size={22} color={colors.navy} />
+            </Pressable>
+          ))}
+        </View>
+      )}
     </ScrollView>
   );
 }
@@ -236,7 +247,6 @@ const styles = StyleSheet.create({
   section: { fontFamily: fonts.extraBold, fontSize: 17, color: ui.deep },
   table: { backgroundColor: ui.card, borderRadius: 16, borderWidth: 1, borderColor: ui.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.border },
-  mine: { backgroundColor: ui.card, borderRadius: 16, borderWidth: 2, borderColor: colors.teal },
   rank: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.lightBlue },
   rankFirst: { backgroundColor: colors.yellow },
   rankText: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.navy },
@@ -245,6 +255,7 @@ const styles = StyleSheet.create({
   score: { fontFamily: fonts.extraBold, fontSize: 18, color: ui.deep },
   more: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.yellow, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14 },
   moreText: { flex: 1, fontFamily: fonts.extraBold, fontSize: 15.5, color: colors.navy },
+  listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.border },
   winner: { fontFamily: fonts.serif, fontSize: 24, color: ui.deep, textAlign: 'center' },
   empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 12 },
   emptyTitle: { fontFamily: fonts.serif, fontSize: 30, color: ui.deep, textAlign: 'center' },
