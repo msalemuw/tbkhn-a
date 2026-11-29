@@ -98,6 +98,7 @@ export const ar: Record<string, string> = {
   Sponsored: 'برعاية',
   'A member scores the likes of their best signature dish posted during the competition.': 'يحسب للعضو إعجابات أفضل طبق مميز نشره خلال المسابقة.',
   'A member scores every like on signature dishes posted during the competition, given during the competition.': 'يحسب للعضو كل إعجاب على أطباقه المميزة المنشورة خلال المسابقة، بشرط أن يكون الإعجاب خلالها.',
+  'The competition will be announced soon. Stay tuned!': 'هنعلن عن المسابقة قريباً. خليك متابع!',
   'Competition coming soon': 'المسابقة قريباً',
   'Starts in {time}': 'تبدأ بعد {time}',
   '{time} left': 'متبقي {time}',
