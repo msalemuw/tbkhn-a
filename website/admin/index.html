@@ -727,6 +727,14 @@
 
     var bnComp = null, bnList = [], bnEdit = null, bnImg = null;
     function bnImgShow() { var im = $('bnImgPrev'); if (!im) return; im.style.display = bnImg ? '' : 'none'; if (bnImg) im.src = CFG.supabaseUrl + '/storage/v1/object/public/media/' + bnImg; }
+    function bnPreview() {
+      var el = $('bnPrev'); if (!el) return;
+      var sponsor = $('bnKind').value === 'sponsor', t = $('bnTitle').value.trim() || (sponsor ? 'Sponsor name' : 'Announcement title'), b = $('bnBody').value.trim() || 'Your one line goes here';
+      el.innerHTML = (bnImg ? '<img alt="" src="' + CFG.supabaseUrl + '/storage/v1/object/public/media/' + esc(bnImg) + '" style="display:block;width:100%;aspect-ratio:3/1;object-fit:cover">' : '') +
+        '<div style="display:flex;gap:10px;align-items:center;padding:10px">' + (bnImg ? '' : '<div style="width:40px;height:40px;border-radius:10px;background:#fff;flex:none"></div>') +
+        '<div style="flex:1;min-width:0"><div style="font-size:10.5px;opacity:.7">' + (sponsor ? 'Sponsored' : 'Announcement') + '</div><div style="font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t) + '</div><div style="font-size:12.5px;opacity:.75;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">' + esc(b) + '</div></div>' +
+        ($('bnUrl').value.trim() ? '<div style="font-size:16px">&#8599;</div>' : '') + '</div>';
+    }
     function bnLoad() {
       return rpc('admin_banners', { p_competition: bnComp.id }).then(function (rows) {
         bnList = rows || [];
@@ -745,18 +753,31 @@
         '<div class="row" style="margin-top:8px;gap:8px"><select id="bnKind"><option value="sponsor">Sponsor</option><option value="announcement">Announcement</option></select>' +
         '<input type="text" id="bnTitle" maxlength="40" placeholder="Sponsor name or announcement title" style="flex:1 1 220px" dir="auto"></div>' +
         '<div class="row" style="margin-top:6px"><input type="text" id="bnBody" maxlength="120" placeholder="One line, e.g. Fresh dairy for every iftar" style="flex:1 1 260px" dir="auto"></div>' +
-        '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><img id="bnImgPrev" alt="" style="max-width:240px;max-height:80px;border-radius:8px;display:none"><label class="btn" style="cursor:pointer">Choose picture<input type="file" id="bnImgFile" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn" id="bnImgClear" type="button">Remove picture</button><span class="muted">Wide picture, about 1200 × 400, JPG, PNG or WebP, up to 2 MB (optional)</span></div>' +
+        '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><img id="bnImgPrev" alt="" style="max-width:240px;max-height:80px;border-radius:8px;display:none"><label class="btn" style="cursor:pointer">Choose picture<input type="file" id="bnImgFile" accept="image/png,image/jpeg,image/webp" hidden></label><button class="btn" id="bnImgClear" type="button">Remove picture</button><span class="muted">Wide picture, 3 : 1 (best 1200 × 400; at least 900 px wide, shape between 2.5 : 1 and 3.5 : 1), JPG, PNG or WebP, up to 2 MB (optional)</span></div>' +
         '<div class="row" style="margin-top:6px"><input type="text" id="bnUrl" maxlength="250" placeholder="https://… link when the banner is tapped (optional)" style="flex:1 1 240px"></div>' +
         '<div class="row" style="margin-top:6px;gap:12px;align-items:center"><label>Order <input type="number" id="bnPos" min="0" max="99" style="width:70px"></label><label><input type="checkbox" id="bnActive"> Shown to members</label></div>' +
+        '<div style="margin-top:10px"><div class="muted">Preview, as members see it on a phone:</div><div id="bnPrev" style="width:340px;max-width:100%;margin-top:6px;background:#CAE7F1;border-radius:14px;overflow:hidden;color:#28303A;font-family:sans-serif"></div></div>' +
         '<div class="row" style="margin-top:8px"><button class="btn strong" id="bnSave">Save banner</button><button class="btn" id="bnCancel">Cancel</button></div></div>';
       $('bnKind').value = b ? b.kind : 'sponsor'; $('bnTitle').value = b ? b.title : ''; $('bnBody').value = b ? b.body : ''; $('bnUrl').value = b && b.link_url || '';
-      $('bnPos').value = b ? b.position : bnList.length; $('bnActive').checked = b ? b.active : true; bnImgShow();
+      $('bnPos').value = b ? b.position : bnList.length; $('bnActive').checked = b ? b.active : true; bnImgShow(); bnPreview();
+      ['bnKind', 'bnTitle', 'bnBody', 'bnUrl'].forEach(function (id) { $(id).oninput = bnPreview; $(id).onchange = bnPreview; });
       $('bnImgFile').onchange = function () {
         var f = this.files && this.files[0]; if (!f) return;
         if (['image/png', 'image/jpeg', 'image/webp'].indexOf(f.type) < 0 || f.size > 2 * 1024 * 1024) { showErr($('ctlErr'), 'Choose a JPG, PNG or WebP picture of up to 2 MB.'); this.value = ''; return; }
-        sb.uploadMedia(f, me).then(function (path) { bnImg = path; bnImgShow(); showErr($('ctlErr'), ''); }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
+        var input = this, img = new Image(), objUrl = URL.createObjectURL(f);
+        img.onerror = function () { URL.revokeObjectURL(objUrl); showErr($('ctlErr'), 'That file could not be read as a picture.'); input.value = ''; };
+        img.onload = function () {
+          URL.revokeObjectURL(objUrl);
+          var ratio = img.naturalWidth / img.naturalHeight;
+          if (img.naturalWidth < 900 || ratio < 2.5 || ratio > 3.5) { showErr($('ctlErr'), 'This picture is ' + img.naturalWidth + ' × ' + img.naturalHeight + '. Use a wide picture about 3 : 1 (best 1200 × 400, at least 900 px wide) so nothing important is cut off.'); input.value = ''; return; }
+          bnUpload(f);
+        };
+        img.src = objUrl;
       };
-      $('bnImgClear').onclick = function () { bnImg = null; $('bnImgFile').value = ''; bnImgShow(); };
+      function bnUpload(f) {
+        sb.uploadMedia(f, me).then(function (path) { bnImg = path; bnImgShow(); bnPreview(); showErr($('ctlErr'), ''); }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
+      };
+      $('bnImgClear').onclick = function () { bnImg = null; $('bnImgFile').value = ''; bnImgShow(); bnPreview(); };
     }
     function cmpForm(c) {
       cmpEdit = c || null;
