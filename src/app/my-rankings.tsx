@@ -46,7 +46,7 @@ export default function MyRankings() {
         <ScrollView contentContainerStyle={styles.body}>
           <Text style={styles.intro}>Where you stand in each community you joined. The top 3 in each community get a badge.</Text>
           {titles.map((h) => (
-            <Pressable key={h.competition_id} style={[styles.card, styles.titleCard]} onPress={() => openWinningPost(h)} accessibilityRole="button" accessibilityLabel={h.competition_name}>
+            <Pressable key={h.competition_id} style={[styles.card, styles.titleCard]} onPress={() => openWinningPost(h, titles)} accessibilityRole="button" accessibilityLabel={h.competition_name}>
               <MaterialIcons name="emoji-events" size={26} color={colors.navy} />
               <View style={{ flex: 1 }}>
                 <Text style={styles.titleLabel}>Title holder</Text>

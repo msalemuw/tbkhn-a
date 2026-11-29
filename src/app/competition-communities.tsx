@@ -89,7 +89,7 @@ export default function CompetitionCommunities() {
                   <Pressable
                     key={m.user_id}
                     style={styles.member}
-                    onPress={() => openWinningPost(m)}
+                    onPress={() => openWinningPost(m, item.top)}
                     accessibilityRole="button"
                     accessibilityLabel={`${m.rank}. ${personName(asPerson(m))}, ${m.score}`}>
                     <Text style={styles.mrank}>{m.rank}</Text>

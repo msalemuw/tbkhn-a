@@ -24,10 +24,16 @@ export type MemberRow = { user_id: string; username: string | null; display_name
 export type TopMember = MemberRow & { community_id: string; community_name: string };
 export type CommunityTop = { community_id: string; community_name: string; rank: number | null; score: number; top: MemberRow[] };
 
-/** Opens the post that wins for a ranked member (their signature dish list, scrolled to it); falls back to their profile. */
-export function openWinningPost(m: { user_id: string; post_id?: string | null }) {
-  if (m.post_id) router.push({ pathname: '/post/[id]', params: { id: m.post_id, by: m.user_id } });
-  else router.push({ pathname: '/cook/[id]', params: { id: m.user_id } });
+/**
+ * Opens the post that wins for a ranked member as a full-screen pager (like reels): that post first, then the winning
+ * posts of the others in the same list, in rank order, so people swipe up to see 2nd, 3rd and so on.
+ * Without a post id it falls back to the member's profile.
+ */
+export function openWinningPost(m: { user_id: string; post_id?: string | null }, all: { post_id?: string | null }[] = []) {
+  if (!m.post_id) return router.push({ pathname: '/cook/[id]', params: { id: m.user_id } });
+  const ids = [...new Set(all.map((x) => x.post_id).filter((x): x is string => !!x))];
+  if (!ids.includes(m.post_id)) ids.unshift(m.post_id);
+  router.push({ pathname: '/post/[id]', params: { id: m.post_id, by: 'ids', ids: ids.join(',') } });
 }
 
 /** A ranked member as the Person the avatar and name helpers expect. */

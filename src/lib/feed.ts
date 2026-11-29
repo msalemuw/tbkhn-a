@@ -164,6 +164,18 @@ export async function fetchSaved(me: string): Promise<FeedPost[]> {
   return enrich(rows, me);
 }
 
+/** Specific posts, in the order given (for example the winning posts of a competition, first place first). */
+export async function fetchPostsByIds(me: string | null, ids: string[]): Promise<FeedPost[]> {
+  const wanted = [...new Set(ids)].slice(0, 50);
+  if (!wanted.length) return [];
+  const { data, error } = await supabase.from('posts').select(POST_SELECT).eq('kind', 'signature').in('id', wanted);
+  if (error) throw error;
+  const rows = await withoutBlocked((data ?? []) as unknown as Row[], (r) => r.author_id);
+  const order = new Map(wanted.map((id, i) => [id, i]));
+  rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  return enrich(rows, me);
+}
+
 export async function setSaved(me: string, postId: string, saved: boolean): Promise<void> {
   const q = saved
     ? supabase.from('saved_posts').insert({ post_id: postId, user_id: me })
