@@ -72,6 +72,13 @@ export async function fetchTopMembers(id: string): Promise<TopMember[]> {
   return (data ?? []) as TopMember[];
 }
 
+/** The top members of the whole app, all time (not a competition), best first: only 3 are listed, the rest are what people swipe through after tapping. Their area is shown where a community name would be. */
+export async function fetchAppTop(): Promise<TopMember[]> {
+  const { data, error } = await supabase.rpc('app_top_members', { p_limit: 30 });
+  if (error) throw error;
+  return ((data ?? []) as (MemberRow & { area: string | null })[]).map((m) => ({ ...m, community_id: '', community_name: m.area ?? '' }));
+}
+
 /** Who won each ended competition (newest first), for the swipeable Title holders strip. */
 export async function fetchTitleHolders(): Promise<TitleHolder[]> {
   const { data, error } = await supabase.rpc('competition_title_holders');
@@ -93,6 +100,7 @@ export function useCompetition() {
   const [members, setMembers] = useState<TopMember[]>([]);
   const [list, setList] = useState<CompetitionListItem[]>([]);
   const [holders, setHolders] = useState<TitleHolder[]>([]);
+  const [appTop, setAppTop] = useState<TopMember[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -101,12 +109,15 @@ export function useCompetition() {
       .then(async (c) => {
         const started = !!c && c.state !== 'upcoming';
         const [r, m, l, h] = await Promise.all([started ? fetchStandings(c.id) : [], started ? fetchTopMembers(c.id) : [], fetchCompetitionList().catch(() => [] as CompetitionListItem[]), fetchTitleHolders().catch(() => [] as TitleHolder[])]);
+        // While no competition is running, the Top 3 is the whole app's, not a competition's.
+        const top = !c || c.state === 'upcoming' ? await fetchAppTop().catch(() => [] as TopMember[]) : [];
         if (!live) return;
         setComp(c);
         setRows(r);
         setMembers(m);
         setList(l);
         setHolders(h);
+        setAppTop(top);
       })
       .catch(() => live && setComp((prev) => (prev === undefined ? null : prev)));
     return () => { live = false; };
@@ -120,7 +131,7 @@ export function useCompetition() {
     setTick((n) => n + 1);
     setTimeout(() => setRefreshing(false), 800);
   }, []);
-  return { comp, rows, members, list, holders, refreshing, refresh };
+  return { comp, rows, members, list, holders, appTop, refreshing, refresh };
 }
 
 /** Time left (or until start) as "3d 4h", "5h 20m" or "12m", computed from the server's dates. */

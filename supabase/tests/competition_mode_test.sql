@@ -167,4 +167,10 @@ select pg_temp.act_as('c0000000-0000-0000-0000-000000000002');
 do $$ begin
   if (select members from public.my_community_ranks() where community_name = 'Alpha Club') <> 1 then raise exception 'member count'; end if;
 end $$;
+do $$ begin
+  -- all-time: B's best dish (post ...03) has 2 likes plus a self like; A's best (post ...01) has 3 likes
+  if (select user_id from public.app_top_members(3) where rank = 1 limit 1) <> 'c0000000-0000-0000-0000-000000000002' then raise exception 'app top 1 should be A'; end if;
+  if (select score from public.app_top_members(3) where user_id = 'c0000000-0000-0000-0000-000000000003') is null then raise exception 'B ranked'; end if;
+  if (select post_id from public.app_top_members(3) where user_id = 'c0000000-0000-0000-0000-000000000002') <> 'c2000000-0000-0000-0000-000000000001' then raise exception 'app top post'; end if;
+end $$;
 select 'title holders tests ok' as result;
