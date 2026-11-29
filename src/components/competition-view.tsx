@@ -242,7 +242,12 @@ function BannerCard({ b, width, compId }: { b: Banner; width: number; compId: st
   const pictureOnly = !!uri && !b.title.trim() && !b.body.trim();
   const body = (
     <>
-      {uri ? <Image source={{ uri }} style={{ width, height: Math.round(width / 3) }} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
+      {uri ? (
+        <View>
+          <Image source={{ uri }} style={{ width, height: Math.round(width / 3) }} contentFit="cover" accessibilityIgnoresInvertColors />
+          {pictureOnly ? <View style={styles.pictureBubble}><Text style={styles.pictureBubbleText}>{label}</Text></View> : null}
+        </View>
+      ) : null}
       {pictureOnly ? null : <View style={styles.bannerRow}>
         {!uri ? (
           <View style={styles.bannerMark}>
@@ -291,6 +296,8 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.lightBlue },
   dotOn: { backgroundColor: colors.navy },
   bannerMark: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
+  pictureBubble: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(40,48,58,0.85)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
+  pictureBubbleText: { fontFamily: fonts.semiBold, fontSize: 10.5, color: colors.white },
   sponsored: { fontFamily: fonts.semiBold, fontSize: 10.5, color: colors.muted },
   rule: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, textAlign: 'center' },
   section: { fontFamily: fonts.extraBold, fontSize: 17, color: ui.deep },
