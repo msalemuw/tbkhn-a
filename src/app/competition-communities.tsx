@@ -8,7 +8,7 @@ import { Avatar } from '@/components/avatar';
 import { BackHeader } from '@/components/form';
 import { Text, TextInput } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { asPerson, type CommunityTop, fetchCommunityTops } from '@/lib/competition';
+import { asPerson, openWinningPost, type CommunityTop, fetchCommunityTops } from '@/lib/competition';
 import { t } from '@/lib/i18n';
 import { personName } from '@/lib/posts';
 import { track } from '@/lib/track';
@@ -89,7 +89,7 @@ export default function CompetitionCommunities() {
                   <Pressable
                     key={m.user_id}
                     style={styles.member}
-                    onPress={() => router.push({ pathname: '/cook/[id]', params: { id: m.user_id } })}
+                    onPress={() => openWinningPost(m)}
                     accessibilityRole="button"
                     accessibilityLabel={`${m.rank}. ${personName(asPerson(m))}, ${m.score}`}>
                     <Text style={styles.mrank}>{m.rank}</Text>

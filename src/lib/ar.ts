@@ -106,6 +106,7 @@ export const ar: Record<string, string> = {
   'The competitor with the most likes during the competition period wins. Both the post and the like need to be in the same period.': 'المتسابق صاحب أكثر إعجابات خلال فترة المسابقة هو الفائز. لازم المنشور والإعجاب يكونوا في نفس الفترة.',
   'time left': 'الوقت المتبقي',
   'Upcoming competitions': 'المسابقات القادمة',
+  'Title holders': 'أصحاب اللقب',
   'Old competitions': 'المسابقات السابقة',
   'No upcoming competitions yet.': 'مفيش مسابقات قادمة لسه.',
   'No old competitions yet.': 'مفيش مسابقات سابقة لسه.',
