@@ -70,6 +70,8 @@ export type MyRank = {
   orders: number;
   rating: number | null;
   likes: number;
+  /** How many members the community has (needs migration 0087; absent on older servers). */
+  members?: number;
 };
 
 /** Your place in every community you belong to, for both rankings (null rank = not ranked yet). Needs migration 0070. */

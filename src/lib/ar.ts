@@ -107,6 +107,7 @@ export const ar: Record<string, string> = {
   'time left': 'الوقت المتبقي',
   'Upcoming competitions': 'المسابقات القادمة',
   'Title holders': 'أصحاب اللقب',
+  'Title holder': 'صاحب اللقب',
   'Old competitions': 'المسابقات السابقة',
   'No upcoming competitions yet.': 'مفيش مسابقات قادمة لسه.',
   'No old competitions yet.': 'مفيش مسابقات سابقة لسه.',
