@@ -54,7 +54,7 @@ export function CompetitionView() {
           {running ? (
             <View style={styles.stat}>
               <Text style={[styles.statNum, { color: colors.yellow }]}>{daysLeft(comp.ends_at)}</Text>
-              <Text style={styles.statLabel}>{t('time left')}</Text>
+              <Text style={styles.statLabel}>{daysLeft(comp.ends_at) === 1 ? t('day left') : t('days left')}</Text>
             </View>
           ) : null}
           {!upcoming ? (
@@ -66,7 +66,7 @@ export function CompetitionView() {
         </View>
       </View>
       <Banners comp={comp} />
-      <Text style={styles.rule}>{t('The competitor with the most likes during the competition period wins.')}</Text>
+      <Text style={styles.rule} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{t('The competitor with the most likes during the competition period wins.')}</Text>
       <Text style={styles.section}>{upcoming ? t('Top 3 in tabkheen A') : t('Top 3 members')}</Text>
       {upcoming ? (
         appTop.length === 0 ? (
@@ -296,10 +296,10 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4, backgroundColor: colors.lightBlue },
   dotOn: { backgroundColor: colors.navy },
   bannerMark: { width: 40, height: 40, borderRadius: 10, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
-  pictureBubble: { position: 'absolute', left: 8, bottom: 8, backgroundColor: 'rgba(40,48,58,0.85)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 4 },
-  pictureBubbleText: { fontFamily: fonts.semiBold, fontSize: 10.5, color: colors.white },
+  pictureBubble: { position: 'absolute', left: 6, bottom: 6, backgroundColor: 'rgba(40,48,58,0.85)', borderRadius: 999, paddingHorizontal: 7, paddingVertical: 2 },
+  pictureBubbleText: { fontFamily: fonts.semiBold, fontSize: 8.5, color: colors.white },
   sponsored: { fontFamily: fonts.semiBold, fontSize: 10.5, color: colors.muted },
-  rule: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, textAlign: 'center' },
+  rule: { fontFamily: fonts.medium, fontSize: 12, color: colors.muted, textAlign: 'center' },
   section: { fontFamily: fonts.extraBold, fontSize: 17, color: ui.deep },
   table: { backgroundColor: ui.card, borderRadius: 16, borderWidth: 1, borderColor: ui.border, overflow: 'hidden' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.border },
