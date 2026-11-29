@@ -239,10 +239,11 @@ function Banners({ comp }: { comp: Competition }) {
 function BannerCard({ b, width, compId }: { b: Banner; width: number; compId: string }) {
   const uri = mediaUrl(b.image_path);
   const label = b.kind === 'sponsor' ? t('Sponsored') : t('Announcement');
+  const pictureOnly = !!uri && !b.title.trim() && !b.body.trim();
   const body = (
     <>
       {uri ? <Image source={{ uri }} style={{ width, height: Math.round(width / 3) }} contentFit="cover" accessibilityIgnoresInvertColors /> : null}
-      <View style={styles.bannerRow}>
+      {pictureOnly ? null : <View style={styles.bannerRow}>
         {!uri ? (
           <View style={styles.bannerMark}>
             <MaterialIcons name={b.kind === 'sponsor' ? 'storefront' : 'campaign'} size={22} color={colors.navy} />
@@ -254,7 +255,7 @@ function BannerCard({ b, width, compId }: { b: Banner; width: number; compId: st
           <Text verbatim style={styles.meta} numberOfLines={2}>{b.body}</Text>
         </View>
         {b.link_url ? <MaterialIcons name="open-in-new" size={18} color={colors.navy} /> : null}
-      </View>
+      </View>}
     </>
   );
   const box = { width };
