@@ -78,14 +78,34 @@ begin
   if (select count(*) from public.competition_community_tops(cid, '%')) <> 0 then raise exception 'wildcard must not match everything'; end if;
   begin perform public.competition_member_scores(cid); raise exception 'raw scores exposed'; exception when insufficient_privilege then null; end;
 end $$;
+select 'competition members tests ok' as result;
+
+-- 0081: several banners per competition.
 select pg_temp.act_as('c0000000-0000-0000-0000-000000000001');
 do $$
-declare cid uuid := current_setting('t.cid')::uuid;
+declare cid uuid := current_setting('t.cid')::uuid; b1 uuid; b2 uuid; n int;
 begin
-  begin perform public.admin_save_competition(cid, 'Ramadan Cup 2', now() - interval '5 days', now() + interval '21 days', true, '{}', 'total', 'sponsor line', 'Acme', null, null); raise exception 'half banner allowed'; exception when others then if sqlerrm = 'half banner allowed' then raise; end if; end;
-  begin perform public.admin_save_competition(cid, 'Ramadan Cup 2', now() - interval '5 days', now() + interval '21 days', true, '{}', 'total', 'sponsor line', 'Acme', 'Fresh and local', 'http://acme.example'); raise exception 'http link allowed'; exception when others then if sqlerrm = 'http link allowed' then raise; end if; end;
-  perform public.admin_save_competition(cid, 'Ramadan Cup 2', now() - interval '5 days', now() + interval '21 days', true, '{}', 'total', 'sponsor line', 'Acme', 'Fresh and local', 'https://acme.example/x');
-  if (public.current_competition()->>'banner_sponsor') <> 'Acme' or (public.current_competition()->>'banner_url') <> 'https://acme.example/x' then raise exception 'banner missing %', public.current_competition(); end if;
-  if (select banner_text from public.admin_competitions() where id = cid) <> 'Fresh and local' then raise exception 'admin list banner'; end if;
+  b1 := public.admin_save_banner(null, cid, 'sponsor', 'Acme', 'Fresh and local', 'https://acme.example/x', 'c0000000-0000-0000-0000-000000000001/1700000000.png', 2, true);
+  b2 := public.admin_save_banner(null, cid, 'announcement', 'Final week', 'Last chance to post your signature dish', null, null, 1, true);
+  if jsonb_array_length(public.current_competition()->'banners') <> 2 then raise exception 'two banners expected %', public.current_competition(); end if;
+  if (public.current_competition()->'banners'->0->>'title') <> 'Final week' then raise exception 'order by position'; end if;
+  begin perform public.admin_save_banner(null, cid, 'sponsor', 'Bad', 'Outside picture', null, 'https://evil.example/x.png', 0, true); raise exception 'outside picture allowed'; exception when others then if sqlerrm = 'outside picture allowed' then raise; end if; end;
+  begin perform public.admin_save_banner(null, cid, 'sponsor', 'Bad', 'Plain http link', 'http://acme.example', null, 0, true); raise exception 'http link allowed'; exception when others then if sqlerrm = 'http link allowed' then raise; end if; end;
+  begin perform public.admin_save_banner(null, cid, 'ad', 'Bad', 'Unknown kind here', null, null, 0, true); raise exception 'bad kind allowed'; exception when others then if sqlerrm = 'bad kind allowed' then raise; end if; end;
+  -- hide one, then remove one (needs a reason)
+  perform public.admin_save_banner(b2, cid, 'announcement', 'Final week', 'Last chance to post your signature dish', null, null, 1, false);
+  if jsonb_array_length(public.current_competition()->'banners') <> 1 then raise exception 'inactive banner still shown'; end if;
+  begin perform public.admin_remove_banner(b1, 'x'); raise exception 'removal without reason allowed'; exception when others then if sqlerrm = 'removal without reason allowed' then raise; end if; end;
+  perform public.admin_remove_banner(b1, 'sponsor withdrew');
+  if jsonb_array_length(public.current_competition()->'banners') <> 0 then raise exception 'removed banner still shown'; end if;
+  select count(*) into n from public.admin_banners(cid); if n <> 1 then raise exception 'admin list should hold the hidden one only, got %', n; end if;
+  if (select banner_count from public.admin_competitions() where id = cid) <> 1 then raise exception 'banner_count'; end if;
 end $$;
-select 'competition members tests ok' as result;
+-- a member cannot read or change banners
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000002');
+do $$
+begin
+  begin perform * from public.competition_banners; raise exception 'member read banners'; exception when insufficient_privilege then null; end;
+  begin perform public.admin_save_banner(null, current_setting('t.cid')::uuid, 'sponsor', 'Sneaky', 'Not allowed to add', null, null, 0, true); raise exception 'member added banner'; exception when others then if sqlerrm = 'member added banner' then raise; end if; end;
+end $$;
+select 'competition banners tests ok' as result;

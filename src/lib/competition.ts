@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 
+export type Banner = { id: string; kind: 'sponsor' | 'announcement'; title: string; body: string; link_url: string | null; image_path: string | null };
+
 export type Competition = {
   id: string;
   name: string;
@@ -12,9 +14,7 @@ export type Competition = {
   all_communities: boolean;
   likes: number;
   communities_scoring: number;
-  banner_sponsor: string | null;
-  banner_text: string | null;
-  banner_url: string | null;
+  banners: Banner[];
 };
 
 export type MemberRow = { user_id: string; username: string | null; display_name: string | null; avatar_path: string | null; rank: number; score: number };
