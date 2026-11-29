@@ -12,7 +12,17 @@ export type Competition = {
   all_communities: boolean;
   likes: number;
   communities_scoring: number;
+  banner_sponsor: string | null;
+  banner_text: string | null;
+  banner_url: string | null;
 };
+
+export type MemberRow = { user_id: string; username: string | null; display_name: string | null; avatar_path: string | null; rank: number; score: number };
+export type TopMember = MemberRow & { community_id: string; community_name: string };
+export type CommunityTop = { community_id: string; community_name: string; rank: number | null; score: number; top: MemberRow[] };
+
+/** A ranked member as the Person the avatar and name helpers expect. */
+export const asPerson = (m: MemberRow) => ({ id: m.user_id, username: m.username, display_name: m.display_name, avatar_path: m.avatar_path });
 
 export type Standing = { community_id: string; community_name: string; rank: number; score: number; likes: number; posts: number };
 
@@ -29,20 +39,36 @@ export async function fetchStandings(id: string): Promise<Standing[]> {
   return (data ?? []) as Standing[];
 }
 
+export async function fetchTopMembers(id: string): Promise<TopMember[]> {
+  const { data, error } = await supabase.rpc('competition_top_members', { p_id: id, p_limit: 3 });
+  if (error) throw error;
+  return (data ?? []) as TopMember[];
+}
+
+/** Rankings per community: every taking-part community with its top 3 members, searchable by name and paged. */
+export async function fetchCommunityTops(id: string, query: string, offset: number): Promise<CommunityTop[]> {
+  const { data, error } = await supabase.rpc('competition_community_tops', { p_id: id, p_query: query.trim() || null, p_limit: 20, p_offset: offset });
+  if (error) throw error;
+  return (data ?? []) as CommunityTop[];
+}
+
 /** Loads the competition and its table; refreshes every 30 seconds while mounted and on demand. */
 export function useCompetition() {
   const [comp, setComp] = useState<Competition | null | undefined>(undefined);
   const [rows, setRows] = useState<Standing[]>([]);
+  const [members, setMembers] = useState<TopMember[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
     let live = true;
     fetchCompetition()
       .then(async (c) => {
-        const r = c && c.state !== 'upcoming' ? await fetchStandings(c.id) : [];
+        const started = !!c && c.state !== 'upcoming';
+        const [r, m] = await Promise.all([started ? fetchStandings(c.id) : [], started ? fetchTopMembers(c.id) : []]);
         if (!live) return;
         setComp(c);
         setRows(r);
+        setMembers(m);
       })
       .catch(() => live && setComp((prev) => (prev === undefined ? null : prev)));
     return () => { live = false; };
@@ -56,7 +82,7 @@ export function useCompetition() {
     setTick((n) => n + 1);
     setTimeout(() => setRefreshing(false), 800);
   }, []);
-  return { comp, rows, refreshing, refresh };
+  return { comp, rows, members, refreshing, refresh };
 }
 
 /** Time left (or until start) as "3d 4h", "5h 20m" or "12m", computed from the server's dates. */

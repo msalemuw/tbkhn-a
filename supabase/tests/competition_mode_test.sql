@@ -60,3 +60,32 @@ select public.admin_set_control('menu_mode', '"on"'::jsonb);
 do $$ begin if (public.app_status()->>'menu_enabled') <> 'true' then raise exception 'on not applied'; end if;
   begin perform public.admin_set_control('menu_mode', '"banana"'::jsonb); raise exception 'bad mode allowed'; exception when others then if sqlerrm = 'bad mode allowed' then raise; end if; end; end $$;
 select 'competition tests ok' as result;
+
+-- 0080: members, per-community tops and the banner.
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000002');
+do $$
+declare r record; n int; cid uuid := current_setting('t.cid')::uuid;
+begin
+  select count(*) into n from public.competition_top_members(cid);
+  if n <> 2 then raise exception 'top members count %', n; end if;
+  if exists (select 1 from public.competition_top_members(cid) where rank <> 1 or score <> 2) then raise exception 'top members scores'; end if;
+  if not exists (select 1 from public.competition_top_members(cid) where user_id = 'c0000000-0000-0000-0000-000000000002' and community_name = 'Alpha Club') then raise exception 'member community'; end if;
+  -- the author's own like and the early like never count
+  select * into r from public.competition_community_tops(cid, 'alp');
+  if r.community_name <> 'Alpha Club' or jsonb_array_length(r.top) <> 1 or (r.top->0->>'user_id') <> 'c0000000-0000-0000-0000-000000000002' then raise exception 'alpha tops %', r; end if;
+  select count(*) into n from public.competition_community_tops(cid, null);
+  if n <> 2 then raise exception 'community list count %', n; end if;
+  if (select count(*) from public.competition_community_tops(cid, '%')) <> 0 then raise exception 'wildcard must not match everything'; end if;
+  begin perform public.competition_member_scores(cid); raise exception 'raw scores exposed'; exception when insufficient_privilege then null; end;
+end $$;
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000001');
+do $$
+declare cid uuid := current_setting('t.cid')::uuid;
+begin
+  begin perform public.admin_save_competition(cid, 'Ramadan Cup 2', now() - interval '5 days', now() + interval '21 days', true, '{}', 'total', 'sponsor line', 'Acme', null, null); raise exception 'half banner allowed'; exception when others then if sqlerrm = 'half banner allowed' then raise; end if; end;
+  begin perform public.admin_save_competition(cid, 'Ramadan Cup 2', now() - interval '5 days', now() + interval '21 days', true, '{}', 'total', 'sponsor line', 'Acme', 'Fresh and local', 'http://acme.example'); raise exception 'http link allowed'; exception when others then if sqlerrm = 'http link allowed' then raise; end if; end;
+  perform public.admin_save_competition(cid, 'Ramadan Cup 2', now() - interval '5 days', now() + interval '21 days', true, '{}', 'total', 'sponsor line', 'Acme', 'Fresh and local', 'https://acme.example/x');
+  if (public.current_competition()->>'banner_sponsor') <> 'Acme' or (public.current_competition()->>'banner_url') <> 'https://acme.example/x' then raise exception 'banner missing %', public.current_competition(); end if;
+  if (select banner_text from public.admin_competitions() where id = cid) <> 'Fresh and local' then raise exception 'admin list banner'; end if;
+end $$;
+select 'competition members tests ok' as result;
