@@ -7,14 +7,14 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Avatar } from '@/components/avatar';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { asPerson, type Banner, type Competition, type CompetitionListItem, daysLeft, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
+import { asPerson, type Banner, type Competition, type CompetitionListItem, openWinningPost, type TitleHolder, daysLeft, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
 import { t } from '@/lib/i18n';
 import { mediaUrl, personName } from '@/lib/posts';
 import { track } from '@/lib/track';
 
 /** The Menu tab in competition mode: countdown, sponsor banner, the top 3 members, and Rankings per community. */
 export function CompetitionView() {
-  const { comp, members, list, refreshing, refresh } = useCompetition();
+  const { comp, members, list, holders, refreshing, refresh } = useCompetition();
   if (comp === undefined) return null;
   if (!comp) {
     return (
@@ -23,7 +23,7 @@ export function CompetitionView() {
           <MaterialIcons name="emoji-events" size={44} color={ui.deepTeal} />
           <Text style={styles.emptyTitle}>{t('Competition coming soon')}</Text>
         </View>
-        <Lists nextUp={list.filter((c) => c.state === 'upcoming').sort((a, b) => a.starts_at.localeCompare(b.starts_at))} old={list.filter((c) => c.state === 'ended')} />
+        <Lists nextUp={list.filter((c) => c.state === 'upcoming').sort((a, b) => a.starts_at.localeCompare(b.starts_at))} old={list.filter((c) => c.state === 'ended')} holders={holders} />
       </ScrollView>
     );
   }
@@ -79,12 +79,12 @@ export function CompetitionView() {
         <MaterialIcons name="chevron-right" size={22} color={colors.navy} />
       </Pressable>
       {!upcoming && !running && members[0] ? <Text style={styles.winner}>{t('{name} wins', { name: personName(asPerson(members[0])) })}</Text> : null}
-      <Lists nextUp={nextUp} old={old} />
+      <Lists nextUp={nextUp} old={old} holders={holders} />
     </ScrollView>
   );
 }
 
-function Lists({ nextUp, old }: { nextUp: CompetitionListItem[]; old: CompetitionListItem[] }) {
+function Lists({ nextUp, old, holders }: { nextUp: CompetitionListItem[]; old: CompetitionListItem[]; holders: TitleHolder[] }) {
   return (
     <>
       <Text style={styles.section}>{t('Upcoming competitions')}</Text>
@@ -102,6 +102,29 @@ function Lists({ nextUp, old }: { nextUp: CompetitionListItem[]; old: Competitio
           ))}
         </View>
       )}
+      {holders.length > 0 ? (
+        <>
+          <Text style={styles.section}>{t('Title holders')}</Text>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.holdersScroll} contentContainerStyle={styles.holders}>
+            {holders.map((h) => (
+              <Pressable
+                key={h.competition_id}
+                style={styles.holder}
+                onPress={() => openWinningPost(h)}
+                accessibilityRole="button"
+                accessibilityLabel={`${personName(holderPerson(h))}, ${h.competition_name}`}>
+                <View style={styles.holderRing}>
+                  <View style={styles.holderInner}>
+                    <Avatar person={holderPerson(h)} size={64} />
+                  </View>
+                </View>
+                <Text verbatim style={styles.holderName} numberOfLines={1}>{personName(holderPerson(h)).split(' ')[0]}</Text>
+                <Text verbatim style={styles.holderComp} numberOfLines={2}>{h.competition_name}</Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        </>
+      ) : null}
       <Text style={styles.section}>{t('Old competitions')}</Text>
       {old.length === 0 ? (
         <Text style={styles.emptyText}>{t('No old competitions yet.')}</Text>
@@ -127,11 +150,13 @@ function Lists({ nextUp, old }: { nextUp: CompetitionListItem[]; old: Competitio
   );
 }
 
+const holderPerson = (h: TitleHolder) => ({ id: h.user_id, username: h.username, display_name: h.display_name, avatar_path: h.avatar_path });
+
 function MemberLine({ m }: { m: TopMember }) {
   return (
     <Pressable
       style={styles.row}
-      onPress={() => router.push({ pathname: '/cook/[id]', params: { id: m.user_id } })}
+      onPress={() => openWinningPost(m)}
       accessibilityRole="button"
       accessibilityLabel={`${m.rank}. ${personName(asPerson(m))}, ${m.community_name}, ${m.score}`}>
       <View style={[styles.rank, m.rank === 1 && styles.rankFirst]}><Text style={styles.rankText}>{m.rank}</Text></View>
@@ -266,6 +291,13 @@ const styles = StyleSheet.create({
   more: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: colors.yellow, borderRadius: 14, paddingVertical: 14, paddingHorizontal: 14 },
   moreText: { flex: 1, fontFamily: fonts.extraBold, fontSize: 15.5, color: colors.navy },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 12, paddingHorizontal: 14, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: ui.border },
+  holdersScroll: { flexGrow: 0, marginHorizontal: -16 },
+  holders: { paddingHorizontal: 16, gap: 14 },
+  holder: { width: 92, alignItems: 'center', gap: 4 },
+  holderRing: { width: 76, height: 76, borderRadius: 38, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.yellow },
+  holderInner: { borderRadius: 32, overflow: 'hidden' },
+  holderName: { fontFamily: fonts.bold, fontSize: 13, color: ui.deep, maxWidth: 92, textAlign: 'center' },
+  holderComp: { fontFamily: fonts.semiBold, fontSize: 11.5, color: colors.muted, textAlign: 'center', lineHeight: 15 },
   winner: { fontFamily: fonts.serif, fontSize: 24, color: ui.deep, textAlign: 'center' },
   emptyInline: { alignItems: 'center', paddingVertical: 24, gap: 12 },
   emptyTitle: { fontFamily: fonts.serif, fontSize: 30, color: ui.deep, textAlign: 'center' },

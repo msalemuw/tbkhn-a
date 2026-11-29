@@ -139,3 +139,28 @@ do $$ begin
   if (select state from public.competition_list() where name = 'Ramadan Cup') <> 'running' then raise exception 'running state'; end if;
 end $$;
 select 'competition banners tests ok' as result;
+
+-- Title holders and the winning post
+reset role;
+insert into public.posts (id, author_id, kind, caption, media_path, community_id, created_at) values
+ ('c2000000-0000-0000-0000-000000000009','c0000000-0000-0000-0000-000000000003','signature','b-past','a.jpg',null, now() - interval '25 days'),
+ ('c2000000-0000-0000-0000-00000000000a','c0000000-0000-0000-0000-000000000003','signature','b-past2','a.jpg',null, now() - interval '24 days');
+insert into public.likes (post_id, user_id, created_at) values
+ ('c2000000-0000-0000-0000-000000000009','c0000000-0000-0000-0000-000000000004', now() - interval '23 days'),
+ ('c2000000-0000-0000-0000-000000000009','c0000000-0000-0000-0000-000000000005', now() - interval '23 days'),
+ ('c2000000-0000-0000-0000-00000000000a','c0000000-0000-0000-0000-000000000004', now() - interval '23 days');
+insert into public.competitions (id, name, starts_at, ends_at, all_communities, score_mode) values
+ ('c3000000-0000-0000-0000-000000000003','Past Cup', now() - interval '30 days', now() - interval '22 days', true, 'total');
+select pg_temp.act_as('c0000000-0000-0000-0000-000000000004');
+set role authenticated;
+do $$ begin
+  if (select count(*) from public.competition_title_holders()) <> 1 then raise exception 'one title holder expected, got %', (select count(*) from public.competition_title_holders()); end if;
+  if (select competition_name from public.competition_title_holders()) <> 'Past Cup' then raise exception 'holder competition'; end if;
+  if (select user_id from public.competition_title_holders()) <> 'c0000000-0000-0000-0000-000000000003' then raise exception 'holder user'; end if;
+  if (select score from public.competition_title_holders()) <> 2 then raise exception 'holder score'; end if;
+  if (select post_id from public.competition_title_holders()) <> 'c2000000-0000-0000-0000-000000000009' then raise exception 'winning post is the most liked one'; end if;
+  if (select post_id from public.competition_top_members('c3000000-0000-0000-0000-000000000003', 3) limit 1) <> 'c2000000-0000-0000-0000-000000000009' then raise exception 'top member post'; end if;
+  if (select post_id from public.competition_top_members(current_setting('t.cid')::uuid, 3) where user_id = 'c0000000-0000-0000-0000-000000000002') <> 'c2000000-0000-0000-0000-000000000001' then raise exception 'running top member post'; end if;
+  if not exists (select 1 from public.competition_community_tops(current_setting('t.cid')::uuid, null, 20, 0) t, jsonb_array_elements(t.top) e where e->>'post_id' is not null) then raise exception 'community tops carry post ids'; end if;
+end $$;
+select 'title holders tests ok' as result;

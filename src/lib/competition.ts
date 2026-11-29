@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
+import { router } from 'expo-router';
+
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 
@@ -18,14 +20,23 @@ export type Competition = {
   banners: Banner[];
 };
 
-export type MemberRow = { user_id: string; username: string | null; display_name: string | null; avatar_path: string | null; rank: number; score: number };
+export type MemberRow = { user_id: string; username: string | null; display_name: string | null; avatar_path: string | null; rank: number; score: number; post_id?: string | null };
 export type TopMember = MemberRow & { community_id: string; community_name: string };
 export type CommunityTop = { community_id: string; community_name: string; rank: number | null; score: number; top: MemberRow[] };
+
+/** Opens the post that wins for a ranked member (their signature dish list, scrolled to it); falls back to their profile. */
+export function openWinningPost(m: { user_id: string; post_id?: string | null }) {
+  if (m.post_id) router.push({ pathname: '/post/[id]', params: { id: m.post_id, by: m.user_id } });
+  else router.push({ pathname: '/cook/[id]', params: { id: m.user_id } });
+}
 
 /** A ranked member as the Person the avatar and name helpers expect. */
 export const asPerson = (m: MemberRow) => ({ id: m.user_id, username: m.username, display_name: m.display_name, avatar_path: m.avatar_path });
 
 export type CompetitionListItem = { id: string; name: string; starts_at: string; ends_at: string; state: 'upcoming' | 'running' | 'ended'; winner: string | null };
+
+/** The member who won an ended competition, with the post that won it. */
+export type TitleHolder = { competition_id: string; competition_name: string; ends_at: string; user_id: string; username: string | null; display_name: string | null; avatar_path: string | null; community_name: string; score: number; post_id: string | null };
 
 export type Standing = { community_id: string; community_name: string; rank: number; score: number; likes: number; posts: number };
 
@@ -55,6 +66,13 @@ export async function fetchTopMembers(id: string): Promise<TopMember[]> {
   return (data ?? []) as TopMember[];
 }
 
+/** Who won each ended competition (newest first), for the swipeable Title holders strip. */
+export async function fetchTitleHolders(): Promise<TitleHolder[]> {
+  const { data, error } = await supabase.rpc('competition_title_holders');
+  if (error) throw error;
+  return (data ?? []) as TitleHolder[];
+}
+
 /** Rankings per community: every taking-part community with its top 3 members, searchable by name and paged. */
 export async function fetchCommunityTops(id: string, query: string, offset: number): Promise<CommunityTop[]> {
   const { data, error } = await supabase.rpc('competition_community_tops', { p_id: id, p_query: query.trim() || null, p_limit: 20, p_offset: offset });
@@ -68,6 +86,7 @@ export function useCompetition() {
   const [rows, setRows] = useState<Standing[]>([]);
   const [members, setMembers] = useState<TopMember[]>([]);
   const [list, setList] = useState<CompetitionListItem[]>([]);
+  const [holders, setHolders] = useState<TitleHolder[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [tick, setTick] = useState(0);
   useEffect(() => {
@@ -75,12 +94,13 @@ export function useCompetition() {
     fetchCompetition()
       .then(async (c) => {
         const started = !!c && c.state !== 'upcoming';
-        const [r, m, l] = await Promise.all([started ? fetchStandings(c.id) : [], started ? fetchTopMembers(c.id) : [], fetchCompetitionList().catch(() => [] as CompetitionListItem[])]);
+        const [r, m, l, h] = await Promise.all([started ? fetchStandings(c.id) : [], started ? fetchTopMembers(c.id) : [], fetchCompetitionList().catch(() => [] as CompetitionListItem[]), fetchTitleHolders().catch(() => [] as TitleHolder[])]);
         if (!live) return;
         setComp(c);
         setRows(r);
         setMembers(m);
         setList(l);
+        setHolders(h);
       })
       .catch(() => live && setComp((prev) => (prev === undefined ? null : prev)));
     return () => { live = false; };
@@ -94,7 +114,7 @@ export function useCompetition() {
     setTick((n) => n + 1);
     setTimeout(() => setRefreshing(false), 800);
   }, []);
-  return { comp, rows, members, list, refreshing, refresh };
+  return { comp, rows, members, list, holders, refreshing, refresh };
 }
 
 /** Time left (or until start) as "3d 4h", "5h 20m" or "12m", computed from the server's dates. */
