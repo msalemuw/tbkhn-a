@@ -37,6 +37,8 @@ export type FeedPost = {
   media_focus: { x: number; y: number }[] | null;
   /** The optional recipe (0074_post_recipe.sql). */
   recipe: Recipe | null;
+  /** The author's main area (their profile's area), shown on the winning posts of a competition. Only set where asked for. */
+  area?: string | null;
 };
 
 const POST_SELECT =
@@ -173,7 +175,10 @@ export async function fetchPostsByIds(me: string | null, ids: string[]): Promise
   const rows = await withoutBlocked((data ?? []) as unknown as Row[], (r) => r.author_id);
   const order = new Map(wanted.map((id, i) => [id, i]));
   rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
-  return enrich(rows, me);
+  const posts = await enrich(rows, me);
+  const { data: areas } = await supabase.from('profiles').select('id, area').in('id', [...new Set(posts.map((p) => p.author_id))]);
+  const areaOf = new Map((areas ?? []).map((a) => [a.id as string, (a.area as string | null) ?? null]));
+  return posts.map((p) => ({ ...p, area: areaOf.get(p.author_id) ?? null }));
 }
 
 export async function setSaved(me: string, postId: string, saved: boolean): Promise<void> {
