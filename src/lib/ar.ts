@@ -594,6 +594,8 @@ export const ar: Record<string, string> = {
   'YOUR COMMUNITY': 'مجتمعك',
   'JOIN MORE COMMUNITIES': 'انضم لمجتمعات تانية',
   'ABOUT YOU (OPTIONAL)': 'عنك (اختياري)',
+  'Complete your profile': 'أكمل ملفك الشخصي',
+  'Four optional questions so recipes fit you better.': 'أربعة أسئلة اختيارية لنعرض لك وصفات أنسب.',
   'GENDER (OPTIONAL)': 'النوع (اختياري)',
   Female: 'أنثى',
   Male: 'ذكر',

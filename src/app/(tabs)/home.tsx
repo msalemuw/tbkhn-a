@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { AboutYouPrompt } from '@/components/about-you-prompt';
 import { AlertHealthNotice, WaitingRequestsBar } from '@/components/request-alerts';
 
 import { Text, TextInput } from '@/components/text';
@@ -338,6 +339,7 @@ export default function Home() {
       </SafeAreaView>
       <WaitingRequestsBar />
       <AlertHealthNotice />
+      <AboutYouPrompt />
       <FlatList
         ref={listRef}
         data={shown}
