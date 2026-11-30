@@ -9,10 +9,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
 import { BuildInfo } from '@/components/build-info';
+import { AboutYouFields } from '@/components/about-you';
 import { Chip } from '@/components/chip';
 import { BackHeader, danger, Field, formStyles, PickerSheet, PrimaryButton, SelectField, type SheetItem } from '@/components/form';
 import { RequestCommunitySheet } from '@/components/request-community';
 import { colors, fonts } from '@/constants/theme';
+import { aboutColumns, EMPTY_ABOUT, hasAboutAnswers } from '@/lib/about-you';
 import { logFunnel } from '@/lib/funnel';
 import { HEARD, OTHER_DETAIL } from '@/lib/heard';
 import { normalizeSocial } from '@/lib/social';
@@ -93,6 +95,7 @@ export default function ProfileStep() {
   const [instagram, setInstagram] = useState('');
   // "Are you an influencer / creator?" Optional; only a Yes is saved (the column defaults to No).
   const [creator, setCreator] = useState<boolean | null>(null);
+  const [about, setAbout] = useState(EMPTY_ABOUT);
   // "A friend" is preselected and there is no "prefer not to say" (founder, 2026-10-10); the website matches.
   const [heard, setHeard] = useState<string | null>('friend');
   const [heardPick, setHeardPick] = useState<string | null>(null);
@@ -327,6 +330,8 @@ export default function ProfileStep() {
         heard_from: heard,
         heard_detail: heardDetail,
         inviter_name: heard === 'friend' || heard === 'family' ? inviter.trim() || null : null,
+        ...aboutColumns(about),
+        about_done_at: new Date().toISOString(),
       })
       .eq('id', session.user.id);
     if (saveError) {
@@ -377,6 +382,7 @@ export default function ProfileStep() {
     await supabase
       .from('community_members')
       .upsert(joined.map((community_id) => ({ community_id, user_id: session.user.id })), { ignoreDuplicates: true });
+    logFunnel(hasAboutAnswers(about) ? 'about_saved' : 'about_skipped', { gender: about.gender !== null, birth_year: about.birthYear !== null, household: about.household !== null, diet: about.diet.length > 0 }, { userRef: session.user.id });
     logFunnel('extras_saved', { communities: joined.length }, { userRef: session.user.id });
     await markExtrasDone(session.user.id);
     setBusy(false);
@@ -385,7 +391,7 @@ export default function ProfileStep() {
 
   // Marks step 3 as reached (saved or skipped) for the admin. Best effort: it never blocks the member.
   async function markExtrasDone(id: string) {
-    await supabase.from('profiles').update({ extras_done_at: new Date().toISOString() }).eq('id', id);
+    await supabase.from('profiles').update({ extras_done_at: new Date().toISOString(), about_done_at: new Date().toISOString() }).eq('id', id);
   }
 
   async function onSkip() {
@@ -657,6 +663,9 @@ export default function ProfileStep() {
               <Chip label="No" on={creator === false} onPress={() => setCreator(creator === false ? null : false)} />
             </View>
           </Field>
+
+          <Text style={styles.section}>ABOUT YOU (OPTIONAL)</Text>
+          <AboutYouFields value={about} onChange={setAbout} />
 
           <Text style={styles.section}>GETTING PAID</Text>
           <Field label="INSTAPAY HANDLE (OPTIONAL)">
