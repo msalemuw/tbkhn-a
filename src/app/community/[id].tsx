@@ -1,3 +1,4 @@
+import { useMenuOff } from '@/lib/app-status';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -37,6 +38,7 @@ const KIND_ICON: Record<string, React.ComponentProps<typeof MaterialIcons>['name
 // Community page (design s19): cover, icon tile, name, Members / Cooks / Today’s menu, Join and share,
 // top cooks, today’s menu. The design has one top list; we have two automatic rankings, so two lists.
 export default function CommunityScreen() {
+  const menuOff = useMenuOff();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
   const me = session?.user.id ?? null;
@@ -172,7 +174,7 @@ export default function CommunityScreen() {
         <View style={styles.stats}>
           <Stat n={members} label="Members" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'members' } })} />
           <Stat n={data.cookIds.length} label="Cooks" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'cooks' } })} />
-          <Stat n={data.today.length} label="Today’s menu" onPress={() => router.push({ pathname: '/community-today/[id]', params: { id } })} />
+          {!menuOff ? <Stat n={data.today.length} label="Today’s menu" onPress={() => router.push({ pathname: '/community-today/[id]', params: { id } })} /> : null}
         </View>
 
         <View style={styles.btns}>
@@ -198,6 +200,8 @@ export default function CommunityScreen() {
           </Pressable>
         ) : null}
 
+        {!menuOff ? (
+        <>
         <View style={[styles.pad, styles.todayHead]}>
           <Text style={styles.section}>TODAY’S MENU</Text>
           <Text style={styles.gone}>Gone at midnight</Text>
@@ -209,6 +213,8 @@ export default function CommunityScreen() {
             <Text style={styles.empty}>Nothing on today’s menu in {info.name} yet.</Text>
           )}
         </View>
+        </>
+        ) : null}
       </ScrollView>
     </View>
   );

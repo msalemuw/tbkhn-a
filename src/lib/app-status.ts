@@ -66,12 +66,18 @@ function recentStatus(): Promise<AppStatus | null> {
   return cached.status;
 }
 
-/** True while staff have the Menu switched off; a failed check leaves the menu on, like the Menu tab. */
+let lastMenuOff = true;
+
+/** True while staff have the Menu switched off (also in competition mode): everything that only belongs to the menu stays hidden.
+ *  Hidden until the first answer arrives so it never flashes; a failed check leaves the menu on, like the Menu tab. */
 export function useMenuOff(): boolean {
-  const [off, setOff] = useState(false);
+  const [off, setOff] = useState(lastMenuOff);
   useEffect(() => {
     let live = true;
-    recentStatus().then((s) => live && setOff(!!s && s.menu_enabled === false));
+    recentStatus().then((s) => {
+      lastMenuOff = !!s && s.menu_enabled === false;
+      if (live) setOff(lastMenuOff);
+    });
     return () => { live = false; };
   }, []);
   return off;

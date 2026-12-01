@@ -1,3 +1,4 @@
+import { useMenuOff } from '@/lib/app-status';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -64,6 +65,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
   const here = useMyLocation();
   const [cook, setCook] = useState<CookProfile | null | undefined>(undefined);
   const [stats, setStats] = useState<CookStats | null>(null);
+  const menuOff = useMenuOff();
   const [tab, setTab] = useState<Tab>('posts');
   // Which photos of the grid were looked at, and for how long (only while the Posts tab shows).
   const seen = useScrollImpressions('profile', `${id}:${tab}`);
@@ -257,7 +259,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
         </View>
 
         <View style={styles.tabs}>
-          {TABS.map((t) => (
+          {TABS.filter((t) => !(menuOff && t.key === 'today')).map((t) => (
             <Pressable key={t.key} style={[styles.tab, tab === t.key && styles.tabOn]} onPress={() => setTab(t.key)} accessibilityRole="button" accessibilityState={{ selected: tab === t.key }}>
               <Text style={[styles.tabText, tab === t.key && styles.tabTextOn]}>{t.label}</Text>
             </Pressable>
@@ -284,7 +286,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
           )
         ) : null}
 
-        {tab === 'today' ? (
+        {tab === 'today' && !menuOff ? (
           <View style={styles.list}>
             {dishes === null ? (
               <ActivityIndicator color={colors.teal} />

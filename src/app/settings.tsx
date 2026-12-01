@@ -12,6 +12,7 @@ import { useFetchedStaffRole } from '@/components/admin-ui';
 import { PrimaryButton } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { AlertHealthNotice } from '@/components/request-alerts';
+import { useMenuOff } from '@/lib/app-status';
 import { deleteMyAccount } from '@/lib/account';
 import { sendTestAlert } from '@/lib/orders';
 import { checkAlerts } from '@/lib/push';
@@ -22,6 +23,7 @@ import { supabase } from '@/lib/supabase';
 export default function Settings() {
   const { profile } = useSession();
   const staffRole = useFetchedStaffRole();
+  const menuOff = useMenuOff();
   const [deleting, setDeleting] = useState(false);
 
   // Required by Apple and Google: delete the account from inside the app, after one clear confirmation.
@@ -71,16 +73,16 @@ export default function Settings() {
       </View>
       <AlertHealthNotice />
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
-        <Row icon="receipt-long" label={t('My orders')} onPress={() => router.push('/orders')} />
+        {!menuOff ? <Row icon="receipt-long" label={t('My orders')} onPress={() => router.push('/orders')} /> : null}
         <Row icon="edit" label={t('Edit profile')} onPress={() => router.push('/edit-profile')} />
         <Row icon="translate" label={lang === 'ar' ? 'English' : 'العربية'} onPress={() => setLanguage(lang === 'ar' ? 'en' : 'ar')} />
-        <Row icon="place" label={t('My pickup spots')} onPress={() => router.push('/pickup-spots')} />
+        {!menuOff ? <Row icon="place" label={t('My pickup spots')} onPress={() => router.push('/pickup-spots')} /> : null}
         <Row icon="block" label={t('Blocked accounts')} onPress={() => router.push('/blocked')} />
         <Row icon="notifications-active" label={t('Test my alerts')} onPress={testAlerts} />
         <Row icon="help-outline" label={t('Help & support')} onPress={() => router.push('/support')} />
         <Row icon="privacy-tip" label={t('Privacy policy')} onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } })} />
         <Row icon="description" label={t('Terms of use')} onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } })} />
-        <Text style={styles.insta}>{profile?.instapay_handle ? t('InstaPay: {h}', { h: profile.instapay_handle }) : t('Add your InstaPay handle so buyers can pay you. Tap Edit profile.')}</Text>
+        {!menuOff ? <Text style={styles.insta}>{profile?.instapay_handle ? t('InstaPay: {h}', { h: profile.instapay_handle }) : t('Add your InstaPay handle so buyers can pay you. Tap Edit profile.')}</Text> : null}
         {staffRole ? <PrimaryButton label={t('Admin')} onPress={() => router.push('/admin')} style={{ marginBottom: 10 }} /> : null}
         <PrimaryButton
           label={t('Log out')}
