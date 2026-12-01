@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { impressionSlide } from '@/lib/impressions';
 import { Text } from '@/components/text';
 import { FlipIcon } from '@/components/flip-icon';
 import { Avatar } from '@/components/avatar';
@@ -156,7 +157,12 @@ export function PostCard({
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             style={styles.carousel}
-            onMomentumScrollEnd={(e) => slideW && setSlide(Math.round(e.nativeEvent.contentOffset.x / slideW))}
+            onMomentumScrollEnd={(e) => {
+              if (!slideW) return;
+              const k = Math.round(e.nativeEvent.contentOffset.x / slideW);
+              setSlide(k);
+              impressionSlide('post', post.id, k);
+            }}
             scrollEventThrottle={16}>
             {photos.map((uri, i) => (
               <Pressable key={uri} onPress={(e) => onPhotoTap(e.nativeEvent.timestamp, i)} accessible={false}>

@@ -17,6 +17,7 @@ import { useMenuOff } from '@/lib/app-status';
 import { sendMessage } from '@/lib/chat';
 import { deletePost, removeDish, setLiked } from '@/lib/feed';
 import { distanceMeters, fmtAgo, fmtDist, fmtReady } from '@/lib/format';
+import { useImpression } from '@/lib/impressions';
 import { useMyLocation } from '@/lib/location';
 import { useOverlayInsets } from '@/lib/insets';
 import { mediaUrl, personName } from '@/lib/posts';
@@ -140,6 +141,8 @@ function Viewer({
   onDeleted: (id: string) => void;
 }) {
   const item = group.items[index];
+  // Each story shown is a look, with its length. Holding a finger on it (pausing) still counts as looking.
+  useImpression(item?.kind === 'cooking_today' ? 'cooking_today' : 'story', item?.id, { surface: 'story', pos: index });
   const mine = group.author.id === me;
   const here = useMyLocation();
   const keyboard = useKeyboardHeight();

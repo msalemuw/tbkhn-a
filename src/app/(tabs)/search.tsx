@@ -20,7 +20,9 @@ import {
   setFollowing,
   setMembership,
 } from '@/lib/cooks';
+import { useScrollImpressions } from '@/lib/impressions';
 import { usePlace } from '@/lib/location';
+import { track } from '@/lib/track';
 import { fetchCommunityLogos } from '@/lib/community';
 import { fetchMyCommunities, mediaUrl, personName } from '@/lib/posts';
 import { type Badge, fetchBadges } from '@/lib/rankings';
@@ -70,6 +72,8 @@ export default function Search() {
   const [requested, setRequested] = useState<string | null>(null);
   const [prefill, setPrefill] = useState('');
   const scrollRef = useRef<ScrollView>(null);
+  // Which results were on screen and for how long; a new search starts a new list.
+  const seen = useScrollImpressions('search', found?.q ?? '');
   // Bumped when the Search tab is tapped while open: runs the search again with the same text and place.
   const [refreshKey, setRefreshKey] = useState(0);
   useRetap('search', () => {
@@ -107,6 +111,8 @@ export default function Search() {
                   .sort((a, b) => Number(b.governorate === mine) - Number(a.governorate === mine) || (sizes.get(b.id) ?? 0) - (sizes.get(a.id) ?? 0))
                   .slice(0, 5);
             setFound({ q: text, people: text ? people : people.slice(0, 5), communities: suggested });
+            // What people look for (and whether they found it) is the clearest demand signal there is.
+            if (text.trim()) track('search', { value: text.trim().toLowerCase().slice(0, 60), type: 'people_communities', props: { people: people.length, communities: communities.length } });
             fetchBadges(people.map((p) => p.id)).then((b) => live && setBadges(b), () => {});
           })
           .catch(() => live && setFailed(true));
@@ -191,7 +197,7 @@ export default function Search() {
 
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
-      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: 24 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" {...seen.scrollProps}>
         <Text style={styles.title}>Find cooks & communities</Text>
         <View style={styles.pad}>
           <View style={styles.search}>
@@ -218,11 +224,11 @@ export default function Search() {
         {failed ? <Text style={styles.empty}>We couldn’t load results. Check your connection and try again.</Text> : null}
 
         <Text style={[styles.head, styles.pad]}>{text ? 'People' : 'Cooks to follow'}</Text>
-        <View style={styles.pad}>
+        <View style={styles.pad} onLayout={seen.groupLayout('people')}>
           {loading && !found ? <ActivityIndicator color={colors.teal} style={{ marginTop: 10 }} /> : null}
           {found?.people.length === 0 && !loading ? <Text style={styles.emptyLeft}>{text ? 'No one found by that name or @handle.' : 'No cooks to show yet.'}</Text> : null}
-          {found?.people.map((p) => (
-            <Pressable key={p.id} style={styles.row} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: p.id } })} accessibilityRole="button">
+          {found?.people.map((p, pi) => (
+            <Pressable key={p.id} onLayout={seen.itemLayout('people', 'person', p.id, pi)} style={styles.row} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: p.id } })} accessibilityRole="button">
               <Avatar person={p} size={46} />
               <View style={{ flex: 1, minWidth: 0 }}>
                 <View style={styles.nameRow}>
@@ -238,7 +244,7 @@ export default function Search() {
         </View>
 
         <Text style={[styles.head, styles.pad, { marginTop: 14 }]}>Communities you can join</Text>
-        <View style={styles.pad}>
+        <View style={styles.pad} onLayout={seen.groupLayout('communities')}>
           {found?.communities.length === 0 && !loading && !text ? <Text style={styles.emptyLeft}>No communities to show yet.</Text> : null}
           {found?.communities.length === 0 && !loading && text ? (
             <View style={styles.none}>
@@ -252,8 +258,8 @@ export default function Search() {
               </Pressable>
             </View>
           ) : null}
-          {found?.communities.map((c) => (
-            <Pressable key={c.id} style={styles.row} onPress={() => router.push({ pathname: '/community/[id]', params: { id: c.id } })} accessibilityRole="button">
+          {found?.communities.map((c, ci) => (
+            <Pressable key={c.id} onLayout={seen.itemLayout('communities', 'community', c.id, ci)} style={styles.row} onPress={() => router.push({ pathname: '/community/[id]', params: { id: c.id } })} accessibilityRole="button">
               <View style={styles.commIcon}>
                 {logos.get(c.id) ? (
                   <Image source={{ uri: mediaUrl(logos.get(c.id)!) ?? undefined }} style={StyleSheet.absoluteFill} resizeMode="cover" />
