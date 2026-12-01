@@ -10,6 +10,7 @@ import { colors, fonts, ui } from '@/constants/theme';
 import { asPerson, type Banner, type Competition, type CompetitionListItem, openCompetitionRanking, openWinningPost, type TitleHolder, daysLeft, durationText, timeLeft, type TopMember, useCompetition } from '@/lib/competition';
 import { t } from '@/lib/i18n';
 import { mediaUrl, personName } from '@/lib/posts';
+import { useImpression } from '@/lib/impressions';
 import { track } from '@/lib/track';
 
 /** The Menu tab in competition mode: countdown, sponsor banner, the top 3 members, and Rankings per community. */
@@ -193,6 +194,8 @@ function Banners({ comp }: { comp: Competition }) {
   const scroller = useRef<ScrollView>(null);
   const seen = useRef(new Set<string>());
   const n = banners.length;
+  // The banner on show is a look with its length, place in the strip and count; the campaign is added by the server from the banner.
+  useImpression('competition_banner', banners[i]?.id, { surface: 'banner', pos: i });
   useEffect(() => {
     const b = banners[i];
     if (b && !seen.current.has(b.id)) {
@@ -271,6 +274,7 @@ function BannerCard({ b, width, compId }: { b: Banner; width: number; compId: st
       style={[styles.banner, box]}
       onPress={() => {
         track('tap', { value: 'competition_banner', type: 'competition_banner', id: b.id, props: { competition: compId } });
+        track('click', { type: 'competition_banner', id: b.id, surface: 'banner', props: { competition: compId } });
         Linking.openURL(url).catch(() => {});
       }}
       accessibilityRole="link"

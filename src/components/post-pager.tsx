@@ -4,15 +4,27 @@ import { BackHandler, FlatList, PanResponder, Pressable, StyleSheet, View } from
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
+import { impressionStart, makeViewHandler, pauseImpressions } from '@/lib/impressions';
 import { colors, fonts, ui } from '@/constants/theme';
 
 // Reels-style full screen (the bottom bar stays, as on Instagram): one post per page, swipe up for the next post and down for the previous one. Each page is the normal
 // post card (so like, comment, share, save and follow all work), the photo shown in its own shape. Only these close it: the Back pill,
 // a swipe from the left edge, the phone's back button, or a tap on the bottom bar. The list never changes while it is open.
+const PAGER_VIEW = { itemVisiblePercentThreshold: 60 };
+const onPagerView = makeViewHandler<{ id: string }>('pager', (p) => ({ type: 'post', id: p.id }));
+
 export function PostPager<T extends { id: string }>({ data, start, renderCard, onClose }: { data: T[]; start: number; renderCard: (item: T, maxPhotoHeight: number) => React.ReactNode; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
   const listRef = useRef<FlatList<T>>(null);
+  const [viewPairs] = useState(() => [{ viewabilityConfig: PAGER_VIEW, onViewableItemsChanged: onPagerView }]);
+  // The feed underneath is hidden while this is open, so its looks pause and carry on when it closes.
+  useEffect(() => {
+    const paused = pauseImpressions('feed');
+    return () => {
+      for (const o of paused) impressionStart(o.type, o.id, { surface: o.surface, pos: o.pos, slide: o.slide }, true);
+    };
+  }, []);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
@@ -48,6 +60,7 @@ export function PostPager<T extends { id: string }>({ data, start, renderCard, o
           initialScrollIndex={Math.min(start, Math.max(data.length - 1, 0))}
           getItemLayout={(_d, i) => ({ length: h, offset: h * i, index: i })}
           windowSize={3}
+          viewabilityConfigCallbackPairs={viewPairs}
           renderItem={({ item }) => <View style={{ height: h, justifyContent: 'center', paddingTop: insets.top + 44, paddingBottom: 8 }}>{renderCard(item, Math.max(160, h - (insets.top + 44) - 8 - 230))}</View>}
         />
       ) : null}

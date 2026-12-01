@@ -2,7 +2,7 @@ import { useGlobalSearchParams, useSegments } from 'expo-router';
 import { useEffect, useRef } from 'react';
 import { AppState } from 'react-native';
 
-import { currentScreen, flushEvents, setCurrentScreen, track } from '@/lib/track';
+import { currentScreen, flushEvents, restoreEvents, setCurrentScreen, track } from '@/lib/track';
 
 /** Draws nothing. Records which screen is open and for how long, when the app is opened, and where it was left (where people stop). */
 export function ScreenTracker() {
@@ -24,6 +24,8 @@ export function ScreenTracker() {
   }, [name, id]);
 
   useEffect(() => {
+    // Events kept on the phone from an earlier run (no signal, app closed) go out now.
+    void restoreEvents();
     track('app_open');
     const sub = AppState.addEventListener('change', (s) => {
       if (s === 'background' || s === 'inactive') {
@@ -33,6 +35,7 @@ export function ScreenTracker() {
       } else if (s === 'active') {
         since.current = Date.now();
         track('app_open');
+        void flushEvents();
       }
     });
     return () => sub.remove();

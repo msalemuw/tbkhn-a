@@ -36,6 +36,7 @@ import { type Dish, mediaUrl, personName } from '@/lib/posts';
 import { type Badge, fetchBadges } from '@/lib/rankings';
 import { useSession } from '@/lib/session';
 import { fetchStoryRing } from '@/lib/stories';
+import { useScrollImpressions } from '@/lib/impressions';
 import { useLive } from '@/lib/live';
 import { VerifiedTick } from '@/lib/verified';
 import { CriticBadge } from '@/lib/critics';
@@ -64,6 +65,8 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
   const [cook, setCook] = useState<CookProfile | null | undefined>(undefined);
   const [stats, setStats] = useState<CookStats | null>(null);
   const [tab, setTab] = useState<Tab>('posts');
+  // Which photos of the grid were looked at, and for how long (only while the Posts tab shows).
+  const seen = useScrollImpressions('profile', `${id}:${tab}`);
   const [dishes, setDishes] = useState<Dish[] | null>(null);
   const [posts, setPosts] = useState<Signature[] | null>(null);
   const [reviews, setReviews] = useState<Review[] | null>(null);
@@ -170,7 +173,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
           </View>
         )}
       </View>
-      <ScrollView contentContainerStyle={{ paddingBottom: 40 }}>
+      <ScrollView contentContainerStyle={{ paddingBottom: 40 }} {...seen.scrollProps}>
         <View style={styles.top}>
           <View style={styles.avatarBox}>
             {ring === 'none' ? (
@@ -265,11 +268,11 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
           posts === null ? (
             <ActivityIndicator color={colors.teal} style={{ marginTop: 20 }} />
           ) : posts.length ? (
-            <View style={styles.grid}>
-              {posts.map((p) => {
+            <View style={styles.grid} onLayout={seen.groupLayout('grid')}>
+              {posts.map((p, pi) => {
                 const uri = mediaUrl(p.media_path);
                 return (
-                  <Pressable key={p.id} style={[styles.cell, { width: tile, height: tile }]} onPress={() => router.push({ pathname: '/post/[id]', params: { id: p.id, by: id } })} accessibilityRole="button" accessibilityLabel={p.caption ?? 'Signature dish'}>
+                  <Pressable key={p.id} onLayout={seen.itemLayout('grid', 'post', p.id, pi)} style={[styles.cell, { width: tile, height: tile }]} onPress={() => router.push({ pathname: '/post/[id]', params: { id: p.id, by: id } })} accessibilityRole="button" accessibilityLabel={p.caption ?? 'Signature dish'}>
                     {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text verbatim style={styles.cellText} numberOfLines={5}>{p.caption}</Text>}
                     {p.more ? <MaterialIcons name="collections" size={18} color={colors.white} style={styles.stack} /> : null}
                   </Pressable>

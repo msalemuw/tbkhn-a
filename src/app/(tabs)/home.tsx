@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { makeViewHandler, useImpressionFocus } from '@/lib/impressions';
 import { AboutYouPrompt } from '@/components/about-you-prompt';
 import { AlertHealthNotice, WaitingRequestsBar } from '@/components/request-alerts';
 
@@ -60,6 +61,9 @@ function onViewable({ viewableItems }: { viewableItems: { item: FeedPost }[] }) 
   }
 }
 const VIEW_CONFIG = { itemVisiblePercentThreshold: 60, minimumViewTime: 1000 };
+// Attention tracking (every look at a post, how long and where): a post counts while half of it is on screen.
+const IMPRESSION_CONFIG = { itemVisiblePercentThreshold: 50 };
+const onImpressions = makeViewHandler<FeedPost>('feed', (p) => ({ type: 'post', id: p.id, slide: p.extra_media?.length ? 0 : undefined }));
 
 export default function Home() {
   const { session } = useSession();
@@ -91,6 +95,9 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   // Only a pull-down shows the spinner. Showing it for the automatic loads pushes the whole list down and leaves a blank gap.
   const [failed, setFailed] = useState(false);
+
+  // How far down the feed they got is sent when they leave it; looks end when another screen opens over it.
+  useImpressionFocus('feed', 'home_feed');
 
   const dataVersion = useDataVersion();
   const load = useCallback(async () => {
@@ -133,6 +140,10 @@ export default function Home() {
 
   const pull = usePullRefresh(load);
   const listRef = useRef<FlatList<FeedPost>>(null);
+  const [viewPairs] = useState(() => [
+    { viewabilityConfig: VIEW_CONFIG, onViewableItemsChanged: onViewable },
+    { viewabilityConfig: IMPRESSION_CONFIG, onViewableItemsChanged: onImpressions },
+  ]);
   // Tapping Home while on Home: back to the top and refresh. The filter and everything else stay as they are.
   useRetap('home', () => {
     // Tapping Home inside the full-screen view goes back to the feed.
@@ -344,8 +355,7 @@ export default function Home() {
         ref={listRef}
         data={shown}
         keyExtractor={(p) => p.id}
-        onViewableItemsChanged={onViewable}
-        viewabilityConfig={VIEW_CONFIG}
+        viewabilityConfigCallbackPairs={viewPairs}
         renderItem={({ item }) => card(item, false)}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.teal} />}
         ListHeaderComponent={
