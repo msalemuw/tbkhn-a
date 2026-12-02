@@ -1001,6 +1001,7 @@ export const ar: Record<string, string> = {
   Yes: 'أيوه',
   No: 'لا',
   'My rankings': 'ترتيبي',
+  Rankings: 'الترتيب',
   'Where you stand in each community you joined. The top 3 in each community get a badge.': 'ده ترتيبك في كل مجتمع انضميت له. أول 3 في كل مجتمع بياخدوا شارة.',
   Likes: 'الإعجابات',
   Service: 'الخدمة',

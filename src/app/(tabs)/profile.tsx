@@ -52,6 +52,9 @@ export default function Profile() {
             accessibilityRole="button">
             <Text style={styles.btnText}>Share profile</Text>
           </Pressable>
+          <Pressable style={styles.btn} onPress={() => router.push('/my-rankings')} accessibilityRole="button">
+            <Text style={styles.btnText}>Rankings</Text>
+          </Pressable>
         </>
       }
     />
