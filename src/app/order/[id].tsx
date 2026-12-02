@@ -1,3 +1,4 @@
+import { useLeaveWhenMenuOff } from '@/lib/app-status';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { type ComponentProps, useCallback, useEffect, useState } from 'react';
@@ -22,6 +23,7 @@ type IconName = ComponentProps<typeof MaterialIcons>['name'];
 const REFRESH_MS = 15_000;
 
 export default function OrderScreen() {
+  useLeaveWhenMenuOff();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
   const [order, setOrder] = useState<Order | null | undefined>(undefined);

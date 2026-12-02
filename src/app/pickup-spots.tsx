@@ -1,3 +1,4 @@
+import { useLeaveWhenMenuOff } from '@/lib/app-status';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
@@ -13,6 +14,7 @@ import { useSession } from '@/lib/session';
 
 /** Settings > My pickup spots: the spots the cook saved, each with a Delete button. */
 export default function PickupSpots() {
+  useLeaveWhenMenuOff();
   const { session } = useSession();
   const uid = session?.user.id;
   const [spots, setSpots] = useState<PickupPoint[] | null>(null);

@@ -78,7 +78,7 @@ export default function Settings() {
         <Row icon="translate" label={lang === 'ar' ? 'English' : 'العربية'} onPress={() => setLanguage(lang === 'ar' ? 'en' : 'ar')} />
         {!menuOff ? <Row icon="place" label={t('My pickup spots')} onPress={() => router.push('/pickup-spots')} /> : null}
         <Row icon="block" label={t('Blocked accounts')} onPress={() => router.push('/blocked')} />
-        <Row icon="notifications-active" label={t('Test my alerts')} onPress={testAlerts} />
+        {!menuOff ? <Row icon="notifications-active" label={t('Test my alerts')} onPress={testAlerts} /> : null}
         <Row icon="help-outline" label={t('Help & support')} onPress={() => router.push('/support')} />
         <Row icon="privacy-tip" label={t('Privacy policy')} onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'privacy' } })} />
         <Row icon="description" label={t('Terms of use')} onPress={() => router.push({ pathname: '/legal/[slug]', params: { slug: 'terms' } })} />

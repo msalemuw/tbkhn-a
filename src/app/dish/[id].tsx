@@ -16,7 +16,7 @@ import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { ReportSheet, type ReportTarget } from '@/components/report-sheet';
 import { confirmBlock } from '@/lib/blocks';
 import { removeDish } from '@/lib/feed';
-import { usePayThroughApp } from '@/lib/app-status';
+import { useLeaveWhenMenuOff, usePayThroughApp } from '@/lib/app-status';
 import { placeOrder } from '@/lib/orders';
 import { areaLatLng, type Dish, fetchDish, fetchMyPickupPoints, mediaUrl, personName, type PickupPoint, pickupAreaText } from '@/lib/posts';
 import { useSession } from '@/lib/session';
@@ -28,6 +28,7 @@ import { fetchBadges, type Badge } from '@/lib/rankings';
 // Flows 3 and 4, screen s57: Your order. Pick plates and pickup time, then send it to the cook.
 // Payment is InstaPay, person to person, after the cook accepts (section 13); no delivery.
 export default function DishScreen() {
+  useLeaveWhenMenuOff();
   const payThrough = usePayThroughApp();
   const { id, posted } = useLocalSearchParams<{ id: string; posted?: string }>();
   const { session } = useSession();

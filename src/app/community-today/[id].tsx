@@ -1,3 +1,4 @@
+import { useLeaveWhenMenuOff } from '@/lib/app-status';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
@@ -15,6 +16,7 @@ import { useBadges } from '@/lib/use-badges';
 
 // Today’s menu in one community (opened from the "Today’s menu" count), with the same dish cards as the Menu.
 export default function CommunityToday() {
+  useLeaveWhenMenuOff();
   const { id } = useLocalSearchParams<{ id: string }>();
   const here = useMyLocation();
   const [name, setName] = useState('');

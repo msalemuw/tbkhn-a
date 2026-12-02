@@ -1,3 +1,4 @@
+import { useMenuOff } from '@/lib/app-status';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -92,6 +93,7 @@ export default function ProfileStep() {
   const [areaId, setAreaId] = useState<string | null>(null);
   const [optional, setOptional] = useState<Partial<Record<Optional, string>>>({});
   const [instapay, setInstapay] = useState('');
+  const menuOff = useMenuOff();
   const [instagram, setInstagram] = useState('');
   // "Are you an influencer / creator?" Optional; only a Yes is saved (the column defaults to No).
   const [creator, setCreator] = useState<boolean | null>(null);
@@ -667,11 +669,15 @@ export default function ProfileStep() {
           <Text style={styles.section}>ABOUT YOU (OPTIONAL)</Text>
           <AboutYouFields value={about} onChange={setAbout} />
 
+          {!menuOff ? (
+          <>
           <Text style={styles.section}>GETTING PAID</Text>
           <Field label="INSTAPAY HANDLE (OPTIONAL)">
             <TextInput value={instapay} onChangeText={setInstapay} placeholder="example: nour@instapay" placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} maxLength={60} style={formStyles.input} />
           </Field>
           <Text style={[formStyles.hint, { color: colors.muted }]}>Needed when you cook, so neighbors can pay you directly. Add it later if you like.</Text>
+          </>
+          ) : null}
 
           <Text style={styles.section}>HOW DID YOU HEAR ABOUT TABKHEEN A? (OPTIONAL)</Text>
           <View style={styles.group}>

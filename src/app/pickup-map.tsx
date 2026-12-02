@@ -1,3 +1,4 @@
+import { useLeaveWhenMenuOff } from '@/lib/app-status';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
@@ -14,6 +15,7 @@ import { useMyLocation } from '@/lib/location';
 const DELTA = 0.006;
 
 export default function PickupMap() {
+  useLeaveWhenMenuOff();
   const { lat, lng, label, area, who } = useLocalSearchParams<{ lat: string; lng: string; label?: string; area?: string; who?: string }>();
   // area=1: a stranger looking at a dish sees a circle around the pickup, never the exact spot.
   const approx = area === '1';

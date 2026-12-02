@@ -1,3 +1,4 @@
+import { useMenuOff } from '@/lib/app-status';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
@@ -34,7 +35,8 @@ function useWaiting(): number {
 export function WaitingRequestsBar({ flush }: { flush?: boolean }) {
   const n = useWaiting();
   const ringing = useRinging();
-  if (n < 1) return null;
+  const menuOff = useMenuOff();
+  if (n < 1 || menuOff) return null;
   const title = n === 1 ? t('1 request is waiting for you') : t('{n} requests are waiting for you', { n });
   return (
     <Pressable
@@ -94,6 +96,7 @@ export function WaitingBadgeSync() {
  * (The silent switch and Do Not Disturb cannot be read by an app, so the test alert in Settings is how to check them.)
  */
 export function AlertHealthNotice() {
+  const menuOff = useMenuOff();
   const [health, setHealth] = useState<AlertHealth>('ok');
   const [hidden, setHidden] = useState(false);
   useEffect(() => {
@@ -114,7 +117,7 @@ export function AlertHealthNotice() {
     });
     return () => sub.remove();
   }, [check]);
-  if ((health !== 'off' && health !== 'silent') || hidden) return null;
+  if ((health !== 'off' && health !== 'silent') || hidden || menuOff) return null;
   const title = health === 'off' ? t('Alerts are off on this phone') : t('Alert sounds are off on this phone');
   const sub = health === 'off' ? t('You will not be told about new requests. Tap to turn them on.') : t('New requests will not ring. Tap to turn sounds on.');
   return (

@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -80,6 +81,15 @@ export function useMenuOff(): boolean {
     });
     return () => { live = false; };
   }, []);
+  return off;
+}
+
+/** For screens that exist only for the menu and ordering (dish, orders, pickup spots): leaves to Home while the Menu is off or a competition is on. */
+export function useLeaveWhenMenuOff(): boolean {
+  const off = useMenuOff();
+  useEffect(() => {
+    if (off) router.replace('/home');
+  }, [off]);
   return off;
 }
 
