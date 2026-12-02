@@ -37,7 +37,7 @@ const forbiddenRefs = [
   /lib\/orders'/, /components\/(dish-card|dish-list|order-progress|active-order-banner|request-alerts)'/,
   /['"`]\/(dish|order|orders|pickup-spots|pickup-map|community-today)(\/|['"`])/, /compose\/today/,
 ];
-const forbiddenWords = [/Today[’']s menu/, /My orders/, /\bReserve\b/, /InstaPay/i, /Menu coming soon/, /Ordering option/i];
+const forbiddenWords = [/No reviews yet/, /label: 'Reviews'/, /Today[’']s menu/, /My orders/, /\bReserve\b/, /InstaPay/i, /Menu coming soon/, /Ordering option/i];
 for (const p of files) {
   const r = relative(root, p);
   const lines = readFileSync(p, 'utf8').split('\n');

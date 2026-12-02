@@ -128,7 +128,6 @@ export function PostCard({
             </View>
           ) : null}
           <Text style={styles.meta} numberOfLines={1}>
-            {post.rating != null ? `★ ${post.rating.toFixed(1)} · ` : ''}
             {meta}
           </Text>
         </View>

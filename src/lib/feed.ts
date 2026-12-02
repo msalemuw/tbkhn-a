@@ -24,9 +24,6 @@ export type FeedPost = {
   liked: boolean;
   /** Saved by the viewer (private bookmark). */
   saved: boolean;
-  rating: number | null;
-  /** The cook's live today's menu dish, if any: the small "See today's menu" notice. */
-  cookingDishId: string | null;
   /** One of the cook's pickup points, for the distance line. */
   spot: LatLng | null;
   /** The photos after the first, in order (a carousel post). Empty for a single-photo post. */
@@ -46,7 +43,7 @@ const POST_SELECT =
   ' author:profiles!author_id(id, username, display_name, avatar_path),' +
   ' community:communities(name), likes(count), comments(count)';
 
-type Row = Omit<FeedPost, 'likes' | 'comments' | 'liked' | 'saved' | 'rating' | 'cookingDishId' | 'spot' | 'extra_media' | 'media_aspect' | 'recipe' | 'media_focus'> & {
+type Row = Omit<FeedPost, 'likes' | 'comments' | 'liked' | 'saved' | 'spot' | 'extra_media' | 'media_aspect' | 'recipe' | 'media_focus'> & {
   likes: { count: number }[];
   comments: { count: number }[];
 };
@@ -80,11 +77,9 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
   const authors = [...new Set(rows.map((r) => r.author_id))];
-  const [mine, savedMine, reviews, live, spots, media, shapes, focuses, recipes] = await Promise.all([
+  const [mine, savedMine, spots, media, shapes, focuses, recipes] = await Promise.all([
     me ? supabase.from('likes').select('post_id').eq('user_id', me).in('post_id', ids) : Promise.resolve({ data: [] as { post_id: string }[] }),
     me ? supabase.from('saved_posts').select('post_id').eq('user_id', me).in('post_id', ids) : Promise.resolve({ data: [] as { post_id: string }[] }),
-    supabase.from('reviews').select('cook_id, rating').in('cook_id', authors),
-    supabase.from('posts').select('id, author_id').eq('kind', 'cooking_today').gt('expires_at', new Date().toISOString()).in('author_id', authors),
     supabase.from('pickup_points').select('owner_id, area_lat, area_lng').in('owner_id', authors),
     // Carousel photos (0072_post_media.sql). Before the database has it, every post simply shows its first photo.
     supabase.from('post_media').select('post_id, position, path').in('post_id', ids).order('position'),
@@ -115,25 +110,15 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
   for (const m of (media.error ? [] : media.data ?? []) as { post_id: string; path: string }[]) extraBy.set(m.post_id, [...(extraBy.get(m.post_id) ?? []), m.path]);
   const likedSet = new Set((mine.data ?? []).map((l) => l.post_id));
   const savedSet = new Set((savedMine.data ?? []).map((l) => l.post_id));
-  const sums = new Map<string, { sum: number; n: number }>();
-  for (const r of reviews.data ?? []) {
-    const s = sums.get(r.cook_id) ?? { sum: 0, n: 0 };
-    sums.set(r.cook_id, { sum: s.sum + r.rating, n: s.n + 1 });
-  }
-  const liveBy = new Map<string, string>();
-  for (const p of live.data ?? []) if (!liveBy.has(p.author_id)) liveBy.set(p.author_id, p.id);
   const spotBy = new Map<string, LatLng>();
   for (const p of spots.data ?? []) if (!spotBy.has(p.owner_id)) spotBy.set(p.owner_id, { lat: p.area_lat, lng: p.area_lng });
   return rows.map((r) => {
-    const s = sums.get(r.author_id);
     return {
       ...r,
       likes: r.likes?.[0]?.count ?? 0,
       comments: r.comments?.[0]?.count ?? 0,
       liked: likedSet.has(r.id),
       saved: savedSet.has(r.id),
-      rating: s ? s.sum / s.n : null,
-      cookingDishId: liveBy.get(r.author_id) ?? null,
       spot: spotBy.get(r.author_id) ?? null,
       extra_media: extraBy.get(r.id) ?? [],
       media_aspect: aspectBy.get(r.id) ?? null,
