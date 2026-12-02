@@ -7,23 +7,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/text';
 import { FlipIcon } from '@/components/flip-icon';
 import { colors, fonts } from '@/constants/theme';
-import { useMenuOff } from '@/lib/app-status';
 import { startCompose } from '@/lib/photo-flow';
 import { useState } from 'react';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
-// Post sheet: "What do you want to share?" The first cooking-today post makes a member an eCook.
+// Post sheet: "What do you want to share?"
 // Story and signature post come in a later step.
-const OPTIONS: { title: string; note: string; icon: IconName; href?: Href; kind?: 'menu' | 'story' | 'post' }[] = [
-  { title: 'Today’s menu', note: 'Neighbors can order it · a story is created automatically', icon: 'soup-kitchen', href: '/compose/today', kind: 'menu' },
-  { title: 'Story', note: 'Just a moment · no price, no orders · stays 24 hours', icon: 'history-toggle-off', href: '/compose/story', kind: 'story' },
-  { title: 'Post', note: 'Signature dish on your profile · not for ordering', icon: 'grid-view', href: '/compose/signature', kind: 'post' },
+const OPTIONS: { title: string; note: string; icon: IconName; href?: Href; kind?: 'story' | 'post' }[] = [
+  { title: 'Story', note: 'Just a moment · stays 24 hours', icon: 'history-toggle-off', href: '/compose/story', kind: 'story' },
+  { title: 'Post', note: 'Signature dish on your profile', icon: 'grid-view', href: '/compose/signature', kind: 'post' },
 ];
 
 export default function Post() {
-  // While the Menu is off (or a competition is on), "Today's menu" is not shown at all and no line talks about orders.
-  const menuOff = useMenuOff();
   // Like Instagram: the photo picker opens first, and the form opens with the photo already chosen.
   // Closing the picker without a photo leaves you here.
   const [opening, setOpening] = useState(false);
@@ -37,21 +33,18 @@ export default function Post() {
       setOpening(false);
     }
   }
-  const shown = OPTIONS.filter((o) => !(menuOff && o.kind === 'menu'));
-  const note = (o: (typeof OPTIONS)[number]) =>
-    !menuOff ? o.note : o.kind === 'story' ? 'Just a moment · stays 24 hours' : o.kind === 'post' ? 'Signature dish on your profile' : o.note;
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <Text style={styles.title}>What do you want to share?</Text>
       <View style={styles.list}>
-        {shown.map((o) => (
+        {OPTIONS.map((o) => (
           <Pressable key={o.title} style={[styles.row, !o.href && { opacity: 0.5 }]} disabled={!o.href} onPress={() => open(o)}>
             <View style={styles.icon}>
               <MaterialIcons name={o.icon} size={22} color={colors.teal} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle}>{o.title}</Text>
-              <Text style={styles.rowNote}>{note(o)}</Text>
+              <Text style={styles.rowNote}>{o.note}</Text>
             </View>
             <FlipIcon name="chevron-right" size={22} color={colors.muted} />
           </Pressable>

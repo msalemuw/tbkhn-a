@@ -1,4 +1,3 @@
-import { useMenuOff } from '@/lib/app-status';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -18,11 +17,9 @@ const COPY = {
     steps: [
       ['groups', 'Join your communities', 'Pick your compound, club, school or workplace. You see the cooks who belong to them.'],
       ['favorite', 'Follow and like', 'Follow your favorite cooks, like their signature dishes and stories, and leave a comment.'],
-      ['restaurant', 'See today’s menu', 'When a cook shares today’s menu, you can reserve a plate and message them with any question.'],
-      ['location-on', 'Pick up and review', 'Collect at the community’s meeting point, then leave a review that counts toward the cook’s rank.'],
     ],
     cookHead: 'Want to cook?',
-    cook: 'Post your signature dishes, grow your followers in your community, and share today’s menu when you want neighbors to reserve plates.',
+    cook: 'Post your signature dishes and grow your followers in your community.',
     ok: 'Got it',
   },
   ar: {
@@ -33,22 +30,16 @@ const COPY = {
     steps: [
       ['groups', 'انضم لمجتمعاتك', 'اختار الكومباوند أو النادي أو المدرسة أو مكان الشغل. هتشوف الطباخين اللي فيهم.'],
       ['favorite', 'تابع واعمل لايك', 'تابع الطباخين اللي بتحبهم، واعمل لايك على أطباقهم المميزة وستوريهم، واكتب كومنت.'],
-      ['restaurant', 'شوف منيو النهاردة', 'لما الطباخ ينزل منيو النهاردة تقدر تحجز طبقك وتبعتله لو عندك أي سؤال.'],
-      ['location-on', 'استلم وقيّم', 'استلم من نقطة تجمع المجتمع، وبعدها سيب تقييمك وهو بيدخل في ترتيب الطباخ.'],
     ],
     cookHead: 'عايز تطبخ؟',
-    cook: 'انشر أطباقك المميزة، وكبّر متابعينك في مجتمعك، وانزل منيو النهاردة وقت ما تحب جيرانك يحجزوا.',
+    cook: 'انشر أطباقك المميزة، وكبّر متابعينك في مجتمعك.',
     ok: 'تمام',
   },
 } as const;
 
 export default function HowItWorks() {
   const { lang } = useLocalSearchParams<{ lang?: string }>();
-  const menuOff = useMenuOff();
   const t = COPY[lang === 'ar' ? 'ar' : 'en'];
-  // While the Menu is off (or a competition is on) the menu and pickup steps and the plate wording are left out.
-  const steps = menuOff ? t.steps.slice(0, 2) : t.steps;
-  const cookText = menuOff ? (lang === 'ar' ? 'انشر أطباقك المميزة، وكبّر متابعينك في مجتمعك.' : 'Post your signature dishes and grow your followers in your community.') : t.cook;
   const rtl = t.dir === 'rtl';
   // Rows already run right-to-left when the app itself is Arabic; only a page language that differs from the app flips them.
   const dir = rtl !== isRTL ? ('row-reverse' as const) : ('row' as const);
@@ -65,7 +56,7 @@ export default function HowItWorks() {
       <ScrollView contentContainerStyle={styles.body}>
         <T verbatim style={[styles.head, { textAlign: align }]}>{t.head}</T>
         <T verbatim style={[styles.intro, { textAlign: align }]}>{t.intro}</T>
-        {steps.map(([icon, title, text], i) => (
+        {t.steps.map(([icon, title, text], i) => (
           <View key={title} style={[styles.step, { flexDirection: dir }]}>
             <View style={styles.badge}>
               <MaterialIcons name={icon} size={22} color={colors.navy} />
@@ -80,7 +71,7 @@ export default function HowItWorks() {
         ))}
         <View style={styles.cook}>
           <T verbatim style={[styles.stepTitle, { textAlign: align }]}>{t.cookHead}</T>
-          <T verbatim style={[styles.stepText, { textAlign: align }]}>{cookText}</T>
+          <T verbatim style={[styles.stepText, { textAlign: align }]}>{t.cook}</T>
         </View>
       </ScrollView>
       <Pressable style={styles.ok} onPress={() => router.back()}>

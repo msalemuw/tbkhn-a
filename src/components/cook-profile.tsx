@@ -1,4 +1,3 @@
-import { useMenuOff } from '@/lib/app-status';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -14,13 +13,11 @@ import { Alert } from '@/lib/alert';
 import { FlipIcon } from '@/components/flip-icon';
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { Avatar } from '@/components/avatar';
-import { DishCard } from '@/components/dish-card';
-import { RankBadge } from '@/components/rank-badge';
+import { RankBadges } from '@/components/rank-badge';
 import { colors, fonts } from '@/constants/theme';
 import {
   type CookProfile,
   type CookStats,
-  fetchCookDishes,
   fetchCookProfile,
   fetchCookStats,
   fetchReviews,
@@ -32,8 +29,7 @@ import {
 } from '@/lib/cooks';
 import { confirmBlock, isBlocked, unblockMember } from '@/lib/blocks';
 import { ReportSheet, type ReportTarget } from '@/components/report-sheet';
-import { useMyLocation } from '@/lib/location';
-import { type Dish, mediaUrl, personName } from '@/lib/posts';
+import { mediaUrl, personName } from '@/lib/posts';
 import { type Badge, fetchBadges } from '@/lib/rankings';
 import { useSession } from '@/lib/session';
 import { fetchStoryRing } from '@/lib/stories';
@@ -44,17 +40,16 @@ import { CriticBadge } from '@/lib/critics';
 import { shareLink } from '@/lib/share';
 import { markFollowed } from '@/components/follow-button';
 
-type Tab = 'posts' | 'today' | 'reviews';
+type Tab = 'posts' | 'reviews';
 
 const TABS: { key: Tab; label: string }[] = [
   { key: 'posts', label: 'Posts' },
-  { key: 'today', label: "Today's menu" },
   { key: 'reviews', label: 'Reviews' },
 ];
 
 /**
  * Profile from the design (flow 12): handle bar, photo, name, rating, bio, Follow and Message,
- * Communities / Followers / Following, then the tabs Posts (photo grid), Today's menu and Reviews.
+ * Communities / Followers / Following, then the tabs Posts (photo grid) and Reviews.
  * Used for other cooks (with a back arrow) and for my own Profile tab (with my actions and a footer).
  * The rank line ("#1 in Mohandeseen") comes with the Masters, which is not in the launch build.
  */
@@ -62,14 +57,11 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
   const { session } = useSession();
   const { width: screenW } = useWindowDimensions();
   const tile = Math.floor((screenW - 44 - 8) / 2);
-  const here = useMyLocation();
   const [cook, setCook] = useState<CookProfile | null | undefined>(undefined);
   const [stats, setStats] = useState<CookStats | null>(null);
-  const menuOff = useMenuOff();
   const [tab, setTab] = useState<Tab>('posts');
   // Which photos of the grid were looked at, and for how long (only while the Posts tab shows).
   const seen = useScrollImpressions('profile', `${id}:${tab}`);
-  const [dishes, setDishes] = useState<Dish[] | null>(null);
   const [posts, setPosts] = useState<Signature[] | null>(null);
   const [reviews, setReviews] = useState<Review[] | null>(null);
   const [badges, setBadges] = useState<Badge[]>([]);
@@ -86,7 +78,6 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
   const load = useCallback(() => {
     fetchCookProfile(id).then(setCook, () => setCook(null));
     fetchCookStats(id).then(setStats, () => setStats(null));
-    fetchCookDishes(id).then(setDishes, () => setDishes([]));
     fetchSignatures(id).then(setPosts, () => setPosts([]));
     fetchReviews(id).then(setReviews, () => setReviews([]));
     fetchBadges([id], true).then((m) => setBadges(m.get(id) ?? []), () => {});
@@ -205,7 +196,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
               <VerifiedTick id={cook.id} size={16} />
               <CriticBadge id={cook.id} />
             </View>
-            {badges.length ? <View style={styles.badges}>{badges.map((b) => <RankBadge key={`${b.kind}:${b.communityId}`} badge={b} />)}</View> : null}
+            {badges.length ? <View style={styles.badges}><RankBadges badges={badges} /></View> : null}
             {cook.area && !mine ? <Text style={styles.area} numberOfLines={1}>{cook.area}</Text> : null}
             {stats?.rating != null ? (
               <Text style={styles.rating}>
@@ -259,7 +250,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
         </View>
 
         <View style={styles.tabs}>
-          {TABS.filter((t) => !(menuOff && t.key === 'today')).map((t) => (
+          {TABS.map((t) => (
             <Pressable key={t.key} style={[styles.tab, tab === t.key && styles.tabOn]} onPress={() => setTab(t.key)} accessibilityRole="button" accessibilityState={{ selected: tab === t.key }}>
               <Text style={[styles.tabText, tab === t.key && styles.tabTextOn]}>{t.label}</Text>
             </Pressable>
@@ -284,18 +275,6 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
           ) : (
             <Text style={styles.empty}>{mine ? 'Share your first signature dish from the Post tab.' : 'No posts yet.'}</Text>
           )
-        ) : null}
-
-        {tab === 'today' && !menuOff ? (
-          <View style={styles.list}>
-            {dishes === null ? (
-              <ActivityIndicator color={colors.teal} />
-            ) : dishes.length ? (
-              dishes.map((d) => <DishCard key={d.id} dish={d} here={here} badges={badges} onPress={() => router.push({ pathname: '/dish/[id]', params: { id: d.id } })} />)
-            ) : (
-              <Text style={styles.empty}>Nothing on today’s menu.</Text>
-            )}
-          </View>
         ) : null}
 
         {tab === 'reviews' ? (
