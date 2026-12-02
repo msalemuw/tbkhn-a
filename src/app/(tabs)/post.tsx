@@ -1,14 +1,15 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { type Href, router, useFocusEffect } from 'expo-router';
-import { type ComponentProps, useCallback, useState } from 'react';
+import { type Href, router } from 'expo-router';
+import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { FlipIcon } from '@/components/flip-icon';
 import { colors, fonts } from '@/constants/theme';
-import { fetchAppStatus } from '@/lib/app-status';
+import { useMenuOff } from '@/lib/app-status';
 import { startCompose } from '@/lib/photo-flow';
+import { useState } from 'react';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
@@ -21,13 +22,8 @@ const OPTIONS: { title: string; note: string; icon: IconName; href?: Href; kind?
 ];
 
 export default function Post() {
-  // While staff have the Menu switched off, "Today's menu" is greyed out and can't be tapped (a failed check leaves it available).
-  const [menuOff, setMenuOff] = useState(false);
-  useFocusEffect(
-    useCallback(() => {
-      fetchAppStatus().then((s) => setMenuOff(!!s && s.menu_enabled === false));
-    }, []),
-  );
+  // While the Menu is off (or a competition is on), "Today's menu" is not shown at all and no line talks about orders.
+  const menuOff = useMenuOff();
   // Like Instagram: the photo picker opens first, and the form opens with the photo already chosen.
   // Closing the picker without a photo leaves you here.
   const [opening, setOpening] = useState(false);
@@ -41,19 +37,21 @@ export default function Post() {
       setOpening(false);
     }
   }
-  const off = (o: (typeof OPTIONS)[number]) => menuOff && o.href === '/compose/today';
+  const shown = OPTIONS.filter((o) => !(menuOff && o.kind === 'menu'));
+  const note = (o: (typeof OPTIONS)[number]) =>
+    !menuOff ? o.note : o.kind === 'story' ? 'Just a moment · stays 24 hours' : o.kind === 'post' ? 'Signature dish on your profile' : o.note;
   return (
     <SafeAreaView style={styles.screen} edges={['top']}>
       <Text style={styles.title}>What do you want to share?</Text>
       <View style={styles.list}>
-        {OPTIONS.map((o) => (
-          <Pressable key={o.title} style={[styles.row, (!o.href || off(o)) && { opacity: 0.5 }]} disabled={!o.href || off(o)} onPress={() => open(o)}>
+        {shown.map((o) => (
+          <Pressable key={o.title} style={[styles.row, !o.href && { opacity: 0.5 }]} disabled={!o.href} onPress={() => open(o)}>
             <View style={styles.icon}>
               <MaterialIcons name={o.icon} size={22} color={colors.teal} />
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.rowTitle}>{o.title}</Text>
-              <Text style={styles.rowNote}>{o.note}</Text>
+              <Text style={styles.rowNote}>{note(o)}</Text>
             </View>
             <FlipIcon name="chevron-right" size={22} color={colors.muted} />
           </Pressable>
