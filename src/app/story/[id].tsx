@@ -215,7 +215,7 @@ function Viewer({
   // Your own stories can be deleted. For a "Today's menu" story that takes the dish off the menu too (it would end at midnight anyway).
   function confirmDelete() {
     setPaused(true);
-    Alert.alert(order ? 'Remove this from Today’s menu?' : 'Delete this story?', order ? 'It will leave the menu and this story. Orders already sent stay.' : 'It will disappear for everyone.', [
+    Alert.alert(order && !menuOff ? 'Remove this from Today’s menu?' : 'Delete this story?', order && !menuOff ? 'It will leave the menu and this story. Orders already sent stay.' : 'It will disappear for everyone.', [
       {
         text: 'Delete',
         style: 'destructive',
@@ -300,7 +300,7 @@ function Viewer({
           </Pressable>
           <View style={styles.headActions}>
             {mine ? (
-              <Pressable onPress={confirmDelete} hitSlop={8} accessibilityRole="button" accessibilityLabel={order ? 'Remove from Today’s menu' : 'Delete story'} style={styles.closeHit}>
+              <Pressable onPress={confirmDelete} hitSlop={8} accessibilityRole="button" accessibilityLabel={order && !menuOff ? 'Remove from Today’s menu' : 'Delete story'} style={styles.closeHit}>
                 <MaterialIcons name="delete-outline" size={26} color={colors.white} />
               </Pressable>
             ) : (
@@ -320,7 +320,7 @@ function Viewer({
             <Text style={styles.tag}>ON TODAY’S MENU</Text>
           </View>
         ) : null}
-        {order && item.dish_name ? (
+        {order && !menuOff && item.dish_name ? (
           <>
             <Text style={styles.caption}>{item.dish_name}</Text>
             <Text style={styles.sub}>
@@ -334,7 +334,7 @@ function Viewer({
           <View style={styles.mineRow}>
             <MaterialIcons name="favorite" size={16} color={colors.white} />
             <Text style={styles.mineText}>{item.likes} {item.likes === 1 ? 'like' : 'likes'}</Text>
-            <Text style={[styles.mineText, { marginLeft: 'auto' }]}>{order ? 'Ends at midnight' : 'Stays 24 hours'}</Text>
+            <Text style={[styles.mineText, { marginLeft: 'auto' }]}>{order && !menuOff ? 'Ends at midnight' : 'Stays 24 hours'}</Text>
           </View>
         ) : (
           <View style={styles.replyRow}>

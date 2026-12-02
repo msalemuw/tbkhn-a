@@ -1,3 +1,4 @@
+import { useLeaveWhenMenuOff } from '@/lib/app-status';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
@@ -33,6 +34,7 @@ function line(o: Order, tab: Tab): string {
 }
 
 export default function Orders() {
+  useLeaveWhenMenuOff();
   const params = useLocalSearchParams<{ tab?: Tab }>();
   const { session } = useSession();
   const [tab, setTab] = useState<Tab>(params.tab === 'cook' ? 'cook' : 'buyer');
