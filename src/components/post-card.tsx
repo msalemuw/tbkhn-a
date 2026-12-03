@@ -7,13 +7,11 @@ import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 
 import { impressionSlide } from '@/lib/impressions';
 import { Text } from '@/components/text';
-import { FlipIcon } from '@/components/flip-icon';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { RankBadge } from '@/components/rank-badge';
 import { RecipeSheet } from '@/components/recipe-sheet';
 import { colors, fonts, ui } from '@/constants/theme';
-import { useMenuOff } from '@/lib/app-status';
 import type { FeedPost } from '@/lib/feed';
 import { fmtAgo, fmtLive } from '@/lib/format';
 import { mediaUrl, personName } from '@/lib/posts';
@@ -63,7 +61,6 @@ export function PostCard({
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
   const [recipeOpen, setRecipeOpen] = useState(false);
-  const menuOff = useMenuOff();
   // Double-tap the photo to like, like Instagram: a heart pops up on the photo. It only likes; the heart button below is what unlikes.
   const lastTap = useRef(0);
   const [pop] = useState(() => new Animated.Value(0));
@@ -131,19 +128,8 @@ export function PostCard({
             </View>
           ) : null}
           <Text style={styles.meta} numberOfLines={1}>
-            {post.rating != null ? `★ ${post.rating.toFixed(1)} · ` : ''}
             {meta}
           </Text>
-          {post.cookingDishId && !menuOff ? (
-            <Pressable
-              style={styles.cooking}
-              onPress={() => router.push({ pathname: '/dish/[id]', params: { id: post.cookingDishId! } })}
-              accessibilityRole="link">
-              <MaterialIcons name="soup-kitchen" size={15} color={ui.deep} />
-              <Text style={styles.cookingText}>See today’s menu</Text>
-              <FlipIcon name="chevron-right" size={16} color={ui.deep} />
-            </Pressable>
-          ) : null}
         </View>
         <FollowButton id={post.author_id} />
         <Pressable onPress={onMore} hitSlop={10} accessibilityLabel="More">

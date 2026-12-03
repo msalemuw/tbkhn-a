@@ -1,4 +1,3 @@
-import { useMenuOff } from '@/lib/app-status';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
@@ -27,7 +26,7 @@ import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 
 // Flow 1, screen s5: Create your account (profile and communities), plus the section 13 additions:
-// InstaPay handle (cooks get paid peer to peer) and the optional "How did you hear about tabkheen A?" referral question.
+// the optional "How did you hear about tabkheen A?" referral question.
 
 type Community = { id: string; name: string; kind: string; governorate: string; country_code?: string; pending?: boolean };
 type Optional = 'club' | 'sahel' | 'school' | 'work';
@@ -92,8 +91,6 @@ export default function ProfileStep() {
   const [gov, setGov] = useState<string | null>(null);
   const [areaId, setAreaId] = useState<string | null>(null);
   const [optional, setOptional] = useState<Partial<Record<Optional, string>>>({});
-  const [instapay, setInstapay] = useState('');
-  const menuOff = useMenuOff();
   const [instagram, setInstagram] = useState('');
   // "Are you an influencer / creator?" Optional; only a Yes is saved (the column defaults to No).
   const [creator, setCreator] = useState<boolean | null>(null);
@@ -354,7 +351,7 @@ export default function ProfileStep() {
     setPart(3);
   }
 
-  // Step 3: the optional extras (club, Sahel, school, work, InstaPay, how they heard). Skipping it is fine.
+  // Step 3: the optional extras (club, Sahel, school, work, how they heard). Skipping it is fine.
   async function onExtras() {
     if (!session) return;
     const igUrl = normalizeSocial('instagram', instagram);
@@ -369,7 +366,6 @@ export default function ProfileStep() {
       .update({
         instagram_url: igUrl,
         ...(creator ? { is_creator: true } : {}),
-        instapay_handle: instapay.trim() || null,
         heard_from: heard,
         heard_detail: heardDetail,
         inviter_name: heard === 'friend' || heard === 'family' ? inviter.trim() || null : null,
@@ -668,16 +664,6 @@ export default function ProfileStep() {
 
           <Text style={styles.section}>ABOUT YOU (OPTIONAL)</Text>
           <AboutYouFields value={about} onChange={setAbout} />
-
-          {!menuOff ? (
-          <>
-          <Text style={styles.section}>GETTING PAID</Text>
-          <Field label="INSTAPAY HANDLE (OPTIONAL)">
-            <TextInput value={instapay} onChangeText={setInstapay} placeholder="example: nour@instapay" placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} maxLength={60} style={formStyles.input} />
-          </Field>
-          <Text style={[formStyles.hint, { color: colors.muted }]}>Needed when you cook, so neighbors can pay you directly. Add it later if you like.</Text>
-          </>
-          ) : null}
 
           <Text style={styles.section}>HOW DID YOU HEAR ABOUT TABKHEEN A? (OPTIONAL)</Text>
           <View style={styles.group}>

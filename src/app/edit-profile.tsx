@@ -1,4 +1,3 @@
-import { useMenuOff } from '@/lib/app-status';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
@@ -25,14 +24,12 @@ const USERNAME_DAYS = 30;
 
 type AreaRow = { id: string; name: string; governorate: string; country_code: string | null };
 
-// Edit your own profile: username (once every 30 days), name, bio, social links and the InstaPay handle neighbors pay you on.
+// Edit your own profile: username (once every 30 days), name, bio, social links.
 export default function EditProfile() {
   const { session, profile, refreshProfile } = useSession();
-  const menuOff = useMenuOff();
   const [name, setName] = useState(profile?.display_name ?? '');
   const [username, setUsername] = useState(profile?.username ?? '');
   const [bio, setBio] = useState(profile?.bio ?? '');
-  const [instapay, setInstapay] = useState(profile?.instapay_handle ?? '');
   const [socials, setSocials] = useState<Record<string, string>>(() => Object.fromEntries(SOCIALS.map((x) => [x.kind, profile?.[x.column] ?? ''])));
   const [creator, setCreator] = useState(Boolean((profile as { is_creator?: boolean | null } | null)?.is_creator));
   const wasCreator = Boolean((profile as { is_creator?: boolean | null } | null)?.is_creator);
@@ -122,7 +119,7 @@ export default function EditProfile() {
     }
     const { error: saveError } = await supabase
       .from('profiles')
-      .update({ ...(userChanged ? { username } : {}), display_name: name.trim(), bio: bio.trim() || null, instapay_handle: instapay.trim() || null, ...links, ...(creator !== wasCreator ? { is_creator: creator } : {}), ...(avatarPath ? { avatar_path: avatarPath } : {}), ...aboutColumns(about), about_done_at: new Date().toISOString(), ...(placeChanged ? { country_code: country, governorate: gov, area: areaName } : {}) })
+      .update({ ...(userChanged ? { username } : {}), display_name: name.trim(), bio: bio.trim() || null, ...links, ...(creator !== wasCreator ? { is_creator: creator } : {}), ...(avatarPath ? { avatar_path: avatarPath } : {}), ...aboutColumns(about), about_done_at: new Date().toISOString(), ...(placeChanged ? { country_code: country, governorate: gov, area: areaName } : {}) })
       .eq('id', session.user.id);
     setBusy(false);
     if (saveError) {
@@ -267,14 +264,6 @@ export default function EditProfile() {
             }
           />
           <Text style={[formStyles.hint, { color: colors.muted }]}>{requested ? `Thanks! “${requested}” is waiting for approval.` : 'Can’t find your area? Tap Area, then Request it.'}</Text>
-          {!menuOff ? (
-          <>
-          <Field label="INSTAPAY HANDLE">
-            <TextInput value={instapay} onChangeText={setInstapay} placeholder="example: nour@instapay" placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} maxLength={60} style={formStyles.input} accessibilityLabel="InstaPay handle" />
-          </Field>
-          <Text style={[formStyles.hint, { color: colors.muted }]}>Needed when you cook, so neighbors can pay you directly. Only people with an order with you can see it.</Text>
-          </>
-          ) : null}
           {error ? <Text style={[formStyles.error, { backgroundColor: danger }]}>{error}</Text> : null}
           <PrimaryButton label="Save" onPress={save} busy={busy} disabled={!ok} style={{ marginTop: 8 }} />
         </ScrollView>

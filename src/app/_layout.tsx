@@ -9,13 +9,12 @@ import { useEffect, useState } from 'react';
 
 import { Alert } from '@/lib/alert';
 import { AppGate } from '@/components/app-gate';
-import { LiveAlerts } from '@/components/live-alerts';
 import { PositionReporter } from '@/components/position-reporter';
 import { ScreenTracker } from '@/components/screen-tracker';
 import { PushSetup } from '@/components/push-setup';
-import { WaitingBadgeSync } from '@/components/request-alerts';
 import { colors } from '@/constants/theme';
 import { applyUpdateNow } from '@/lib/auto-update';
+import { LiveAlerts } from '@/components/live-alerts';
 import { LocationProvider } from '@/lib/location';
 import { SessionProvider } from '@/lib/session';
 import { flushEvents, track } from '@/lib/track';
@@ -87,23 +86,16 @@ export default function RootLayout() {
         <Stack.Screen name="phone" />
         <Stack.Screen name="verify" />
         <Stack.Screen name="sign-up/profile" options={{ gestureEnabled: false }} />
-        <Stack.Screen name="compose/today" options={{ presentation: 'modal' }} />
         <Stack.Screen name="compose/signature" options={{ presentation: 'modal' }} />
         <Stack.Screen name="compose/recipe" />
         <Stack.Screen name="compose/story" options={{ presentation: 'modal' }} />
         <Stack.Screen name="add-photo" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="story/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
-        <Stack.Screen name="dish/[id]" />
-        <Stack.Screen name="order/[id]" />
-        <Stack.Screen name="orders" />
         <Stack.Screen name="blocked" />
-        <Stack.Screen name="pickup-spots" />
         <Stack.Screen name="location" options={{ presentation: 'modal' }} />
-        <Stack.Screen name="pickup-map" options={{ presentation: 'modal' }} />
         <Stack.Screen name="cook/[id]" />
         <Stack.Screen name="post/[id]" />
         <Stack.Screen name="community/[id]" />
-        <Stack.Screen name="community-today/[id]" />
         <Stack.Screen name="people/[id]" />
         <Stack.Screen name="communities-of/[id]" />
         <Stack.Screen name="edit-profile" />
@@ -117,7 +109,6 @@ export default function RootLayout() {
       </Stack>
       <LiveAlerts />
       <PushSetup />
-      <WaitingBadgeSync />
       <PositionReporter />
       <ScreenTracker />
       </LocationProvider>

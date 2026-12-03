@@ -15,17 +15,9 @@ export type CookProfile = Person & {
   tiktok_url: string | null;
 };
 
-export type Review = {
-  id: string;
-  rating: number;
-  body: string | null;
-  created_at: string;
-  reviewer: Person;
-};
-
 export type Signature = { id: string; caption: string | null; media_path: string | null; created_at: string; more?: number };
 
-export type CookStats = { followers: number; following: number; communities: number; reviews: number; rating: number | null };
+export type CookStats = { followers: number; following: number; communities: number };
 
 export async function fetchCookProfile(id: string): Promise<CookProfile | null> {
   const { data, error } = await supabase
@@ -43,43 +35,12 @@ export async function fetchCookStats(id: string): Promise<CookStats> {
       if (error) throw error;
       return n ?? 0;
     });
-  const [followers, following, communities, reviews] = await Promise.all([
+  const [followers, following, communities] = await Promise.all([
     count(supabase.from('follows').select('follower_id', { count: 'exact', head: true }).eq('followee_id', id)),
     count(supabase.from('follows').select('followee_id', { count: 'exact', head: true }).eq('follower_id', id)),
     count(supabase.from('community_members').select('community_id', { count: 'exact', head: true }).eq('user_id', id)),
-    supabase.from('reviews').select('rating').eq('cook_id', id),
   ]);
-  if (reviews.error) throw reviews.error;
-  const ratings = (reviews.data ?? []).map((r) => r.rating as number);
-  const rating = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null;
-  return { followers, following, communities, reviews: ratings.length, rating };
-}
-
-/** Average star rating and number of reviews for each of these cooks (the Menu cards show "★ 4.7 (12)", like Talabat). Cooks with no reviews are left out. */
-export async function fetchRatings(cookIds: string[]): Promise<Map<string, { avg: number; n: number }>> {
-  const out = new Map<string, { avg: number; n: number }>();
-  const ids = [...new Set(cookIds)];
-  if (!ids.length) return out;
-  const { data, error } = await supabase.from('reviews').select('cook_id, rating').in('cook_id', ids).limit(5000);
-  if (error) throw error;
-  const sums = new Map<string, { sum: number; n: number }>();
-  for (const r of data ?? []) {
-    const s = sums.get(r.cook_id) ?? { sum: 0, n: 0 };
-    sums.set(r.cook_id, { sum: s.sum + r.rating, n: s.n + 1 });
-  }
-  for (const [id, s] of sums) out.set(id, { avg: s.sum / s.n, n: s.n });
-  return out;
-}
-
-export async function fetchReviews(cookId: string): Promise<Review[]> {
-  const { data, error } = await supabase
-    .from('reviews')
-    .select('id, rating, body, created_at, reviewer:profiles!reviewer_id(id, username, display_name, avatar_path)')
-    .eq('cook_id', cookId)
-    .order('created_at', { ascending: false })
-    .limit(50);
-  if (error) throw error;
-  return (data ?? []) as unknown as Review[];
+  return { followers, following, communities };
 }
 
 export async function fetchSignatures(cookId: string): Promise<Signature[]> {

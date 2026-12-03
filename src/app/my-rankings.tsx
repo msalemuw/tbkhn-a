@@ -12,7 +12,7 @@ import { fetchMyRanks, type MyRank } from '@/lib/rankings';
 import { useSession } from '@/lib/session';
 
 // Your place in every community you belong to, for both rankings (not only the top 3 that get a badge).
-// Likes = likes on your most-liked signature post. Service = rating x picked-up orders. No score yet = not ranked yet.
+// Likes = likes on your most-liked signature post. No score yet = not ranked yet.
 export default function MyRankings() {
   const { session } = useSession();
   const me = session?.user.id ?? null;
@@ -63,7 +63,6 @@ export default function MyRankings() {
                 <MaterialIcons name="chevron-right" size={20} color={colors.muted} />
               </View>
               <Line icon="favorite" label="Likes" rank={r.likes_rank} total={r.likes_total} hint="Get likes on your signature dishes to be ranked." />
-              <Line icon="military-tech" label="Service" rank={r.service_rank} total={r.service_total} hint="Finish a pickup and get a review to be ranked." />
             </Pressable>
           ))}
         </ScrollView>

@@ -1,4 +1,3 @@
-import { useMenuOff } from '@/lib/app-status';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -9,21 +8,18 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/text';
 import { FlipIcon } from '@/components/flip-icon';
 import { Avatar } from '@/components/avatar';
-import { DishCard } from '@/components/dish-card';
 import { colors, fonts } from '@/constants/theme';
 import { type CommunityOverview, fetchCommunityCover, fetchCommunityOverview, fetchCommunityPeople, KIND_LABEL, setCommunityCover, setCommunityLogo } from '@/lib/community';
 import { setMembership } from '@/lib/cooks';
-import { useMyLocation } from '@/lib/location';
 import { useLive } from '@/lib/live';
 import { fetchMyCommunities, mediaUrl, type Person, personName, uploadPhoto } from '@/lib/posts';
 import { fetchTop, type TopCook } from '@/lib/rankings';
-import { useBadges } from '@/lib/use-badges';
 import { useSession } from '@/lib/session';
 import { VerifiedTick } from '@/lib/verified';
 import { tr } from '@/lib/i18n';
 import { shareLink } from '@/lib/share';
 
-type Top = { service: TopCook[]; likes: TopCook[]; people: Map<string, Person> };
+type Top = { likes: TopCook[]; people: Map<string, Person> };
 
 const KIND_ICON: Record<string, React.ComponentProps<typeof MaterialIcons>['name']> = {
   area: 'location-city',
@@ -38,18 +34,15 @@ const KIND_ICON: Record<string, React.ComponentProps<typeof MaterialIcons>['name
 // Community page (design s19): cover, icon tile, name, Members / Cooks / Today’s menu, Join and share,
 // top cooks, today’s menu. The design has one top list; we have two automatic rankings, so two lists.
 export default function CommunityScreen() {
-  const menuOff = useMenuOff();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { session } = useSession();
   const me = session?.user.id ?? null;
-  const here = useMyLocation();
   const [data, setData] = useState<CommunityOverview | null | undefined>(undefined);
   const [top, setTop] = useState<Top | null>(null);
   const [joined, setJoined] = useState(false);
   const [members, setMembers] = useState(0);
   const [cover, setCover] = useState<{ path: string | null; logo: string | null; canEdit: boolean }>({ path: null, logo: null, canEdit: false });
   const [savingCover, setSavingCover] = useState(false);
-  const badges = useBadges((data?.today ?? []).map((d) => d.author_id));
 
   const load = useCallback(() => {
     fetchCommunityOverview(id).then(
@@ -61,9 +54,9 @@ export default function CommunityScreen() {
     );
     (async () => {
       const t = await fetchTop(id);
-      const people = await fetchCommunityPeople([...t.service, ...t.likes].map((r) => r.cook_id));
+      const people = await fetchCommunityPeople(t.likes.map((r) => r.cook_id));
       setTop({ ...t, people });
-    })().catch(() => setTop({ service: [], likes: [], people: new Map() }));
+    })().catch(() => setTop({ likes: [], people: new Map() }));
     fetchCommunityCover(id).then(setCover, () => {});
     if (me) fetchMyCommunities(me).then((c) => setJoined(c.some((x) => x.id === id)), () => {});
   }, [id, me]);
@@ -174,7 +167,6 @@ export default function CommunityScreen() {
         <View style={styles.stats}>
           <Stat n={members} label="Members" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'members' } })} />
           <Stat n={data.cookIds.length} label="Cooks" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'cooks' } })} />
-          {!menuOff ? <Stat n={data.today.length} label="Today’s menu" onPress={() => router.push({ pathname: '/community-today/[id]', params: { id } })} /> : null}
         </View>
 
         <View style={styles.btns}>
@@ -191,8 +183,7 @@ export default function CommunityScreen() {
           </Pressable>
         </View>
 
-        <TopList title={`TOP COOKS IN ${info.name.toUpperCase()}`} rows={top?.service} people={top?.people} loading={!top} kind="service" />
-        <TopList title={`MOST LIKED IN ${info.name.toUpperCase()}`} rows={top?.likes} people={top?.people} loading={!top} kind="likes" />
+        <TopList title={`MOST LIKED IN ${info.name.toUpperCase()}`} rows={top?.likes} people={top?.people} loading={!top} />
         {data.cookIds.length ? (
           <Pressable style={styles.seeAll} onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'cooks' } })} accessibilityRole="button">
             <Text style={styles.seeAllText}>See all {data.cookIds.length} cooks</Text>
@@ -200,21 +191,6 @@ export default function CommunityScreen() {
           </Pressable>
         ) : null}
 
-        {!menuOff ? (
-        <>
-        <View style={[styles.pad, styles.todayHead]}>
-          <Text style={styles.section}>TODAY’S MENU</Text>
-          <Text style={styles.gone}>Gone at midnight</Text>
-        </View>
-        <View style={[styles.pad, { gap: 12, marginTop: 9 }]}>
-          {data.today.length ? (
-            data.today.map((d) => <DishCard key={d.id} dish={d} here={here} badges={badges.get(d.author_id)} onPress={() => router.push({ pathname: '/dish/[id]', params: { id: d.id } })} />)
-          ) : (
-            <Text style={styles.empty}>Nothing on today’s menu in {info.name} yet.</Text>
-          )}
-        </View>
-        </>
-        ) : null}
       </ScrollView>
     </View>
   );
@@ -229,12 +205,12 @@ function Stat({ n, label, onPress }: { n: number; label: string; onPress: () => 
   );
 }
 
-function TopList({ title, rows, people, loading, kind }: { title: string; rows?: TopCook[]; people?: Map<string, Person>; loading: boolean; kind: 'service' | 'likes' }) {
+function TopList({ title, rows, people, loading }: { title: string; rows?: TopCook[]; people?: Map<string, Person>; loading: boolean }) {
   return (
     <View style={[styles.pad, { marginTop: 20 }]}>
       <Text style={styles.section}>{title}</Text>
       {loading ? <ActivityIndicator color={colors.teal} style={{ marginTop: 14 }} /> : null}
-      {!loading && !rows?.length ? <Text style={styles.empty}>No ranking yet. It fills in as cooks here get orders, reviews and likes.</Text> : null}
+      {!loading && !rows?.length ? <Text style={styles.empty}>No ranking yet. It fills in as cooks here get likes.</Text> : null}
       {rows?.map((r, i) => {
         const person = people?.get(r.cook_id) ?? { id: r.cook_id, username: null, display_name: null, avatar_path: null };
         const handle = person.username ? `@${person.username}` : '';
@@ -247,15 +223,11 @@ function TopList({ title, rows, people, loading, kind }: { title: string; rows?:
                 <VerifiedTick id={r.cook_id} size={15} />
               </View>
               <Text style={styles.rowSub} numberOfLines={1}>
-                {kind === 'service' ? (
-                  <>{handle ? `${handle} · ` : ''}<Text style={{ color: colors.yellow }}>★</Text>{r.rating?.toFixed(1) ?? '–'}</>
-                ) : (
-                  `${handle ? `${handle} · ` : ''}${r.likes} ${r.likes === 1 ? 'like' : 'likes'}`
-                )}
+                {`${handle ? `${handle} · ` : ''}${r.likes} ${r.likes === 1 ? 'like' : 'likes'}`}
               </Text>
             </View>
             <View style={styles.trust}>
-              <MaterialIcons name={kind === 'likes' ? 'favorite' : r.rank === 1 ? 'workspace-premium' : 'military-tech'} size={13} color={colors.ink} />
+              <MaterialIcons name="favorite" size={13} color={colors.ink} />
               <Text style={styles.trustText}>#{r.rank}</Text>
             </View>
           </Pressable>

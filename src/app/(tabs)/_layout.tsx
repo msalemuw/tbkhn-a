@@ -5,16 +5,15 @@ import { StyleSheet, View } from 'react-native';
 
 import { t as tr } from '@/lib/i18n';
 import { colors, fonts, ui } from '@/constants/theme';
-import { useMenuMode } from '@/lib/app-status';
 import { useSession } from '@/lib/session';
 import { emitRetap } from '@/lib/tab-retap';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
-// Bottom bar from the design: Home · Menu · Post · Search · Profile. Messages live in the Home header.
+// Bottom bar from the design: Home · Competition · Post · Search · Profile. Messages live in the Home header.
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'home', title: 'Home', icon: 'home' },
-  { name: 'menu', title: 'Menu', icon: 'restaurant-menu' },
+  { name: 'menu', title: 'Competition', icon: 'emoji-events' },
   { name: 'post', title: 'Post', icon: 'add-box' },
   { name: 'search', title: 'Search', icon: 'search' },
   { name: 'profile', title: 'Profile', icon: 'person' },
@@ -22,7 +21,6 @@ const TABS: { name: string; title: string; icon: IconName }[] = [
 
 export default function TabLayout() {
   const { loading, session } = useSession();
-  const menuMode = useMenuMode();
   // Members only: anyone not signed in goes back to the welcome screen.
   if (!loading && !session) return <Redirect href="/" />;
   return (
@@ -35,8 +33,7 @@ export default function TabLayout() {
         tabBarStyle: styles.bar,
       }}>
       {TABS.map((base) => {
-        // While a competition is on, the Menu tab becomes the Competition tab (trophy).
-        const t = base.name === 'menu' && menuMode === 'competition' ? { ...base, title: 'Competition', icon: 'emoji-events' as IconName } : base;
+        const t = base;
         return (
         <Tabs.Screen
           key={t.name}

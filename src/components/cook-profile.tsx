@@ -1,4 +1,3 @@
-import { useMenuOff } from '@/lib/app-status';
 import FontAwesome5 from '@expo/vector-icons/FontAwesome5';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -14,26 +13,21 @@ import { Alert } from '@/lib/alert';
 import { FlipIcon } from '@/components/flip-icon';
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { Avatar } from '@/components/avatar';
-import { DishCard } from '@/components/dish-card';
-import { RankBadge } from '@/components/rank-badge';
+import { RankBadges } from '@/components/rank-badge';
 import { colors, fonts } from '@/constants/theme';
 import {
   type CookProfile,
   type CookStats,
-  fetchCookDishes,
   fetchCookProfile,
   fetchCookStats,
-  fetchReviews,
   fetchSignatures,
   isFollowing,
-  type Review,
   setFollowing,
   type Signature,
 } from '@/lib/cooks';
 import { confirmBlock, isBlocked, unblockMember } from '@/lib/blocks';
 import { ReportSheet, type ReportTarget } from '@/components/report-sheet';
-import { useMyLocation } from '@/lib/location';
-import { type Dish, mediaUrl, personName } from '@/lib/posts';
+import { mediaUrl, personName } from '@/lib/posts';
 import { type Badge, fetchBadges } from '@/lib/rankings';
 import { useSession } from '@/lib/session';
 import { fetchStoryRing } from '@/lib/stories';
@@ -44,17 +38,9 @@ import { CriticBadge } from '@/lib/critics';
 import { shareLink } from '@/lib/share';
 import { markFollowed } from '@/components/follow-button';
 
-type Tab = 'posts' | 'today' | 'reviews';
-
-const TABS: { key: Tab; label: string }[] = [
-  { key: 'posts', label: 'Posts' },
-  { key: 'today', label: "Today's menu" },
-  { key: 'reviews', label: 'Reviews' },
-];
-
 /**
  * Profile from the design (flow 12): handle bar, photo, name, rating, bio, Follow and Message,
- * Communities / Followers / Following, then the tabs Posts (photo grid), Today's menu and Reviews.
+ * Communities / Followers / Following, then the photo grid of posts.
  * Used for other cooks (with a back arrow) and for my own Profile tab (with my actions and a footer).
  * The rank line ("#1 in Mohandeseen") comes with the Masters, which is not in the launch build.
  */
@@ -62,16 +48,11 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
   const { session } = useSession();
   const { width: screenW } = useWindowDimensions();
   const tile = Math.floor((screenW - 44 - 8) / 2);
-  const here = useMyLocation();
   const [cook, setCook] = useState<CookProfile | null | undefined>(undefined);
   const [stats, setStats] = useState<CookStats | null>(null);
-  const menuOff = useMenuOff();
-  const [tab, setTab] = useState<Tab>('posts');
-  // Which photos of the grid were looked at, and for how long (only while the Posts tab shows).
-  const seen = useScrollImpressions('profile', `${id}:${tab}`);
-  const [dishes, setDishes] = useState<Dish[] | null>(null);
+  // Which photos of the grid were looked at, and for how long .
+  const seen = useScrollImpressions('profile', `${id}:posts`);
   const [posts, setPosts] = useState<Signature[] | null>(null);
-  const [reviews, setReviews] = useState<Review[] | null>(null);
   const [badges, setBadges] = useState<Badge[]>([]);
   const [following, setFollowingState] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -86,9 +67,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
   const load = useCallback(() => {
     fetchCookProfile(id).then(setCook, () => setCook(null));
     fetchCookStats(id).then(setStats, () => setStats(null));
-    fetchCookDishes(id).then(setDishes, () => setDishes([]));
     fetchSignatures(id).then(setPosts, () => setPosts([]));
-    fetchReviews(id).then(setReviews, () => setReviews([]));
     fetchBadges([id], true).then((m) => setBadges(m.get(id) ?? []), () => {});
     fetchStoryRing(id).then(setRing, () => setRing('none'));
     if (me && !mine) {
@@ -97,7 +76,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
     }
   }, [id, me, mine]);
 
-  // Counts, posts and reviews reload when anything changes in the app (a follow, an order, a review...) and when this screen comes back into view.
+  // Counts and posts reload when anything changes in the app (a follow, a like...) and when this screen comes back into view.
   useLive(load);
 
   async function onFollow() {
@@ -205,13 +184,8 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
               <VerifiedTick id={cook.id} size={16} />
               <CriticBadge id={cook.id} />
             </View>
-            {badges.length ? <View style={styles.badges}>{badges.map((b) => <RankBadge key={`${b.kind}:${b.communityId}`} badge={b} />)}</View> : null}
+            {badges.length ? <View style={styles.badges}><RankBadges badges={badges} /></View> : null}
             {cook.area && !mine ? <Text style={styles.area} numberOfLines={1}>{cook.area}</Text> : null}
-            {stats?.rating != null ? (
-              <Text style={styles.rating}>
-                <Text style={{ color: colors.yellow }}>★</Text> {stats.rating.toFixed(1)} <Text style={styles.muted}>({stats.reviews})</Text>
-              </Text>
-            ) : null}
           </View>
         </View>
         {cook.bio ? <Text verbatim style={styles.bio}>{cook.bio}</Text> : null}
@@ -226,14 +200,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
         ) : null}
 
         {mine ? (
-          <>
-            {actions ? <View style={styles.btns}>{actions}</View> : null}
-            <Pressable style={styles.myRanks} onPress={() => router.push('/my-rankings')} accessibilityRole="button" accessibilityLabel="My rankings">
-              <MaterialIcons name="military-tech" size={18} color={colors.navy} />
-              <Text style={styles.myRanksText}>My rankings</Text>
-              <FlipIcon name="chevron-right" size={18} color={colors.muted} />
-            </Pressable>
-          </>
+          actions ? <View style={styles.btns}>{actions}</View> : null
         ) : (
           <View style={styles.btns}>
             <Pressable
@@ -258,16 +225,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
           <Stat value={stats ? String(stats.following) : '–'} label="Following" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'following' } })} />
         </View>
 
-        <View style={styles.tabs}>
-          {TABS.filter((t) => !(menuOff && t.key === 'today')).map((t) => (
-            <Pressable key={t.key} style={[styles.tab, tab === t.key && styles.tabOn]} onPress={() => setTab(t.key)} accessibilityRole="button" accessibilityState={{ selected: tab === t.key }}>
-              <Text style={[styles.tabText, tab === t.key && styles.tabTextOn]}>{t.label}</Text>
-            </Pressable>
-          ))}
-        </View>
-
-        {tab === 'posts' ? (
-          posts === null ? (
+        {posts === null ? (
             <ActivityIndicator color={colors.teal} style={{ marginTop: 20 }} />
           ) : posts.length ? (
             <View style={styles.grid} onLayout={seen.groupLayout('grid')}>
@@ -283,44 +241,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
             </View>
           ) : (
             <Text style={styles.empty}>{mine ? 'Share your first signature dish from the Post tab.' : 'No posts yet.'}</Text>
-          )
-        ) : null}
-
-        {tab === 'today' && !menuOff ? (
-          <View style={styles.list}>
-            {dishes === null ? (
-              <ActivityIndicator color={colors.teal} />
-            ) : dishes.length ? (
-              dishes.map((d) => <DishCard key={d.id} dish={d} here={here} badges={badges} onPress={() => router.push({ pathname: '/dish/[id]', params: { id: d.id } })} />)
-            ) : (
-              <Text style={styles.empty}>Nothing on today’s menu.</Text>
-            )}
-          </View>
-        ) : null}
-
-        {tab === 'reviews' ? (
-          <View style={styles.list}>
-            {reviews === null ? (
-              <ActivityIndicator color={colors.teal} />
-            ) : reviews.length ? (
-              reviews.map((r) => (
-                <View key={r.id} style={styles.review}>
-                  <View style={styles.row}>
-                    <Avatar person={r.reviewer} size={32} />
-                    <Text style={styles.reviewer}>{personName(r.reviewer)}</Text>
-                    <View style={[styles.row, { marginLeft: 'auto' }]}>
-                      <MaterialIcons name="star" size={16} color={colors.yellow} />
-                      <Text style={styles.reviewer}>{r.rating}</Text>
-                    </View>
-                  </View>
-                  {r.body ? <Text verbatim style={styles.reviewBody}>{r.body}</Text> : null}
-                </View>
-              ))
-            ) : (
-              <Text style={styles.empty}>No reviews yet.</Text>
-            )}
-          </View>
-        ) : null}
+          )}
 
         {footer}
       </ScrollView>
@@ -365,10 +286,7 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink, flexShrink: 1 },
   badges: { gap: 5, marginTop: 4 },
   stack: { position: 'absolute', top: 6, right: 6, textShadowColor: 'rgba(0,0,0,.45)', textShadowRadius: 4 },
-  myRanks: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 22, marginTop: 12, paddingVertical: 10, paddingHorizontal: 14, borderRadius: 12, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white },
-  myRanksText: { flex: 1, fontFamily: fonts.bold, fontSize: 14, color: colors.navy },
   area: { fontFamily: fonts.semiBold, fontSize: 13.5, color: colors.muted, marginTop: 2 },
-  rating: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.ink, marginTop: 3 },
   muted: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.muted },
   socials: { flexDirection: 'row', gap: 10, paddingHorizontal: 22, paddingTop: 10 },
   social: { width: 38, height: 38, borderRadius: 19, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, alignItems: 'center', justifyContent: 'center' },
@@ -381,17 +299,9 @@ const styles = StyleSheet.create({
   statMiddle: { borderLeftWidth: 1, borderRightWidth: 1, borderColor: colors.line },
   statValue: { fontFamily: fonts.extraBold, fontSize: 17, color: colors.ink },
   statLabel: { fontFamily: fonts.semiBold, fontSize: 12.5, color: colors.muted },
-  tabs: { flexDirection: 'row', marginTop: 14, borderBottomWidth: 1, borderBottomColor: colors.line },
-  tab: { flex: 1, alignItems: 'center', paddingTop: 11, paddingBottom: 10, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabOn: { borderBottomColor: colors.ink },
-  tabText: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.muted },
-  tabTextOn: { fontFamily: fonts.extraBold, color: colors.ink },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: 22, paddingTop: 12, paddingBottom: 20 },
   cell: { borderRadius: 12, overflow: 'hidden', backgroundColor: colors.cream, padding: 10, justifyContent: 'center' },
   cellText: { fontFamily: fonts.medium, fontSize: 13, color: colors.ink },
   list: { gap: 12, paddingHorizontal: 22, paddingTop: 14 },
   empty: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.muted, textAlign: 'center', paddingTop: 22, paddingHorizontal: 22 },
-  review: { backgroundColor: colors.white, borderRadius: 16, borderWidth: 1, borderColor: colors.line, padding: 12, gap: 6 },
-  reviewer: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.ink },
-  reviewBody: { fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
 });
