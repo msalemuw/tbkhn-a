@@ -15,6 +15,8 @@ export type PickedPhoto = {
   aspect?: number;
   /** Which part of the photo the square feed frame shows: 0..1 across and down (0.5 = centre). Signature posts only. */
   focus?: { x: number; y: number };
+  /** Which kind the member ended on when the camera let them switch between Post and Story (see startCreate). */
+  kind?: PhotoKind;
 };
 
 /** Photos in one signature post: the first plus up to 9 more. */
@@ -59,13 +61,13 @@ export async function systemPick(kind: PhotoKind, camera: boolean, limit = MAX_P
 let waiting: ((photo: PickedPhoto | null) => void) | null = null;
 
 // Opens the add-photo screen (a full-screen camera with a button for the phone's photo picker) and resolves with the photo, or null if they close it.
-export function choosePhoto(kind: PhotoKind, start: PhotoStart = 'auto', limit = MAX_POST_PHOTOS, aspect?: number): Promise<PickedPhoto | null> {
+export function choosePhoto(kind: PhotoKind, start: PhotoStart = 'auto', limit = MAX_POST_PHOTOS, aspect?: number, switchable = false): Promise<PickedPhoto | null> {
   if (!addPhotoScreenReady()) return systemPick(kind, start === 'camera', limit);
   const mode = start === 'gallery' ? 'gallery' : 'camera';
   return new Promise((resolve) => {
     waiting?.(null);
     waiting = resolve;
-    router.push({ pathname: '/add-photo', params: { kind, mode, limit: String(limit), ...(aspect ? { aspect: String(aspect) } : {}) } });
+    router.push({ pathname: '/add-photo', params: { kind, mode, limit: String(limit), ...(aspect ? { aspect: String(aspect) } : {}), ...(switchable ? { modes: '1' } : {}) } });
   });
 }
 
@@ -92,5 +94,15 @@ export async function startCompose(kind: PhotoKind, href: Href): Promise<boolean
   if (!photo) return false;
   setPendingPhoto(photo);
   router.push(href);
+  return true;
+}
+
+// The Post tab, like Instagram: the camera opens first with POST and STORY at the bottom. Whichever the member ends on decides the form that opens.
+// Only call this when addPhotoScreenReady() is true (older builds keep the Post / Story list).
+export async function startCreate(): Promise<boolean> {
+  const photo = await choosePhoto('post', 'camera', MAX_POST_PHOTOS, undefined, true);
+  if (!photo) return false;
+  setPendingPhoto(photo);
+  router.push(photo.kind === 'story' ? '/compose/story' : '/compose/signature');
   return true;
 }
