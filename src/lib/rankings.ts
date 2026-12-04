@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 // (The older 'service' ranking, rating x picked-up orders, stays in the database but is not shown: nothing is sold.)
 export type RankKind = 'likes';
 
-export type Badge = { kind: RankKind; rank: number; communityId: string; community: string };
+export type Badge = { kind: RankKind; rank: number; communityId: string; community: string; size?: number };
 
 export type TopCook = {
   community_id: string;
@@ -37,21 +37,24 @@ export async function fetchBadges(cookIds: string[], allBest = false): Promise<M
   const { data, error } = await supabase.from('community_members').select('community_id').in('user_id', ids);
   if (error) throw error;
   const communities = [...new Set((data ?? []).map((r) => r.community_id as string))];
-  const likes = await ranking('likes', communities);
+  // Biggest communities (usually areas) come first: members per community, from 0071_community_sizes.sql (empty if not there: name order).
+  const [likes, sizeRes] = await Promise.all([ranking('likes', communities), supabase.rpc('community_sizes')]);
+  const sizes = new Map(((sizeRes.error ? [] : sizeRes.data ?? []) as { community_id: string; members: number | string }[]).map((r) => [r.community_id, Number(r.members)]));
   const want = new Set(ids);
   const best = new Map<string, Badge[]>();
   for (const [kind, rows] of [['likes', likes]] as const) {
     for (const r of rows) {
       if (!want.has(r.cook_id)) continue;
       const key = `${r.cook_id}:${kind}`;
-      const badge: Badge = { kind, rank: r.rank, communityId: r.community_id, community: r.community_name };
+      const badge: Badge = { kind, rank: r.rank, communityId: r.community_id, community: r.community_name, size: sizes.get(r.community_id) ?? 0 };
       const cur = best.get(key);
       if (!cur || r.rank < cur[0].rank) best.set(key, [badge]);
-      else if (allBest && r.rank === cur[0].rank) cur.push(badge); // same best rank in another community
+      else if (r.rank === cur[0].rank) cur.push(badge); // same best rank in another community
     }
   }
   for (const [key, list] of best) {
     const id = key.split(':')[0];
+    list.sort((a, b) => (b.size ?? 0) - (a.size ?? 0) || a.community.localeCompare(b.community));
     out.set(id, [...(out.get(id) ?? []), ...(allBest ? list : list.slice(0, 1))]);
   }
   return out;
