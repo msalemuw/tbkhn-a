@@ -19,6 +19,7 @@ import { fmtAgo } from '@/lib/format';
 import { useImpression } from '@/lib/impressions';
 import { useOverlayInsets } from '@/lib/insets';
 import { mediaUrl, personName } from '@/lib/posts';
+import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
 import { useSession } from '@/lib/session';
 import { fetchStories, markSeen, type StoryGroup } from '@/lib/stories';
 
@@ -142,6 +143,7 @@ function Viewer({
   // Each story shown is a look, with its length. Holding a finger on it (pausing) still counts as looking.
   useImpression(item?.kind === 'cooking_today' ? 'cooking_today' : 'story', item?.id, { surface: 'story', pos: index });
   const mine = group.author.id === me;
+  const canModerate = useCanModerate(me);
   const keyboard = useKeyboardHeight();
   const insets = useOverlayInsets();
   const [progress] = useState(() => new Animated.Value(0));
@@ -236,6 +238,7 @@ function Viewer({
     setMenu({
       title: name,
       actions: [
+        ...(canModerate ? [{ label: 'Remove story (admin)', destructive: true, onPress: () => confirmAdminRemove(item.id, () => onDeleted(item.id)) }] : []),
         { label: 'Report story', destructive: true, onPress: () => setTimeout(() => setReport({ me, name, profileId: group.author.id, postId: item.id }), 350) },
         { label: `Block ${name}`, destructive: true, onPress: () => confirmBlock(name, group.author.id, closeStory) },
       ],
