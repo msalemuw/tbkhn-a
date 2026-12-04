@@ -1,5 +1,4 @@
 import { dataChanged } from '@/lib/live';
-import { type Order, ORDER_SELECT } from '@/lib/orders';
 import type { Person } from '@/lib/posts';
 import { withoutBlocked } from '@/lib/blocks';
 import { supabase } from '@/lib/supabase';
@@ -94,20 +93,6 @@ export async function deleteMessage(id: string): Promise<void> {
 
 export async function markRead(me: string, partner: string) {
   await supabase.from('messages').update({ read_at: new Date().toISOString() }).eq('sender_id', partner).eq('recipient_id', me).is('read_at', null);
-}
-
-/** The newest order between two people that still needs something (shown at the top of the chat). */
-export async function fetchOrderWith(me: string, partner: string): Promise<Order | null> {
-  const { data, error } = await supabase
-    .from('reservations')
-    .select(ORDER_SELECT)
-    .or(`and(buyer_id.eq.${me},cook_id.eq.${partner}),and(buyer_id.eq.${partner},cook_id.eq.${me})`)
-    .in('status', ['pending', 'accepted', 'ready', 'picked_up'])
-    .order('created_at', { ascending: false })
-    .limit(5);
-  if (error) throw error;
-  const orders = (data ?? []) as unknown as Order[];
-  return orders.find((o) => o.status !== 'picked_up' || o.payment_status !== 'received') ?? null;
 }
 
 /** Live delivery of messages sent to me. Returns an unsubscribe function. */

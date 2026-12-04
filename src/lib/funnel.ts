@@ -22,6 +22,8 @@ export type FunnelStep =
   | 'extras_started'
   | 'extras_saved'
   | 'extras_skipped'
+  | 'about_saved'
+  | 'about_skipped'
   | 'identifier_conflict'
   | 'help_opened';
 

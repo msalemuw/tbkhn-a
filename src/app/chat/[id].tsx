@@ -7,28 +7,19 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text, TextInput } from '@/components/text';
 import { FlipIcon } from '@/components/flip-icon';
 import { Avatar } from '@/components/avatar';
-import { formStyles, PrimaryButton } from '@/components/form';
+import { formStyles } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { Alert } from '@/lib/alert';
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { ReportSheet, type ReportTarget } from '@/components/report-sheet';
 import { confirmBlock } from '@/lib/blocks';
-import { deleteMessage, fetchMessages, fetchOrderWith, fetchPerson, markRead, type Message, onMessageToMe, sendMessage } from '@/lib/chat';
+import { deleteMessage, fetchMessages, fetchPerson, markRead, type Message, onMessageToMe, sendMessage } from '@/lib/chat';
 import { fmtAgo, fmtClock } from '@/lib/format';
-import { type Order, setPayment } from '@/lib/orders';
 import { type Person, personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 
-// Screen s23: a conversation with one member. When the two have an order going, it sits on top
-// with the InstaPay step, so "Payment sent" and "Payment received" happen in the chat (section 13).
+// Screen s23: a conversation with one member.
 const REFRESH_MS = 10_000;
-
-const STATUS_LINE: Record<string, string> = {
-  pending: 'Waiting for the cook to accept',
-  accepted: 'Accepted · cooking',
-  ready: 'Ready for pickup',
-  picked_up: 'Picked up',
-};
 
 export default function ChatScreen() {
   const { id: partnerId } = useLocalSearchParams<{ id: string }>();
@@ -36,10 +27,8 @@ export default function ChatScreen() {
   const me = session?.user.id ?? '';
   const [partner, setPartner] = useState<Person | null>(null);
   const [messages, setMessages] = useState<Message[] | null>(null);
-  const [order, setOrder] = useState<Order | null>(null);
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
-  const [paying, setPaying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const list = useRef<FlatList<Message>>(null);
@@ -49,9 +38,8 @@ export default function ChatScreen() {
   const load = useCallback(async () => {
     if (!me) return;
     try {
-      const [msgs, o] = await Promise.all([fetchMessages(me, partnerId), fetchOrderWith(me, partnerId)]);
+      const msgs = await fetchMessages(me, partnerId);
       setMessages(msgs);
-      setOrder(o);
       setNow(Date.now());
       if (msgs.some((m) => m.recipient_id === me && !m.read_at)) markRead(me, partnerId);
     } catch {
@@ -63,7 +51,7 @@ export default function ChatScreen() {
     fetchPerson(partnerId).then(setPartner, () => null);
   }, [partnerId]);
 
-  // Live while open, with a slow refresh as a fallback (and for order changes).
+  // Live while open, with a slow refresh as a fallback .
   useFocusEffect(
     useCallback(() => {
       load();
@@ -92,26 +80,13 @@ export default function ChatScreen() {
     setSending(true);
     setError(null);
     try {
-      const m = await sendMessage(me, partnerId, body, order?.id ?? null);
+      const m = await sendMessage(me, partnerId, body, null);
       setDraft('');
       setMessages((list) => [...(list ?? []), m]);
     } catch (e) {
       setError((e as Error).message);
     }
     setSending(false);
-  }
-
-  async function pay(status: 'sent' | 'received') {
-    if (!order) return;
-    setPaying(true);
-    setError(null);
-    try {
-      await setPayment(order.id, status);
-      await load();
-    } catch (e) {
-      setError((e as Error).message);
-    }
-    setPaying(false);
   }
 
   function confirmDelete(m: Message) {
@@ -157,7 +132,6 @@ export default function ChatScreen() {
       <ActionSheet title={menu?.title ?? null} actions={menu?.actions ?? []} onClose={() => setMenu(null)} />
       <ReportSheet target={report} onClose={() => setReport(null)} onBlocked={leave} />
 
-      {order ? <OrderCard order={order} me={me} name={name} paying={paying} onPay={pay} /> : null}
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         {messages === null ? (
@@ -232,65 +206,11 @@ function Bubble({ m, mine, now, onDelete }: { m: Message; mine: boolean; now: nu
   );
 }
 
-function OrderCard({ order, me, name, paying, onPay }: { order: Order; me: string; name: string; paying: boolean; onPay: (s: 'sent' | 'received') => void }) {
-  const isCook = order.cook_id === me;
-  const total = Number(order.post?.price_egp ?? 0) * order.plates;
-  const canPay = ['accepted', 'ready', 'picked_up'].includes(order.status);
-  const payLine = order.pay_through_app
-    ? !canPay
-      ? 'Pay tabkheen A by InstaPay once the order is accepted'
-      : order.payment_status === 'received'
-        ? 'Payment confirmed by tabkheen A'
-        : order.payment_status === 'sent'
-          ? 'tabkheen A is checking the payment'
-          : isCook
-            ? 'Waiting for the payment'
-            : 'Pay tabkheen A to start the order'
-    : !canPay
-    ? 'Pay by InstaPay once the order is accepted'
-    : order.payment_status === 'received'
-      ? 'Payment received'
-      : order.payment_status === 'sent'
-        ? isCook
-          ? `${name} says the payment is sent. Check your InstaPay.`
-          : `Waiting for ${name} to confirm the payment`
-        : isCook
-          ? `Waiting for ${name} to pay by InstaPay`
-          : `Send EGP ${total} to ${name} by InstaPay`;
-
-  return (
-    <View style={styles.order}>
-      <Pressable style={styles.orderTop} onPress={() => router.push({ pathname: '/order/[id]', params: { id: order.id } })} accessibilityRole="button">
-        <View style={{ flex: 1 }}>
-          <Text style={styles.orderTitle} numberOfLines={1}>
-            {order.plates} × {order.post?.dish_name ?? 'Dish'} · EGP {total}
-          </Text>
-          <Text style={styles.orderSub}>
-            {STATUS_LINE[order.status]} · {payLine}
-          </Text>
-        </View>
-        <FlipIcon name="chevron-right" size={22} color={colors.muted} />
-      </Pressable>
-      {canPay && !order.pay_through_app && !isCook && order.payment_status === 'none' ? (
-        <PrimaryButton label="Payment sent" busy={paying} onPress={() => onPay('sent')} style={styles.orderBtn} />
-      ) : null}
-      {canPay && !order.pay_through_app && isCook && order.payment_status === 'sent' ? (
-        <PrimaryButton label="Payment received" busy={paying} onPress={() => onPay('received')} style={styles.orderBtn} />
-      ) : null}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   who: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 12, minWidth: 0 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 16, paddingTop: 16, paddingBottom: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
   name: { flex: 1, fontFamily: fonts.extraBold, fontSize: 22, color: colors.ink },
-  order: { margin: 12, marginBottom: 0, borderRadius: 16, borderWidth: 1, borderColor: colors.line, backgroundColor: colors.white, padding: 12 },
-  orderTop: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  orderTitle: { fontFamily: fonts.extraBold, fontSize: 14.5, color: colors.ink },
-  orderSub: { fontFamily: fonts.semiBold, fontSize: 12.5, color: colors.muted, marginTop: 3, lineHeight: 17 },
-  orderBtn: { marginTop: 10, paddingVertical: 11 },
   list: { padding: 16, gap: 10, flexGrow: 1 },
   empty: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.muted, textAlign: 'center', marginTop: 30, paddingHorizontal: 20, lineHeight: 20 },
   bubbleRow: { alignItems: 'flex-start' },

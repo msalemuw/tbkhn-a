@@ -1,5 +1,4 @@
 import Constants from 'expo-constants';
-import { useEffect, useState } from 'react';
 
 import { supabase } from '@/lib/supabase';
 
@@ -8,13 +7,7 @@ export type AppStatus = {
   maintenance: boolean;
   maintenance_message: string | null;
   min_app_version: string;
-  ordering_enabled: boolean;
   posting_enabled: boolean;
-  /** Menu tab on/off; while off the tab shows `menu_message` instead of the dishes. */
-  menu_enabled?: boolean;
-  menu_message?: string | null;
-  /** True when eaters pay tabkheen A (not the cook) and orders use a pickup code. */
-  pay_through_app?: boolean;
 };
 
 /** True when `version` is older than `min` (1.0.9 < 1.0.10). An empty minimum allows every version. */
@@ -51,36 +44,4 @@ export function blockReason(status: AppStatus | null): { title: string; text: st
     return { title: 'Please update', text: `This version of tabkheen A (${installedVersion}) is no longer supported. Update the app from the App Store or Google Play to continue.` };
   }
   return null;
-}
-
-export const MENU_CLOSED_FALLBACK = 'Today’s menu is coming soon. We are getting our cooks ready. Stay tuned!';
-
-let cached: { at: number; status: Promise<AppStatus | null> } | null = null;
-
-/** Shares one status read between all feed cards for 30 seconds. */
-function recentStatus(): Promise<AppStatus | null> {
-  if (!cached || Date.now() - cached.at > 30_000) cached = { at: Date.now(), status: fetchAppStatus() };
-  return cached.status;
-}
-
-/** True while staff have the Menu switched off; a failed check leaves the menu on, like the Menu tab. */
-export function useMenuOff(): boolean {
-  const [off, setOff] = useState(false);
-  useEffect(() => {
-    let live = true;
-    recentStatus().then((s) => live && setOff(!!s && s.menu_enabled === false));
-    return () => { live = false; };
-  }, []);
-  return off;
-}
-
-/** True when new orders are paid to tabkheen A. A failed check shows the older person-to-person wording. */
-export function usePayThroughApp(): boolean {
-  const [on, setOn] = useState(false);
-  useEffect(() => {
-    let live = true;
-    recentStatus().then((s) => live && setOn(!!s && s.pay_through_app === true));
-    return () => { live = false; };
-  }, []);
-  return on;
 }

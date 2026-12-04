@@ -10,10 +10,10 @@ import { emitRetap } from '@/lib/tab-retap';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
-// Bottom bar from the design: Home · Menu · Post · Search · Profile. Messages live in the Home header.
+// Bottom bar from the design: Home · Competition · Post · Search · Profile. Messages live in the Home header.
 const TABS: { name: string; title: string; icon: IconName }[] = [
   { name: 'home', title: 'Home', icon: 'home' },
-  { name: 'menu', title: 'Menu', icon: 'restaurant-menu' },
+  { name: 'menu', title: 'Competition', icon: 'emoji-events' },
   { name: 'post', title: 'Post', icon: 'add-box' },
   { name: 'search', title: 'Search', icon: 'search' },
   { name: 'profile', title: 'Profile', icon: 'person' },
@@ -32,7 +32,9 @@ export default function TabLayout() {
         tabBarLabelStyle: { fontFamily: fonts.semiBold, fontSize: 11 },
         tabBarStyle: styles.bar,
       }}>
-      {TABS.map((t) => (
+      {TABS.map((base) => {
+        const t = base;
+        return (
         <Tabs.Screen
           key={t.name}
           name={t.name}
@@ -51,7 +53,8 @@ export default function TabLayout() {
               ),
           }}
         />
-      ))}
+        );
+      })}
     </Tabs>
   );
 }

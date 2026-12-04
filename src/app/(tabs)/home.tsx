@@ -2,11 +2,12 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect } from 'expo-router';
 import { startCompose } from '@/lib/photo-flow';
 import { setStatusBarStyle } from 'expo-status-bar';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AlertHealthNotice, WaitingRequestsBar } from '@/components/request-alerts';
+import { makeViewHandler, useImpressionFocus } from '@/lib/impressions';
+import { AboutYouPrompt } from '@/components/about-you-prompt';
 
 import { Text, TextInput } from '@/components/text';
 import { Alert } from '@/lib/alert';
@@ -32,6 +33,7 @@ import { useDataVersion } from '@/lib/live';
 import { reportMyPosition, useMyLocation } from '@/lib/location';
 import { unreadMessageCount } from '@/lib/chat';
 import { unreadNotificationCount } from '@/lib/notifications';
+import { track } from '@/lib/track';
 import { fetchMyCommunities, type MyCommunity, personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { confirmBlock } from '@/lib/blocks';
@@ -46,11 +48,21 @@ import { useRetap } from '@/lib/tab-retap';
 
 // A post counts as seen once it has been on screen for a moment; it then ranks lower the next time Home loads.
 // Module level so the list gets the same function on every render.
+const viewedThisSession = new Set<string>();
 function onViewable({ viewableItems }: { viewableItems: { item: FeedPost }[] }) {
   const ids = viewableItems.map((v) => v.item.id);
   if (ids.length) void markPostsSeen(ids);
+  // One post_view per post per session, so repeated scrolling does not inflate the counts.
+  for (const id of ids) {
+    if (viewedThisSession.has(id)) continue;
+    viewedThisSession.add(id);
+    track('post_view', { type: 'post', id });
+  }
 }
 const VIEW_CONFIG = { itemVisiblePercentThreshold: 60, minimumViewTime: 1000 };
+// Attention tracking (every look at a post, how long and where): a post counts while half of it is on screen.
+const IMPRESSION_CONFIG = { itemVisiblePercentThreshold: 50 };
+const onImpressions = makeViewHandler<FeedPost>('feed', (p) => ({ type: 'post', id: p.id, slide: p.extra_media?.length ? 0 : undefined }));
 
 export default function Home() {
   const { session } = useSession();
@@ -82,6 +94,9 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   // Only a pull-down shows the spinner. Showing it for the automatic loads pushes the whole list down and leaves a blank gap.
   const [failed, setFailed] = useState(false);
+
+  // How far down the feed they got is sent when they leave it; looks end when another screen opens over it.
+  useImpressionFocus('feed', 'home_feed');
 
   const dataVersion = useDataVersion();
   const load = useCallback(async () => {
@@ -124,6 +139,10 @@ export default function Home() {
 
   const pull = usePullRefresh(load);
   const listRef = useRef<FlatList<FeedPost>>(null);
+  const [viewPairs] = useState(() => [
+    { viewabilityConfig: VIEW_CONFIG, onViewableItemsChanged: onViewable },
+    { viewabilityConfig: IMPRESSION_CONFIG, onViewableItemsChanged: onImpressions },
+  ]);
   // Tapping Home while on Home: back to the top and refresh. The filter and everything else stay as they are.
   useRetap('home', () => {
     // Tapping Home inside the full-screen view goes back to the feed.
@@ -194,6 +213,13 @@ export default function Home() {
     return g.items.some((i) => !seen.includes(i.id)) ? 'unseen' : 'seen';
   };
   const [q, setQ] = useState('');
+  // A search is recorded once the member pauses typing (not on every letter).
+  useEffect(() => {
+    const words = q.trim().toLowerCase();
+    if (words.length < 2) return;
+    const t = setTimeout(() => track('search', { value: words.slice(0, 80) }), 1500);
+    return () => clearTimeout(t);
+  }, [q]);
   const shown = useMemo(() => {
     const needle = q.trim().toLowerCase();
     if (!needle) return ranked;
@@ -267,7 +293,7 @@ export default function Home() {
       post={item}
       fullShape={full}
       maxPhotoHeight={maxH}
-      onOpen={full ? undefined : () => setPager({ ids: shown.map((p) => p.id), start: Math.max(0, shown.findIndex((p) => p.id === item.id)) })}
+      onOpen={full ? undefined : () => { track('post_open', { type: 'post', id: item.id }); setPager({ ids: shown.map((p) => p.id), start: Math.max(0, shown.findIndex((p) => p.id === item.id)) }); }}
       story={storyOf(item.author_id)}
       onStory={() => router.push({ pathname: '/story/[id]', params: { id: item.author_id } })}
       badges={badges.get(item.author_id)}
@@ -321,14 +347,12 @@ export default function Home() {
           </View>
         </View>
       </SafeAreaView>
-      <WaitingRequestsBar />
-      <AlertHealthNotice />
+      <AboutYouPrompt />
       <FlatList
         ref={listRef}
         data={shown}
         keyExtractor={(p) => p.id}
-        onViewableItemsChanged={onViewable}
-        viewabilityConfig={VIEW_CONFIG}
+        viewabilityConfigCallbackPairs={viewPairs}
         renderItem={({ item }) => card(item, false)}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.teal} />}
         ListHeaderComponent={
@@ -358,7 +382,10 @@ export default function Home() {
           visible={watchOpen}
           mine={mine}
           value={watching}
-          onChange={setWatching}
+          onChange={(w) => {
+            track('filter_change', { value: w.recipesOnly ? 'recipes' : w.criticsOnly ? 'critics' : 'everything' });
+            setWatching(w);
+          }}
           showCritics={!!criticIds?.size}
           onClose={() => setWatchOpen(false)}
           // "Nearby" needs somewhere to be near: with no saved location, ticking it opens the location picker.

@@ -13,11 +13,10 @@ import { confirmBlock } from '@/lib/blocks';
 import { Avatar } from '@/components/avatar';
 import { useKeyboardHeight } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
-import { useMenuOff } from '@/lib/app-status';
 import { sendMessage } from '@/lib/chat';
 import { deletePost, removeDish, setLiked } from '@/lib/feed';
-import { distanceMeters, fmtAgo, fmtDist, fmtReady } from '@/lib/format';
-import { useMyLocation } from '@/lib/location';
+import { fmtAgo } from '@/lib/format';
+import { useImpression } from '@/lib/impressions';
 import { useOverlayInsets } from '@/lib/insets';
 import { mediaUrl, personName } from '@/lib/posts';
 import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
@@ -141,9 +140,10 @@ function Viewer({
   onDeleted: (id: string) => void;
 }) {
   const item = group.items[index];
+  // Each story shown is a look, with its length. Holding a finger on it (pausing) still counts as looking.
+  useImpression(item?.kind === 'cooking_today' ? 'cooking_today' : 'story', item?.id, { surface: 'story', pos: index });
   const mine = group.author.id === me;
   const canModerate = useCanModerate(me);
-  const here = useMyLocation();
   const keyboard = useKeyboardHeight();
   const insets = useOverlayInsets();
   const [progress] = useState(() => new Animated.Value(0));
@@ -161,7 +161,6 @@ function Viewer({
   const photo = mediaUrl(item.media_path);
   const [wide, setWide] = useState(false);
   const order = item.kind === 'cooking_today';
-  const menuOff = useMenuOff();
 
   useEffect(() => {
     markSeen([item.id]);
@@ -214,7 +213,7 @@ function Viewer({
   // Your own stories can be deleted. For a "Today's menu" story that takes the dish off the menu too (it would end at midnight anyway).
   function confirmDelete() {
     setPaused(true);
-    Alert.alert(order ? 'Remove this from Today’s menu?' : 'Delete this story?', order ? 'It will leave the menu and this story. Orders already sent stay.' : 'It will disappear for everyone.', [
+    Alert.alert('Delete this story?', 'It will disappear for everyone.', [
       {
         text: 'Delete',
         style: 'destructive',
@@ -239,7 +238,7 @@ function Viewer({
     setMenu({
       title: name,
       actions: [
-        ...(canModerate ? [{ label: order ? 'Remove from menu (admin)' : 'Remove story (admin)', destructive: true, onPress: () => confirmAdminRemove(item.id, () => onDeleted(item.id)) }] : []),
+        ...(canModerate ? [{ label: 'Remove story (admin)', destructive: true, onPress: () => confirmAdminRemove(item.id, () => onDeleted(item.id)) }] : []),
         { label: 'Report story', destructive: true, onPress: () => setTimeout(() => setReport({ me, name, profileId: group.author.id, postId: item.id }), 350) },
         { label: `Block ${name}`, destructive: true, onPress: () => confirmBlock(name, group.author.id, closeStory) },
       ],
@@ -300,7 +299,7 @@ function Viewer({
           </Pressable>
           <View style={styles.headActions}>
             {mine ? (
-              <Pressable onPress={confirmDelete} hitSlop={8} accessibilityRole="button" accessibilityLabel={order ? 'Remove from Today’s menu' : 'Delete story'} style={styles.closeHit}>
+              <Pressable onPress={confirmDelete} hitSlop={8} accessibilityRole="button" accessibilityLabel="Delete story" style={styles.closeHit}>
                 <MaterialIcons name="delete-outline" size={26} color={colors.white} />
               </Pressable>
             ) : (
@@ -315,26 +314,12 @@ function Viewer({
         </View>
       </View>
       <View style={[styles.bottom, { paddingBottom: keyboard ? keyboard + 8 : insets.bottom + 16 }]} pointerEvents="box-none">
-        {order && !menuOff ? (
-          <View style={styles.tagRow}>
-            <Text style={styles.tag}>ON TODAY’S MENU</Text>
-          </View>
-        ) : null}
-        {order && item.dish_name ? (
-          <>
-            <Text style={styles.caption}>{item.dish_name}</Text>
-            <Text style={styles.sub}>
-              EGP {Number(item.price_egp)} · {item.ready_at ? fmtReady(Date.parse(item.ready_at)) : ''} · {item.portions_left ?? 0} left
-              {here && item.pickup_point ? ` · ${fmtDist(distanceMeters(here, { lat: item.pickup_point.area_lat, lng: item.pickup_point.area_lng }))} away` : ''}
-            </Text>
-          </>
-        ) : null}
         {item.caption ? <Text verbatim style={[styles.caption, order && { fontSize: 15, marginTop: 2 }]}>{item.caption}</Text> : null}
         {mine ? (
           <View style={styles.mineRow}>
             <MaterialIcons name="favorite" size={16} color={colors.white} />
             <Text style={styles.mineText}>{item.likes} {item.likes === 1 ? 'like' : 'likes'}</Text>
-            <Text style={[styles.mineText, { marginLeft: 'auto' }]}>{order ? 'Ends at midnight' : 'Stays 24 hours'}</Text>
+            <Text style={[styles.mineText, { marginLeft: 'auto' }]}>Stays 24 hours</Text>
           </View>
         ) : (
           <View style={styles.replyRow}>
@@ -362,12 +347,6 @@ function Viewer({
                 <MaterialIcons name={liked ? 'favorite' : 'favorite-border'} size={22} color={colors.white} />
               </Pressable>
             )}
-            {order && !menuOff && !draft.trim() ? (
-              <Pressable style={styles.reserve} onPress={() => router.replace({ pathname: '/dish/[id]', params: { id: item.id } })} accessibilityRole="button">
-                <MaterialIcons name="soup-kitchen" size={18} color={colors.navy} />
-                <Text style={styles.reserveText}>Reserve</Text>
-              </Pressable>
-            ) : null}
           </View>
         )}
       </View>

@@ -68,7 +68,7 @@ export default function Inbox() {
       <SafeAreaView style={styles.screen}>
         <View style={{ paddingHorizontal: 20 }}>
           <BackHeader title="Inbox" />
-          <Text style={styles.empty}>Sign up to message cooks and get order updates.</Text>
+          <Text style={styles.empty}>Sign up to message cooks and get updates.</Text>
         </View>
       </SafeAreaView>
     );
@@ -106,7 +106,7 @@ export default function Inbox() {
             </Pressable>
           )}
           ListEmptyComponent={
-            convos ? <Text style={styles.empty}>{q ? 'No messages match.' : 'No messages yet. Message a cook from their dish or your order.'}</Text> : null
+            convos ? <Text style={styles.empty}>{q ? 'No messages match.' : 'No messages yet. Message a cook from their profile.'}</Text> : null
           }
         />
       ) : (
@@ -124,10 +124,6 @@ export default function Inbox() {
               ? null
               : item.kind === 'community_approved' && item.payload.community_id
                 ? { pathname: '/community/[id]' as const, params: { id: item.payload.community_id } }
-                : item.payload.reservation_id
-              ? { pathname: '/order/[id]' as const, params: { id: item.payload.reservation_id } }
-              : item.payload.post_id
-                ? { pathname: '/dish/[id]' as const, params: { id: item.payload.post_id } }
                 : isPostReaction(item)
                   ? { pathname: '/post/[id]' as const, params: { id: item.payload.ref!, by: item.payload.profile_id! } }
                   : item.payload.profile_id
@@ -149,7 +145,7 @@ export default function Inbox() {
               </Pressable>
             );
           }}
-          ListEmptyComponent={notes ? <Text style={styles.empty}>No notifications yet. Order updates and cooks you follow show up here.</Text> : null}
+          ListEmptyComponent={notes ? <Text style={styles.empty}>No notifications yet. Updates from cooks you follow show up here.</Text> : null}
         />
       )}
     </SafeAreaView>

@@ -4,6 +4,7 @@ import { withoutBlocked } from '@/lib/blocks';
 import type { Person } from '@/lib/posts';
 import { parseRecipe, type Recipe } from '@/lib/recipe';
 import { supabase } from '@/lib/supabase';
+import { track } from '@/lib/track';
 
 // Home feed (design flow 15): signature dishes from the cooks and communities a member watches.
 // Orders and today's dishes live on Menu, not here.
@@ -23,9 +24,6 @@ export type FeedPost = {
   liked: boolean;
   /** Saved by the viewer (private bookmark). */
   saved: boolean;
-  rating: number | null;
-  /** The cook's live today's menu dish, if any: the small "See today's menu" notice. */
-  cookingDishId: string | null;
   /** One of the cook's pickup points, for the distance line. */
   spot: LatLng | null;
   /** The photos after the first, in order (a carousel post). Empty for a single-photo post. */
@@ -36,6 +34,8 @@ export type FeedPost = {
   media_focus: { x: number; y: number }[] | null;
   /** The optional recipe (0074_post_recipe.sql). */
   recipe: Recipe | null;
+  /** The author's main area (their profile's area), shown on the winning posts of a competition. Only set where asked for. */
+  area?: string | null;
 };
 
 const POST_SELECT =
@@ -43,7 +43,7 @@ const POST_SELECT =
   ' author:profiles!author_id(id, username, display_name, avatar_path),' +
   ' community:communities(name), likes(count), comments(count)';
 
-type Row = Omit<FeedPost, 'likes' | 'comments' | 'liked' | 'saved' | 'rating' | 'cookingDishId' | 'spot' | 'extra_media' | 'media_aspect' | 'recipe' | 'media_focus'> & {
+type Row = Omit<FeedPost, 'likes' | 'comments' | 'liked' | 'saved' | 'spot' | 'extra_media' | 'media_aspect' | 'recipe' | 'media_focus'> & {
   likes: { count: number }[];
   comments: { count: number }[];
 };
@@ -77,11 +77,9 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
   const authors = [...new Set(rows.map((r) => r.author_id))];
-  const [mine, savedMine, reviews, live, spots, media, shapes, focuses, recipes] = await Promise.all([
+  const [mine, savedMine, spots, media, shapes, focuses, recipes] = await Promise.all([
     me ? supabase.from('likes').select('post_id').eq('user_id', me).in('post_id', ids) : Promise.resolve({ data: [] as { post_id: string }[] }),
     me ? supabase.from('saved_posts').select('post_id').eq('user_id', me).in('post_id', ids) : Promise.resolve({ data: [] as { post_id: string }[] }),
-    supabase.from('reviews').select('cook_id, rating').in('cook_id', authors),
-    supabase.from('posts').select('id, author_id').eq('kind', 'cooking_today').gt('expires_at', new Date().toISOString()).in('author_id', authors),
     supabase.from('pickup_points').select('owner_id, area_lat, area_lng').in('owner_id', authors),
     // Carousel photos (0072_post_media.sql). Before the database has it, every post simply shows its first photo.
     supabase.from('post_media').select('post_id, position, path').in('post_id', ids).order('position'),
@@ -112,25 +110,15 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
   for (const m of (media.error ? [] : media.data ?? []) as { post_id: string; path: string }[]) extraBy.set(m.post_id, [...(extraBy.get(m.post_id) ?? []), m.path]);
   const likedSet = new Set((mine.data ?? []).map((l) => l.post_id));
   const savedSet = new Set((savedMine.data ?? []).map((l) => l.post_id));
-  const sums = new Map<string, { sum: number; n: number }>();
-  for (const r of reviews.data ?? []) {
-    const s = sums.get(r.cook_id) ?? { sum: 0, n: 0 };
-    sums.set(r.cook_id, { sum: s.sum + r.rating, n: s.n + 1 });
-  }
-  const liveBy = new Map<string, string>();
-  for (const p of live.data ?? []) if (!liveBy.has(p.author_id)) liveBy.set(p.author_id, p.id);
   const spotBy = new Map<string, LatLng>();
   for (const p of spots.data ?? []) if (!spotBy.has(p.owner_id)) spotBy.set(p.owner_id, { lat: p.area_lat, lng: p.area_lng });
   return rows.map((r) => {
-    const s = sums.get(r.author_id);
     return {
       ...r,
       likes: r.likes?.[0]?.count ?? 0,
       comments: r.comments?.[0]?.count ?? 0,
       liked: likedSet.has(r.id),
       saved: savedSet.has(r.id),
-      rating: s ? s.sum / s.n : null,
-      cookingDishId: liveBy.get(r.author_id) ?? null,
       spot: spotBy.get(r.author_id) ?? null,
       extra_media: extraBy.get(r.id) ?? [],
       media_aspect: aspectBy.get(r.id) ?? null,
@@ -163,12 +151,28 @@ export async function fetchSaved(me: string): Promise<FeedPost[]> {
   return enrich(rows, me);
 }
 
+/** Specific posts, in the order given (for example the winning posts of a competition, first place first). */
+export async function fetchPostsByIds(me: string | null, ids: string[]): Promise<FeedPost[]> {
+  const wanted = [...new Set(ids)].slice(0, 50);
+  if (!wanted.length) return [];
+  const { data, error } = await supabase.from('posts').select(POST_SELECT).eq('kind', 'signature').in('id', wanted);
+  if (error) throw error;
+  const rows = await withoutBlocked((data ?? []) as unknown as Row[], (r) => r.author_id);
+  const order = new Map(wanted.map((id, i) => [id, i]));
+  rows.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+  const posts = await enrich(rows, me);
+  const { data: areas } = await supabase.from('profiles').select('id, area').in('id', [...new Set(posts.map((p) => p.author_id))]);
+  const areaOf = new Map((areas ?? []).map((a) => [a.id as string, (a.area as string | null) ?? null]));
+  return posts.map((p) => ({ ...p, area: areaOf.get(p.author_id) ?? null }));
+}
+
 export async function setSaved(me: string, postId: string, saved: boolean): Promise<void> {
   const q = saved
     ? supabase.from('saved_posts').insert({ post_id: postId, user_id: me })
     : supabase.from('saved_posts').delete().eq('post_id', postId).eq('user_id', me);
   const { error } = await q;
   if (error && error.code !== '23505') throw error;
+  track(saved ? 'save' : 'unsave', { type: 'post', id: postId });
 }
 
 export async function setLiked(me: string, postId: string, liked: boolean): Promise<void> {
@@ -177,6 +181,7 @@ export async function setLiked(me: string, postId: string, liked: boolean): Prom
     : supabase.from('likes').delete().eq('post_id', postId).eq('user_id', me);
   const { error } = await q;
   if (error && error.code !== '23505') throw error;
+  track(liked ? 'like' : 'unlike', { type: 'post', id: postId });
   dataChanged();
 }
 
@@ -250,6 +255,7 @@ export async function postSignature(me: string, caption: string, mediaPath: stri
   if (res.error && Object.keys(extra).length) res = await supabase.from('posts').insert(row).select('id').single();
   const { data, error } = res;
   if (error) throw error;
+  track('compose_posted', { value: 'signature', type: 'post', id: data.id });
   if (morePaths.length) {
     const { error: mediaError } = await supabase.from('post_media').insert(morePaths.map((path, i) => ({ post_id: data.id, position: i + 1, path })));
     if (mediaError) {
