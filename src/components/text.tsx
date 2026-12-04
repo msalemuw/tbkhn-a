@@ -19,14 +19,18 @@ function translate(children: ReactNode): ReactNode {
 // text with no alignment of its own can land on the left, depending on the letters it starts with.
 const START: TextProps['style'] = isRTL ? { textAlign: 'left' } : undefined;
 
+// Phones set to large text would stretch every screen (profile, tab bar). Text still grows a little for readability, never enough to break the layout.
+const MAX_SCALE = 1.2;
+
 export function Text({ children, verbatim, style, ...rest }: TextProps & { verbatim?: boolean }) {
-  return <RNText {...rest} style={START ? [START, style] : style}>{verbatim ? children : translate(children)}</RNText>;
+  return <RNText maxFontSizeMultiplier={MAX_SCALE} {...rest} style={START ? [START, style] : style}>{verbatim ? children : translate(children)}</RNText>;
 }
 
 export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextInput({ placeholder, accessibilityLabel, ...rest }, ref) {
   return (
     <RNTextInput
       ref={ref}
+      maxFontSizeMultiplier={MAX_SCALE}
       {...rest}
       placeholder={placeholder ? tr(placeholder) : placeholder}
       accessibilityLabel={accessibilityLabel ? tr(accessibilityLabel) : accessibilityLabel}

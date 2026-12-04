@@ -30,6 +30,8 @@ export default function TabLayout() {
         tabBarActiveTintColor: ui.deepTeal,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontFamily: fonts.semiBold, fontSize: 11 },
+        // Labels stay one line at any phone text size ("Competition" used to wrap).
+        tabBarAllowFontScaling: false,
         tabBarStyle: styles.bar,
       }}>
       {TABS.map((base) => {
