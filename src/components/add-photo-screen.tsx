@@ -438,9 +438,10 @@ const styles = StyleSheet.create({
   frameLine: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' },
   camTop: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   camBottom: { position: 'absolute', left: 24, right: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  modeRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 34 },
-  modeText: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: 1.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' },
-  modeOn: { fontFamily: fonts.extraBold, color: colors.white },
+  modeRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 10 },
+  modeText: { fontFamily: fonts.bold, fontSize: 14, letterSpacing: 1.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.55)', paddingHorizontal: 18, paddingVertical: 8, borderRadius: 999, overflow: 'hidden' },
+  // The chosen one is a white pill with dark text, so it is obvious at a glance.
+  modeOn: { fontFamily: fonts.extraBold, color: colors.navy, backgroundColor: colors.white },
   iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(40,48,58,0.55)' },
   shutterRing: { width: 82, height: 82, borderRadius: 41, borderWidth: 4, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   shutter: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.white },
