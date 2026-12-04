@@ -1,6 +1,7 @@
 import { dataChanged } from '@/lib/live';
 import { withoutBlocked } from '@/lib/blocks';
 import { supabase } from '@/lib/supabase';
+import { track } from '@/lib/track';
 
 // Cooking-today posts: the dish, price, portions and pickup point in one place (design flow 9).
 
@@ -219,6 +220,7 @@ export async function postCookingToday(userId: string, d: NewDish): Promise<stri
     .select('id')
     .single();
   if (error) throw error;
+  track('compose_posted', { value: 'menu', type: 'post', id: data.id });
   dataChanged();
   return data.id;
 }

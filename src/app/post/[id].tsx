@@ -13,19 +13,24 @@ import { LikesSheet } from '@/components/likes-sheet';
 import { useKeyboardHeight } from '@/components/form';
 import { PostCard } from '@/components/post-card';
 import { colors, fonts, ui } from '@/constants/theme';
-import { deletePost, type FeedPost, fetchPostsBy, fetchSaved, setLiked, setSaved, updateCaption, updateRecipe } from '@/lib/feed';
+import { deletePost, type FeedPost, fetchPostsBy, fetchPostsByIds, fetchSaved, setLiked, setSaved, updateCaption, updateRecipe } from '@/lib/feed';
 import { ReportSheet, type ReportTarget } from '@/components/report-sheet';
 import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
 import { confirmBlock } from '@/lib/blocks';
+import { makeViewHandler, useImpressionFocus } from '@/lib/impressions';
 import { personName } from '@/lib/posts';
 import { peekRecipeDraft, setRecipeDraft } from '@/lib/recipe';
 import { useSession } from '@/lib/session';
 import { shareLink } from '@/lib/share';
+import { track } from '@/lib/track';
 
 // A cook's signature posts as a feed, opened from their profile and scrolled to the post that was tapped.
 // On your own posts the "..." menu can edit the caption or delete the post.
+const POST_VIEW = { itemVisiblePercentThreshold: 50 };
+const onPostView = makeViewHandler<FeedPost>('pager', (p) => ({ type: 'post', id: p.id, slide: p.extra_media?.length ? 0 : undefined }));
+
 export default function PostScreen() {
-  const { id, by } = useLocalSearchParams<{ id: string; by?: string }>();
+  const { id, by, ids } = useLocalSearchParams<{ id: string; by?: string; ids?: string }>();
   const { session } = useSession();
   const me = session?.user.id ?? null;
   const canModerate = useCanModerate(me);
@@ -36,6 +41,12 @@ export default function PostScreen() {
   const [report, setReport] = useState<ReportTarget | null>(null);
   const [editing, setEditing] = useState<FeedPost | null>(null);
   const list = useRef<FlatList<FeedPost>>(null);
+  const [viewPairs] = useState(() => [{ viewabilityConfig: POST_VIEW, onViewableItemsChanged: onPostView }]);
+  useImpressionFocus('pager', 'post_list');
+  // Opening a post (from the ranking, a profile, a link) is its own event, so "opened" can be told apart from "scrolled past".
+  useEffect(() => {
+    if (id) track('post_open', { type: 'post', id, value: by === 'ids' ? 'ranking' : by === 'saved' ? 'saved' : 'profile' });
+  }, [id, by]);
   const scrolled = useRef(false);
   // Editing a recipe happens on the recipe screen; coming back, the result is saved to the post.
   const recipeFor = useRef<string | null>(null);
@@ -54,8 +65,8 @@ export default function PostScreen() {
   );
 
   const load = useCallback(() => {
-    (by === 'saved' && me ? fetchSaved(me) : fetchPostsBy(me, by ?? me ?? '')).then(setPosts, () => setPosts([]));
-  }, [by, me]);
+    (by === 'saved' && me ? fetchSaved(me) : by === 'ids' ? fetchPostsByIds(me, (ids ?? '').split(',').filter(Boolean)) : fetchPostsBy(me, by ?? me ?? '')).then(setPosts, () => setPosts([]));
+  }, [by, ids, me]);
   useEffect(load, [load]);
 
   // Start at the post that was tapped.
@@ -162,6 +173,7 @@ export default function PostScreen() {
           data={posts}
           keyExtractor={(p) => p.id}
           initialNumToRender={50}
+          viewabilityConfigCallbackPairs={viewPairs}
           onScrollToIndexFailed={(info) => {
             list.current?.scrollToOffset({ offset: info.averageItemLength * info.index, animated: false });
             setTimeout(() => list.current?.scrollToIndex({ index: info.index, animated: false }), 100);

@@ -17,11 +17,9 @@ const COPY = {
     steps: [
       ['groups', 'Join your communities', 'Pick your compound, club, school or workplace. You see the cooks who belong to them.'],
       ['favorite', 'Follow and like', 'Follow your favorite cooks, like their signature dishes and stories, and leave a comment.'],
-      ['restaurant', 'See today’s menu', 'When a cook shares today’s menu, you can reserve a plate and message them with any question.'],
-      ['location-on', 'Pick up and review', 'Collect at the community’s meeting point, then leave a review that counts toward the cook’s rank.'],
     ],
     cookHead: 'Want to cook?',
-    cook: 'Post your signature dishes, grow your followers in your community, and share today’s menu when you want neighbors to reserve plates.',
+    cook: 'Post your signature dishes and grow your followers in your community.',
     ok: 'Got it',
   },
   ar: {
@@ -32,11 +30,9 @@ const COPY = {
     steps: [
       ['groups', 'انضم لمجتمعاتك', 'اختار الكومباوند أو النادي أو المدرسة أو مكان الشغل. هتشوف الطباخين اللي فيهم.'],
       ['favorite', 'تابع واعمل لايك', 'تابع الطباخين اللي بتحبهم، واعمل لايك على أطباقهم المميزة وستوريهم، واكتب كومنت.'],
-      ['restaurant', 'شوف منيو النهاردة', 'لما الطباخ ينزل منيو النهاردة تقدر تحجز طبقك وتبعتله لو عندك أي سؤال.'],
-      ['location-on', 'استلم وقيّم', 'استلم من نقطة تجمع المجتمع، وبعدها سيب تقييمك وهو بيدخل في ترتيب الطباخ.'],
     ],
     cookHead: 'عايز تطبخ؟',
-    cook: 'انشر أطباقك المميزة، وكبّر متابعينك في مجتمعك، وانزل منيو النهاردة وقت ما تحب جيرانك يحجزوا.',
+    cook: 'انشر أطباقك المميزة، وكبّر متابعينك في مجتمعك.',
     ok: 'تمام',
   },
 } as const;

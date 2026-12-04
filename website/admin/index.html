@@ -253,6 +253,16 @@
         var done = function () { save(null); };
         return session ? call('/auth/v1/logout', { method: 'POST' }).then(done, done) : Promise.resolve(done());
       },
+      // Uploads a picture to the public media bucket, into the signed-in staff member's own folder (the only folder the rules allow). Resolves its path.
+      uploadMedia: function (file, uid) {
+        return fresh().then(function (ok) {
+          if (!ok) throw new Error('Your sign-in expired. Please sign in again.');
+          var ext = file.type === 'image/png' ? 'png' : file.type === 'image/webp' ? 'webp' : 'jpg';
+          var path = uid + '/' + Date.now() + '.' + ext;
+          return fetch(CFG.supabaseUrl + '/storage/v1/object/media/' + path, { method: 'POST', headers: { apikey: CFG.supabaseKey, Authorization: 'Bearer ' + session.access_token, 'Content-Type': file.type }, body: file })
+            .then(function (r) { if (!r.ok) throw new Error('The picture could not be uploaded (' + r.status + '). Try again.'); return path; });
+        });
+      },
       rpc: function (fn, args) {
         return fresh().then(function (ok) {
           if (!ok) return Promise.reject(new Error('Your sign-in expired. Please sign in again.'));
@@ -652,6 +662,7 @@
   function viewControls(v) {
     var ctl = {};
     function on(k) { return ctl[k] !== false; }
+    function mode() { var m = ctl.menu_mode; return m === 'competition' || m === 'off' || m === 'on' ? m : (on('menu_enabled') ? 'on' : 'off'); }
     function pauseRow(k, label, what, canSet) {
       var live = on(k);
       return '<div class="card"><div class="row"><div class="grow"><b>' + label + '</b> <span class="tag">' + (live ? 'ON' : 'PAUSED') + '</span><div class="muted">' + what + '</div></div>' +
@@ -660,10 +671,13 @@
     function draw() {
       var owner = role === 'owner', mod = canAct();
       v.innerHTML = '<h2>Controls</h2><p class="muted">Quick switches if something goes wrong. Pausing is enforced in the database, so it also stops older app versions. Every change is written to the action log.</p>' +
-        '<div class="card"><div class="row"><div class="grow"><b>Menu tab</b> <span class="tag">' + (on('menu_enabled') ? 'ON' : 'OFF') + '</span><div class="muted">When off, the Menu tab shows the message below, cooks cannot post “Today’s menu” dishes, dishes open now end, and nobody can place a new order (orders already placed continue). Posts, stories, rankings and everything social keep working. Takes effect when a member next opens the tab.</div></div>' +
-        (mod ? '<button class="btn ' + (on('menu_enabled') ? 'danger' : 'strong') + '" data-menu="1">' + (on('menu_enabled') ? 'Turn off' : 'Turn on') + '</button>' : '') + '</div>' +
-        '<div style="margin-top:10px"><textarea id="ctlMenuMsg" maxlength="300" style="width:100%;box-sizing:border-box" ' + (mod ? '' : 'disabled') + ' dir="auto"></textarea>' +
-        (mod ? '<div class="row" style="margin-top:8px"><button class="btn" id="ctlMenuMsgSave">Save message</button></div>' : '') + '</div></div>' +
+        '<div class="card"><div class="row"><div class="grow"><b>Select mode</b> <span class="tag">' + ({ on: 'MENU ON', off: 'MENU OFF', competition: 'COMPETITION MODE' }[mode()]) + '</span>' +
+        '<div class="muted"><b>Menu on:</b> members see today’s dishes. <b>Competition mode:</b> the tab shows the competition countdown, likes and the communities’ ranking (set it up in Competitions below); if no competition is set up yet it shows “Competition coming soon”. Competition mode ends dishes open now, stops cooks posting “Today’s menu” dishes and stops new orders (orders already placed continue). Posts, stories, rankings and everything social keep working. Takes effect when a member next opens the tab.</div></div></div>' +
+        '<div class="row" style="margin-top:10px;gap:8px">' + ['on', 'competition'].map(function (m) { return '<button class="btn ' + (mode() === m ? 'strong' : '') + '" data-mode="' + m + '" ' + (mod ? '' : 'disabled') + '>' + { on: 'Menu on', off: 'Menu off', competition: 'Competition mode' }[m] + '</button>'; }).join('') + '</div>' +
+        // The coming-soon message only matters when the Menu is off; it is not shown with Menu on or in Competition mode.
+        (mode() === 'off' ? '<div style="margin-top:10px"><textarea id="ctlMenuMsg" maxlength="300" style="width:100%;box-sizing:border-box" ' + (mod ? '' : 'disabled') + ' dir="auto"></textarea>' +
+        (mod ? '<div class="row" style="margin-top:8px"><button class="btn" id="ctlMenuMsgSave">Save message</button></div>' : '') + '</div>' : '') + '</div>' +
+        '<div class="card" id="cmpCard"><b>Competitions</b><div class="muted">Only signature dishes posted between the start and the end count, and only likes given in that window. The all-time “most likes” ranking is separate and not affected. Windows cannot overlap. Changing one that has started needs a written reason (logged). Each competition can carry up to 10 banners (announcements and sponsors) with pictures: use its Banners button.</div><div id="cmpList" style="margin-top:10px">Loading…</div>' + (owner ? '<div class="row" style="margin-top:10px"><button class="btn strong" id="cmpNew">New competition</button></div>' : '') + '<div id="cmpForm"></div><div id="bnPanel"></div></div>' +
         '<div class="card"><div class="row"><div class="grow"><b>Pay through tabkheen A</b> <span class="tag">' + (ctl.pay_through_app === true ? 'ON' : 'OFF') + '</span>' +
         '<div class="muted">When on, new orders are paid to the InstaPay address below (not to the cook). The eater has 20 minutes after the cook accepts, you confirm each payment in Finance, and the cook marks the order ready only after that. Pickup needs the eater’s 4-digit code. Orders already open keep the old way. Turn it on only when you are ready to confirm payments.</div></div>' +
         (owner ? '<button class="btn ' + (ctl.pay_through_app === true ? 'danger' : 'strong') + '" data-pay="1">' + (ctl.pay_through_app === true ? 'Turn off' : 'Turn on') + '</button>' : '') + '</div>' +
@@ -679,13 +693,176 @@
         '<div class="card"><b>Minimum app version</b><div class="muted">Anyone on an older version sees “please update” instead of the app. Leave empty to allow every version. The version is the one in Profile > Settings, such as 1.0.2.</div>' +
         '<div class="row" style="margin-top:8px"><input type="text" id="ctlVer" placeholder="e.g. 1.0.2" ' + (owner ? '' : 'disabled') + '>' + (owner ? '<button class="btn strong" id="ctlVerSave">Save</button>' : '') + '</div></div>' +
         '<div class="err" id="ctlErr" hidden></div><div class="ok" id="ctlOk" hidden></div>';
-      $('ctlMenuMsg').value = ctl.menu_message || ''; $('ctlMsg').value = ctl.maintenance_message || ''; $('ctlVer').value = ctl.min_app_version || ''; $('ctlPayAddr').value = ctl.app_instapay || ''; $('ctlPayLink').value = ctl.app_instapay_link || '';
+      if ($('ctlMenuMsg')) $('ctlMenuMsg').value = ctl.menu_message || ''; $('ctlMsg').value = ctl.maintenance_message || ''; $('ctlVer').value = ctl.min_app_version || ''; $('ctlPayAddr').value = ctl.app_instapay || ''; $('ctlPayLink').value = ctl.app_instapay_link || '';
+      loadCmp();
+    }
+
+    var cmps = [], cmpComms = [], cmpEdit = null;
+    function cairoIso(local) {
+      // A "yyyy-mm-ddThh:mm" typed in Cairo time -> an exact instant (Egypt's offset for that date).
+      var asUtc = new Date(local + ':00Z'), t = asUtc.getTime();
+      for (var i = 0; i < 2; i++) {
+        var parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(t)).reduce(function (o, p) { o[p.type] = p.value; return o; }, {});
+        var shown = Date.UTC(+parts.year, +parts.month - 1, +parts.day, +parts.hour % 24, +parts.minute);
+        t += asUtc.getTime() - shown;
+      }
+      return new Date(t).toISOString();
+    }
+    function cairoLocal(iso) {
+      var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour12: false, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date(iso)).reduce(function (o, x) { o[x.type] = x.value; return o; }, {});
+      return p.year + '-' + p.month + '-' + p.day + 'T' + (p.hour === '24' ? '00' : p.hour) + ':' + p.minute;
+    }
+    function loadCmp() {
+      Promise.all([rpc('admin_competitions'), rpc('admin_communities')]).then(function (r) {
+        cmps = r[0] || []; cmpComms = r[1] || [];
+        var owner = role === 'owner';
+        $('cmpList').innerHTML = cmps.length ? cmps.map(function (c, i) {
+          var canEdit = owner && (c.state === 'upcoming' || c.state === 'running');
+          return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line,#ddd)"><div class="grow"><b>' + esc(c.name) + '</b> <span class="tag">' + c.state.toUpperCase() + '</span>' +
+            '<div class="muted">' + esc(when(c.starts_at)) + ' → ' + esc(when(c.ends_at)) + ' (Cairo) · ' + (c.all_communities ? 'all communities' : c.community_ids.length + ' communities') + ' · ' + (c.score_mode === 'best_post' ? 'best post' : 'total likes') + ' · ' + c.banner_count + ' banner' + (c.banner_count === 1 ? '' : 's') + '</div></div>' +
+            (owner && c.state !== 'ended' && c.state !== 'cancelled' ? '<button class="btn" data-cbanners="' + i + '">Banners</button>' : '') + (canEdit ? '<button class="btn" data-cedit="' + i + '">Edit</button><button class="btn danger" data-ccancel="' + i + '">Cancel</button>' : '') + '</div>';
+        }).join('') : '<div class="muted">No competitions yet.</div>';
+      }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
+    }
+
+    var bnComp = null, bnList = [], bnEdit = null, bnImg = null;
+    function bnImgShow() { var im = $('bnImgPrev'); if (!im) return; var rm = $('bnImgClear'); if (rm) rm.disabled = !bnImg; im.style.display = bnImg ? '' : 'none'; if (bnImg) im.src = CFG.supabaseUrl + '/storage/v1/object/public/media/' + bnImg; }
+    function bnPreview() {
+      var el = $('bnPrev'); if (!el) return;
+      var sponsor = $('bnKind').value === 'sponsor', t = $('bnTitle').value.trim() || (sponsor ? 'Sponsor name' : 'Announcement title'), b = $('bnBody').value.trim() || 'Your one line goes here';
+      if (bnImg && !$('bnTitle').value.trim() && !$('bnBody').value.trim()) { el.innerHTML = '<div style="position:relative"><img alt="" src="' + CFG.supabaseUrl + '/storage/v1/object/public/media/' + esc(bnImg) + '" style="display:block;width:100%;aspect-ratio:3/1;object-fit:cover"><span style="position:absolute;left:6px;bottom:6px;background:rgba(40,48,58,.85);color:#fff;border-radius:999px;padding:2px 7px;font-size:8.5px;font-weight:600">' + (sponsor ? 'Sponsored' : 'Announcement') + '</span></div>'; return; }
+      el.innerHTML = (bnImg ? '<img alt="" src="' + CFG.supabaseUrl + '/storage/v1/object/public/media/' + esc(bnImg) + '" style="display:block;width:100%;aspect-ratio:3/1;object-fit:cover">' : '') +
+        '<div style="display:flex;gap:10px;align-items:center;padding:10px">' + (bnImg ? '' : '<div style="width:40px;height:40px;border-radius:10px;background:#fff;flex:none"></div>') +
+        '<div style="flex:1;min-width:0"><div style="font-size:10.5px;opacity:.7">' + (sponsor ? 'Sponsored' : 'Announcement') + '</div><div style="font-weight:800;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(t) + '</div><div style="font-size:12.5px;opacity:.75;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">' + esc(b) + '</div></div>' +
+        ($('bnUrl').value.trim() ? '<div style="font-size:16px">&#8599;</div>' : '') + '</div>';
+    }
+    function bnLoad() {
+      return rpc('admin_banners', { p_competition: bnComp.id }).then(function (rows) {
+        bnList = rows || [];
+        $('bnPanel').innerHTML = '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#ddd)"><b>Banners of “' + esc(bnComp.name) + '”</b> <span class="muted">(announcements and sponsors, shown as a swipeable strip, lowest order number first)</span>' +
+          (bnList.length ? bnList.map(function (b, i) {
+            return '<div class="row" style="padding:6px 0;gap:10px;align-items:center">' + (b.image_path ? '<img alt="" src="' + CFG.supabaseUrl + '/storage/v1/object/public/media/' + esc(b.image_path) + '" style="width:90px;height:30px;object-fit:cover;border-radius:6px">' : '') +
+              '<div class="grow"><b>' + (esc(b.title) || 'Picture only') + '</b> <span class="tag">' + (b.kind === 'sponsor' ? 'SPONSOR' : 'ANNOUNCEMENT') + '</span>' + (b.active ? '' : ' <span class="tag">HIDDEN</span>') + '<div class="muted">#' + b.position + ' · ' + esc(b.body) + (b.link_url ? ' · ' + esc(b.link_url) : '') + '</div></div>' +
+              '<button class="btn" data-bedit="' + i + '">Edit</button><button class="btn danger" data-bremove="' + i + '">Remove</button></div>';
+          }).join('') : '<div class="muted">No banners yet.</div>') +
+          '<div class="row" style="margin-top:8px;gap:8px"><button class="btn strong" id="bnNew">Add banner</button><button class="btn" id="bnClose">Close</button></div><div id="bnForm"></div></div>';
+      }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
+    }
+    function bnForm(b) {
+      bnEdit = b || null; bnImg = b && b.image_path || null;
+      $('bnForm').innerHTML = '<div style="margin-top:12px"><b>' + (b ? 'Edit banner' : 'New banner') + '</b>' +
+        '<div class="row" style="margin-top:8px;gap:8px"><select id="bnKind"><option value="sponsor">Sponsor</option><option value="announcement">Announcement</option></select>' +
+        '<input type="text" id="bnTitle" maxlength="40" placeholder="Sponsor name or announcement title (optional when there is a picture)" style="flex:1 1 220px" dir="auto"></div>' +
+        '<div class="row" style="margin-top:6px"><input type="text" id="bnBody" maxlength="120" placeholder="One line, e.g. Fresh dairy for every iftar (optional when there is a picture)" style="flex:1 1 260px" dir="auto"></div>' +
+        '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><img id="bnImgPrev" alt="" style="max-width:240px;max-height:80px;border-radius:8px;display:none"><button class="btn" id="bnImgChoose" type="button">Choose picture</button><input type="file" id="bnImgFile" accept="image/png,image/jpeg,image/webp" hidden><button class="btn" id="bnImgClear" type="button">Remove picture</button><span class="muted">Any JPG, PNG or WebP picture up to 10 MB (optional). You will move and zoom it inside the banner frame before it is used.</span></div>' +
+        '<div id="bnCrop" style="display:none;margin-top:8px"></div>' +
+        '<div class="row" style="margin-top:6px"><input type="text" id="bnUrl" maxlength="250" placeholder="https://… link when the banner is tapped (optional)" style="flex:1 1 240px"></div>' +
+        '<div class="row" style="margin-top:6px;gap:12px;align-items:center"><label>Order <input type="number" id="bnPos" min="0" max="99" style="width:70px"></label><label><input type="checkbox" id="bnActive"> Shown to members</label></div>' +
+        '<div style="margin-top:10px"><div class="muted">Preview, as members see it on a phone:</div><div id="bnPrev" style="width:340px;max-width:100%;margin-top:6px;background:#CAE7F1;border-radius:14px;overflow:hidden;color:#28303A;font-family:sans-serif"></div></div>' +
+        '<div class="row" style="margin-top:8px"><button class="btn strong" id="bnSave">Save banner</button><button class="btn" id="bnCancel">Cancel</button></div><div id="bnMsg" class="muted" style="margin-top:6px;font-weight:700"></div></div>';
+      $('bnKind').value = b ? b.kind : 'sponsor'; $('bnTitle').value = b ? b.title : ''; $('bnBody').value = b ? b.body : ''; $('bnUrl').value = b && b.link_url || '';
+      $('bnPos').value = b ? b.position : bnList.length; $('bnActive').checked = b ? b.active : true; bnImgShow(); bnPreview();
+      ['bnKind', 'bnTitle', 'bnBody', 'bnUrl'].forEach(function (id) { $(id).oninput = bnPreview; $(id).onchange = bnPreview; });
+      $('bnImgChoose').onclick = function () { $('bnImgFile').click(); };
+      $('bnImgFile').onchange = function () {
+        var f = this.files && this.files[0]; if (!f) return;
+        if (['image/png', 'image/jpeg', 'image/webp'].indexOf(f.type) < 0 || f.size > 10 * 1024 * 1024) { showErr($('ctlErr'), 'Choose a JPG, PNG or WebP picture of up to 10 MB.'); this.value = ''; return; }
+        var input = this, img = new Image(), objUrl = URL.createObjectURL(f);
+        img.onerror = function () { URL.revokeObjectURL(objUrl); showErr($('ctlErr'), 'That file could not be read as a picture.'); input.value = ''; };
+        img.onload = function () { showErr($('ctlErr'), ''); bnCrop(img, objUrl); input.value = ''; };
+        img.src = objUrl;
+      };
+      // Move and zoom a picture inside the 3 : 1 banner frame, then save the framed part as a 1200 x 400 picture.
+      function bnCrop(img, objUrl) {
+        var box = $('bnCrop'), W = Math.max(240, Math.min(720, box.parentNode.clientWidth - 4)), H = Math.round(W / 3);
+        var iw = img.naturalWidth, ih = img.naturalHeight, base = Math.max(W / iw, H / ih), zoom = 1, ox = (W - iw * base) / 2, oy = (H - ih * base) / 2;
+        box.style.display = '';
+        box.innerHTML = '<div class="muted">Drag the picture to move it. Use the slider to zoom. The frame is exactly what members see.</div>' +
+          '<canvas id="bnCv" width="' + W + '" height="' + H + '" style="display:block;margin-top:6px;border:2px solid #FFC107;border-radius:10px;cursor:grab;touch-action:none;max-width:100%"></canvas>' +
+          '<div class="row" style="margin-top:6px;gap:10px;align-items:center"><span class="muted">Zoom</span><input type="range" id="bnZoom" min="100" max="400" value="100" style="width:220px"><span class="muted" id="bnWarn"></span></div>' +
+          '<div class="row" style="margin-top:8px"><button class="btn strong" id="bnCropOk" type="button">Use this picture</button><button class="btn" id="bnCropNo" type="button">Cancel</button></div>';
+        var cv = $('bnCv'), ctx = cv.getContext('2d');
+        function scale() { return base * zoom; }
+        function clamp() { var sc = scale(); ox = Math.min(0, Math.max(W - iw * sc, ox)); oy = Math.min(0, Math.max(H - ih * sc, oy)); }
+        function draw() {
+          clamp(); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, W, H); ctx.drawImage(img, ox, oy, iw * scale(), ih * scale());
+          $('bnWarn').textContent = (W / scale()) < 900 ? 'Low resolution: this part of the picture may look blurry on phones.' : '';
+        }
+        var drag = null;
+        cv.onpointerdown = function (e) { drag = { x: e.clientX, y: e.clientY, ox: ox, oy: oy }; cv.setPointerCapture(e.pointerId); cv.style.cursor = 'grabbing'; };
+        cv.onpointermove = function (e) { if (!drag) return; var k = W / cv.getBoundingClientRect().width; ox = drag.ox + (e.clientX - drag.x) * k; oy = drag.oy + (e.clientY - drag.y) * k; draw(); };
+        cv.onpointerup = cv.onpointercancel = function () { drag = null; cv.style.cursor = 'grab'; };
+        $('bnZoom').oninput = function () {
+          var cx = (W / 2 - ox) / scale(), cy = (H / 2 - oy) / scale(); zoom = this.value / 100;
+          ox = W / 2 - cx * scale(); oy = H / 2 - cy * scale(); draw();
+        };
+        function close() { URL.revokeObjectURL(objUrl); box.style.display = 'none'; box.innerHTML = ''; }
+        $('bnCropNo').onclick = close;
+        $('bnCropOk').onclick = function () {
+          var out = document.createElement('canvas'); out.width = 1200; out.height = 400; var c2 = out.getContext('2d'), sc = scale();
+          c2.fillStyle = '#fff'; c2.fillRect(0, 0, 1200, 400); c2.drawImage(img, -ox / sc, -oy / sc, W / sc, H / sc, 0, 0, 1200, 400);
+          out.toBlob(function (blob) {
+            if (!blob) { showErr($('ctlErr'), 'The picture could not be prepared. Try another one.'); return; }
+            close(); bnUpload(new File([blob], 'banner.jpg', { type: 'image/jpeg' }));
+          }, 'image/jpeg', 0.9);
+        };
+        draw();
+      }
+      function bnUpload(f) {
+        sb.uploadMedia(f, me).then(function (path) { bnImg = path; bnImgShow(); bnPreview(); showErr($('ctlErr'), ''); }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
+      };
+      $('bnImgClear').onclick = function () { bnImg = null; $('bnImgFile').value = ''; bnImgShow(); bnPreview(); };
+    }
+    function cmpForm(c) {
+      cmpEdit = c || null;
+      var sel = c ? c.community_ids : [];
+      $('cmpForm').innerHTML = '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#ddd)"><b>' + (c ? 'Edit competition' : 'New competition') + '</b>' +
+        '<div class="row" style="margin-top:8px"><input type="text" id="cmpName" maxlength="60" placeholder="Name, e.g. Ramadan Cup 2027" style="flex:1 1 240px" dir="auto"></div>' +
+        '<div class="row" style="margin-top:8px;gap:10px"><label>Starts (Cairo time)<br><input type="datetime-local" id="cmpStart"></label><label>Ends (Cairo time)<br><input type="datetime-local" id="cmpEnd"></label></div>' +
+        '<div class="row" style="margin-top:8px"><label><input type="checkbox" id="cmpAll"> All communities take part</label></div>' +
+        '<div id="cmpPickWrap" style="margin-top:8px"><div class="muted">Communities taking part (hold Ctrl or Cmd to pick several):</div><select id="cmpPick" multiple size="8" style="width:100%;box-sizing:border-box">' + cmpComms.map(function (k) { return '<option value="' + k.id + '"' + (sel.indexOf(k.id) >= 0 ? ' selected' : '') + '>' + esc(k.name) + '</option>'; }).join('') + '</select></div>' +
+        '<div class="row" style="margin-top:8px"><label>Score <select id="cmpMode"><option value="total">Total likes of the community</option><option value="best_post">Likes of its best post</option></select></label></div>' +
+        '<div class="row" style="margin-top:10px"><button class="btn strong" id="cmpSave">Save</button><button class="btn" id="cmpClose">Close</button></div></div>';
+      if (c) { $('cmpName').value = c.name; $('cmpStart').value = cairoLocal(c.starts_at); $('cmpEnd').value = cairoLocal(c.ends_at); $('cmpAll').checked = c.all_communities; $('cmpMode').value = c.score_mode; }
+      $('cmpPickWrap').hidden = $('cmpAll').checked;
+      $('cmpAll').onchange = function () { $('cmpPickWrap').hidden = $('cmpAll').checked; };
+    }
+    function cmpSave(reason) {
+      var ids = Array.prototype.filter.call($('cmpPick').options, function (o) { return o.selected; }).map(function (o) { return o.value; });
+      if (!$('cmpStart').value || !$('cmpEnd').value) { showErr($('ctlErr'), 'Choose the start and the end.'); return; }
+      return rpc('admin_save_competition', { p_id: cmpEdit ? cmpEdit.id : null, p_name: $('cmpName').value, p_starts: cairoIso($('cmpStart').value), p_ends: cairoIso($('cmpEnd').value), p_all: $('cmpAll').checked, p_community_ids: ids, p_score_mode: $('cmpMode').value, p_reason: reason || null })
+        .then(function () { $('cmpForm').innerHTML = ''; cmpEdit = null; showErr($('ctlErr'), ''); loadCmp(); }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
     }
     function load() { return rpc('admin_get_controls').then(function (rows) { ctl = {}; rows.forEach(function (r) { ctl[r.key] = r.value; }); draw(); }); }
     function set(k, val, okText) { return rpc('admin_set_control', { p_key: k, p_value: val }).then(load).then(function () { if (okText) { var o = $('ctlOk'); o.textContent = okText; o.hidden = false; setTimeout(function () { o.hidden = true; }, 4000); } }).catch(function (e) { showErr($('ctlErr'), msg(e)); }); }
     v.onclick = function (e) {
       var p = e.target.closest('[data-pause]'), m = e.target.closest('[data-maint]'), mn = e.target.closest('[data-menu]');
-      if (mn) { if (on('menu_enabled') && !confirm('Turn the Menu tab off for everyone? Members will see the coming-soon message, cooks cannot post “Today’s menu” dishes, dishes that are open now end, and nobody can place new orders. Orders already placed continue. Posts, stories and rankings keep working.')) return; set('menu_enabled', !on('menu_enabled')); }
+      var md = e.target.closest('[data-mode]');
+      if (md) {
+        var m2 = md.getAttribute('data-mode');
+        if (m2 === mode()) return;
+        if (m2 !== 'on' && !confirm('Switch the Menu tab to Competition mode? Members see the competition countdown and ranking instead of dishes. Dishes open now end, cooks cannot post “Today’s menu” dishes and nobody can place new orders. Orders already placed continue.')) return;
+        set('menu_mode', m2);
+      }
+      var bc = e.target.closest('[data-cbanners]'), be = e.target.closest('[data-bedit]'), br = e.target.closest('[data-bremove]');
+      if (bc) { bnComp = cmps[+bc.getAttribute('data-cbanners')]; bnLoad(); }
+      if (e.target.id === 'bnClose') { $('bnPanel').innerHTML = ''; bnComp = null; }
+      if (e.target.id === 'bnNew') bnForm(null);
+      if (e.target.id === 'bnCancel') { $('bnForm').innerHTML = ''; bnEdit = null; }
+      if (be) bnForm(bnList[+be.getAttribute('data-bedit')]);
+      if (br) { var bx = bnList[+br.getAttribute('data-bremove')]; ask('Remove the banner “' + bx.title + '”?', { action: 'Remove banner' }).then(function (why) { if (why) return rpc('admin_remove_banner', { p_id: bx.id, p_reason: why }).then(function () { return bnLoad().then(loadCmp); }); }).catch(function (er) { showErr($('ctlErr'), msg(er)); }); }
+      if (e.target.id === 'bnSave') {
+        rpc('admin_save_banner', { p_id: bnEdit ? bnEdit.id : null, p_competition: bnComp.id, p_kind: $('bnKind').value, p_title: $('bnTitle').value, p_body: $('bnBody').value, p_url: $('bnUrl').value.trim() || null, p_image: bnImg || null, p_position: parseInt($('bnPos').value, 10) || 0, p_active: $('bnActive').checked })
+          .then(function () { showErr($('ctlErr'), ''); bnEdit = null; return bnLoad().then(loadCmp).then(function () { var m = $('bnForm'); if (m) m.innerHTML = '<div style="margin-top:8px;font-weight:700;color:#00796b">Banner saved. Press “Add banner” to add another.</div>'; }); }).catch(function (er) { var m = $('bnMsg'); if (m) { m.style.color = '#b00020'; m.textContent = 'Not saved: ' + msg(er); } showErr($('ctlErr'), msg(er)); });
+      }
+      if (e.target.id === 'cmpNew') cmpForm(null);
+      if (e.target.id === 'cmpClose') { $('cmpForm').innerHTML = ''; cmpEdit = null; }
+      var ce = e.target.closest('[data-cedit]'), cc = e.target.closest('[data-ccancel]');
+      if (ce) cmpForm(cmps[+ce.getAttribute('data-cedit')]);
+      if (cc) { var cx = cmps[+cc.getAttribute('data-ccancel')]; ask('Cancel “' + cx.name + '”?', { action: 'Cancel competition' }).then(function (why) { if (why) return rpc('admin_cancel_competition', { p_id: cx.id, p_reason: why }).then(loadCmp); }).catch(function (er) { showErr($('ctlErr'), msg(er)); }); }
+      if (e.target.id === 'cmpSave') {
+        if (cmpEdit && new Date(cmpEdit.starts_at) <= new Date()) ask('This competition has started. Why are you changing it?', { action: 'Save change' }).then(function (why) { if (why) return cmpSave(why); }); else cmpSave(null);
+      }
       if (e.target.id === 'ctlMenuMsgSave') set('menu_message', $('ctlMenuMsg').value.trim(), 'Saved.');
       if (e.target.id === 'ctlPayLinkSave') set('app_instapay_link', $('ctlPayLink').value.trim(), 'Saved. The pay screen ' + ($('ctlPayLink').value.trim() ? 'now has a “Pay in InstaPay” button.' : 'no longer has the “Pay in InstaPay” button.'));
       if (e.target.id === 'ctlPayAddrSave') set('app_instapay', $('ctlPayAddr').value.trim(), 'Saved. tabkheen A’s InstaPay address is now ' + ($('ctlPayAddr').value.trim() || '(empty)') + '.');

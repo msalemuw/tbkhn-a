@@ -19,6 +19,8 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - run: npm ci
       - run: npx tsc --noEmit
+      # Stops the update if any menu, ordering, pickup or payment screen or wording is back in the app.
+      - run: node scripts/check-no-menu.mjs
       # The commit message goes through an environment variable, so quotes in it cannot break the command.
       - run: eas update --branch preview --message "$MESSAGE" --non-interactive
         env:

@@ -177,6 +177,7 @@
   .photo input { position: absolute; width: 1px; height: 1px; opacity: 0; }
   .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; direction: ltr; }
   .chips button { border: 1.5px solid var(--navy); background: none; color: var(--navy); border-radius: 999px; padding: 6px 12px; font: 600 14px var(--sans); cursor: pointer; }
+  .chips button.on { background: var(--teal); border-color: var(--teal); }
   .loves { display: grid; gap: 8px; margin-top: 10px; }
   .loves button { border: 1.5px solid var(--light-blue); background: var(--white); color: var(--navy); border-radius: 14px; padding: 13px 14px; font: 600 16px var(--sans); text-align: start; cursor: pointer; }
   .loves button[aria-pressed="true"] { background: var(--teal); border-color: var(--teal); }
@@ -308,6 +309,21 @@
         <label class="f" for="creator" data-t="fCreator"></label>
         <select id="creator"></select>
 
+        <h3 class="sec" data-t="secAboutYou"></h3>
+        <p class="hint" data-t="aboutShared"></p>
+        <label class="f" for="aboutGender" data-t="fGender"></label>
+        <select id="aboutGender"></select>
+        <p class="hint" data-t="gReason"></p>
+        <label class="f" for="aboutYear" data-t="fYear"></label>
+        <select id="aboutYear"></select>
+        <p class="hint" data-t="yReason"></p>
+        <label class="f" for="aboutHousehold" data-t="fHousehold"></label>
+        <select id="aboutHousehold"></select>
+        <p class="hint" data-t="hReason"></p>
+        <label class="f" data-t="fDiet"></label>
+        <div class="chips" id="aboutDiet"></div>
+        <p class="hint" data-t="dReason"></p>
+
         <h3 class="sec" data-t="secPaid"></h3>
         <label class="f" for="instapay" data-t="fInstapay"></label>
         <div class="ltr"><input id="instapay" type="text" autocapitalize="none" autocorrect="off" maxlength="60" placeholder="nour@instapay"></div>
@@ -434,6 +450,7 @@
       optTypedPh: 'Type the name', errOptTyped: 'Please type the name of the community you want to add.',
       moreOpt: 'More details (optional): club, school, work, InstaPay',
       moreLater: 'A community is a group of neighbours: your club, Sahel compound, school or workplace. Join any that fit to see their cooks and posts. You can also do it anytime in the app.',
+secAboutYou: 'ABOUT YOU (OPTIONAL)', aboutShared: 'All optional. Used only to make recipes and posts fit you. Companies only ever see combined totals, never your name.', fGender: 'GENDER (OPTIONAL)', gFemale: 'Female', gMale: 'Male', gReason: 'Helps us show you dishes people like you enjoy.', fYear: 'YEAR YOU WERE BORN (OPTIONAL)', yReason: 'Only the year. Helps us suggest food for your age group.', fHousehold: 'PEOPLE YOU COOK FOR AT HOME (OPTIONAL)', hReason: 'This helps show you recipes with the right portions.', fDiet: 'HOW YOU EAT (OPTIONAL)', dReason: 'So we can show you food that fits how you eat.', preferNot: 'Prefer not to say', dVegetarian: 'Vegetarian', dVegan: 'Vegan', dGluten: 'Gluten free', dDairy: 'Dairy free', dLowCarb: 'Low carb', dNone: 'No special diet',
       secIg: 'YOUR INSTAGRAM', fIg: 'INSTAGRAM USERNAME OR LINK (OPTIONAL)', igHint: 'Shown on your profile so people who follow you there can find you here too.', errIg: 'That doesn’t look like an Instagram username or link.', fCreator: 'ARE YOU AN INFLUENCER / CREATOR? (OPTIONAL)', creatorYes: 'Yes', creatorNo: 'No',
       secPaid: 'GETTING PAID', fInstapay: 'INSTAPAY HANDLE (OPTIONAL)',
       instapayHint: 'Needed when you cook, so neighbours can pay you directly. Add it later if you like.',
@@ -502,6 +519,7 @@
       optTypedPh: 'اكتب الاسم', errOptTyped: 'اكتب اسم المجتمع اللي عايز تضيفه.',
       moreOpt: 'تفاصيل زيادة (اختياري): نادي، مدرسة، شغل، إنستاباي',
       moreLater: 'المجتمع هو مجموعة جيران: ناديك أو قريتك في الساحل أو مدرستك أو شغلك. انضم لأي واحد يناسبك علشان تشوف الطباخين والبوستات بتوعه. وتقدر تعمل كده في أي وقت من التطبيق.',
+secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. بنستخدمه بس عشان نعرضلك وصفات ومنشورات تناسبك. الشركات بتشوف إجماليات مجمّعة بس، ومش بتشوف اسمك أبدًا.', fGender: 'النوع (اختياري)', gFemale: 'أنثى', gMale: 'ذكر', gReason: 'بتساعدنا نعرضلك أطباق بيحبها ناس زيك.', fYear: 'سنة ميلادك (اختياري)', yReason: 'السنة بس. بتساعدنا نقترحلك أكل يناسب سنك.', fHousehold: 'عدد اللي بتطبخلهم في البيت (اختياري)', hReason: 'ده بيساعد نعرضلك وصفات بالكميات المناسبة.', fDiet: 'نظامك في الأكل (اختياري)', dReason: 'عشان نعرضلك أكل يناسب نظامك.', preferNot: 'أفضّل مقولش', dVegetarian: 'نباتي', dVegan: 'نباتي صرف', dGluten: 'من غير جلوتين', dDairy: 'من غير ألبان', dLowCarb: 'قليل الكربوهيدرات', dNone: 'من غير نظام خاص',
       secIg: 'إنستجرامك', fIg: 'اسم المستخدم أو لينك إنستجرام (اختياري)', igHint: 'بيظهر على بروفايلك عشان اللي بيتابعوك هناك يلاقوك هنا كمان.', errIg: 'ده مش شكل اسم مستخدم أو لينك إنستجرام.', fCreator: 'هل أنت انفلونسر / كرييتور؟ (اختياري)', creatorYes: 'أيوه', creatorNo: 'لا',
       secPaid: 'استلام الفلوس', fInstapay: 'حساب إنستاباي (اختياري)',
       instapayHint: 'محتاجه لما تطبخ، عشان جيرانك يدفعولك على طول. تقدر تضيفه بعدين.',
@@ -753,7 +771,7 @@
       $('skip').hidden = part !== 3; $('back').hidden = part === 1;
       // Card visitors join Shooting Club on this last step, so it can't be skipped past the club.
       $('cardClubNote').hidden = true; if (CARD_SC) $('cardClubNote').textContent = t('cardClubNote');
-      fillCountries(); fillGovernorates(); fillAreas(); fillOptional(); fillHeard(); fillCreator(); renderUsername(); }
+      fillCountries(); fillGovernorates(); fillAreas(); fillOptional(); fillHeard(); fillCreator(); fillAbout(); renderUsername(); }
     if (state.step === 'done' && state.profile) {
       $('doneTitle').textContent = t(state.returning ? 'doneTitleBack' : 'doneTitle')(state.profile.username);
       store('tabkheen.doneUser', state.profile.username);
@@ -1057,6 +1075,38 @@
   function fillCreator() {
     fillSelect($('creator'), [{ value: '', label: t('choose') }, { value: 'yes', label: t('creatorYes') }, { value: 'no', label: t('creatorNo') }], $('creator').value);
   }
+  // About you (optional): same four questions and lists as the app (src/lib/about-you.ts).
+  var DIET_VALUES = [['vegetarian', 'dVegetarian'], ['vegan', 'dVegan'], ['gluten_free', 'dGluten'], ['dairy_free', 'dDairy'], ['low_carb', 'dLowCarb'], ['none', 'dNone']];
+  var aboutDiet = [];
+  function fillAbout() {
+    fillSelect($('aboutGender'), [{ value: '', label: t('preferNot') }, { value: 'female', label: t('gFemale') }, { value: 'male', label: t('gMale') }], $('aboutGender').value);
+    var years = [{ value: '', label: t('preferNot') }], top = new Date().getFullYear() - 13;
+    for (var y = top; y >= 1930; y--) years.push({ value: String(y), label: String(y) });
+    fillSelect($('aboutYear'), years, $('aboutYear').value);
+    var hh = [{ value: '', label: t('preferNot') }];
+    for (var n = 1; n <= 8; n++) hh.push({ value: String(n), label: n === 8 ? '8+' : String(n) });
+    fillSelect($('aboutHousehold'), hh, $('aboutHousehold').value);
+    var box = $('aboutDiet'); box.innerHTML = '';
+    DIET_VALUES.forEach(function (d) {
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = t(d[1]);
+      b.setAttribute('aria-pressed', aboutDiet.indexOf(d[0]) !== -1 ? 'true' : 'false');
+      if (aboutDiet.indexOf(d[0]) !== -1) b.className = 'on';
+      b.addEventListener('click', function () {
+        if (d[0] === 'none') aboutDiet = aboutDiet.indexOf('none') !== -1 ? [] : ['none'];
+        else { aboutDiet = aboutDiet.filter(function (x) { return x !== 'none'; }); aboutDiet = aboutDiet.indexOf(d[0]) !== -1 ? aboutDiet.filter(function (x) { return x !== d[0]; }) : aboutDiet.concat(d[0]); }
+        fillAbout();
+      });
+      box.appendChild(b);
+    });
+  }
+  function aboutRow() {
+    return {
+      gender: $('aboutGender').value || null,
+      birth_year: $('aboutYear').value ? Number($('aboutYear').value) : null,
+      household_size: $('aboutHousehold').value ? Number($('aboutHousehold').value) : null,
+      diet: aboutDiet.length ? aboutDiet : null
+    };
+  }
   function fillHeard() {
     // "A friend" is preselected, the same as the app; there is no "prefer not to say".
     var cur = $('heard').value || (prefillHeard && prefillHeard.heard) || 'friend';
@@ -1325,6 +1375,7 @@
     })).then(function () {
       var row = { instagram_url: igUrl, instapay_handle: $('instapay').value.trim() || null };
       if ($('creator').value === 'yes') row.is_creator = true;
+      var ab = aboutRow(); Object.keys(ab).forEach(function (k) { row[k] = ab[k]; }); row.about_done_at = new Date().toISOString();
       var heard3 = heardRow(); Object.keys(heard3).forEach(function (k) { row[k] = heard3[k]; });
       return sb.update('profiles', 'id=eq.' + uid, row);
     }).then(function (res) {
@@ -1332,6 +1383,8 @@
       var chosen = OPTIONAL.map(function (k) { var v = $('opt-' + k).value; return state.communities.filter(function (c) { return c.id === v; })[0]; }).concat(typedOptional);
       return join(chosen);
     }).then(function (n) {
+      var abt = aboutRow();
+      logFunnel(abt.gender || abt.birth_year || abt.household_size || abt.diet ? 'about_saved' : 'about_skipped', { gender: !!abt.gender, birth_year: !!abt.birth_year, household: !!abt.household_size, diet: !!abt.diet });
       logFunnel('extras_saved', { communities: n });
       markExtrasDone(uid);
       state.step = 'done'; render();
@@ -1354,7 +1407,7 @@
     return /^[A-Za-z0-9._-]{1,60}$/.test(h) ? 'https://instagram.com/' + h : undefined;
   }
   // Marks step 3 as reached (saved or skipped) for the admin. Best effort: it never blocks the person.
-  function markExtrasDone(uid) { sb.update('profiles', 'id=eq.' + uid, { extras_done_at: new Date().toISOString() }).then(function () {}, function () {}); }
+  function markExtrasDone(uid) { sb.update('profiles', 'id=eq.' + uid, { extras_done_at: new Date().toISOString(), about_done_at: new Date().toISOString() }).then(function () {}, function () {}); }
   $('skip').addEventListener('click', function () {
     logFunnel('extras_skipped');
     markExtrasDone(state.user.id);

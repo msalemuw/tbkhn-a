@@ -14,7 +14,7 @@ type IconName = ComponentProps<typeof MaterialIcons>['name'];
 // so the bar does not disappear there. Tapping one goes back to that tab.
 const TABS: { href: '/home' | '/menu' | '/post' | '/search' | '/profile'; title: string; icon: IconName }[] = [
   { href: '/home', title: 'Home', icon: 'home' },
-  { href: '/menu', title: 'Menu', icon: 'restaurant-menu' },
+  { href: '/menu', title: 'Competition', icon: 'emoji-events' },
   { href: '/post', title: 'Post', icon: 'add-box' },
   { href: '/search', title: 'Search', icon: 'search' },
   { href: '/profile', title: 'Profile', icon: 'person' },

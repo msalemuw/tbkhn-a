@@ -1,23 +1,50 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { fonts, ui } from '@/constants/theme';
 import type { Badge } from '@/lib/rankings';
 
-/** Rank pill from the design: "#1 in Mohandeseen" (rating x orders) or "#1 Likes · Mohandeseen". Tap opens the community. */
+function open(id: string) {
+  router.push({ pathname: '/community/[id]', params: { id } });
+}
+
+/** Rank pill: "#1 · Mohandeseen" (most liked in that community). Tap opens the community. */
 export function RankBadge({ badge }: { badge: Badge }) {
-  const label = badge.kind === 'likes' ? `#${badge.rank} Likes · ${badge.community}` : `#${badge.rank} in ${badge.community}`;
+  const label = `#${badge.rank} · ${badge.community}`;
   return (
-    <Pressable
-      style={styles.pill}
-      onPress={() => router.push({ pathname: '/community/[id]', params: { id: badge.communityId } })}
-      accessibilityRole="button"
-      accessibilityLabel={label}>
-      <MaterialIcons name={badge.kind === 'likes' ? 'favorite' : badge.rank === 1 ? 'workspace-premium' : 'military-tech'} size={13} color={ui.deepTeal} />
+    <Pressable style={styles.pill} onPress={() => open(badge.communityId)} accessibilityRole="button" accessibilityLabel={label}>
+      <MaterialIcons name="favorite" size={13} color={ui.deepTeal} />
       <Text style={styles.text} numberOfLines={1}>{label}</Text>
     </Pressable>
+  );
+}
+
+/** A profile's ranks: communities with the same rank share one pill on one line, "#1 · Ahly Club · Ballah"; each name opens its community. */
+export function RankBadges({ badges }: { badges: Badge[] }) {
+  const byRank = new Map<number, Badge[]>();
+  for (const b of badges) byRank.set(b.rank, [...(byRank.get(b.rank) ?? []), b]);
+  return (
+    <>
+      {[...byRank.entries()].sort((a, b) => a[0] - b[0]).map(([rank, list]) =>
+        list.length === 1 ? (
+          <RankBadge key={rank} badge={list[0]} />
+        ) : (
+          <View key={rank} style={styles.pill} accessibilityLabel={`#${rank} · ${list.map((b) => b.community).join(' · ')}`}>
+            <MaterialIcons name="favorite" size={13} color={ui.deepTeal} />
+            <Text style={styles.text} numberOfLines={1}>
+              {`#${rank}`}
+              {list.map((b) => (
+                <Text key={b.communityId} onPress={() => open(b.communityId)} style={styles.text}>
+                  {` · ${b.community}`}
+                </Text>
+              ))}
+            </Text>
+          </View>
+        ),
+      )}
+    </>
   );
 }
 

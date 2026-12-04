@@ -59,7 +59,8 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "check:menu": "node scripts/check-no-menu.mjs"
   },
   "private": true
 }

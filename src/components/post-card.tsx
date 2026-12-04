@@ -5,20 +5,20 @@ import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { impressionSlide } from '@/lib/impressions';
 import { Text } from '@/components/text';
-import { FlipIcon } from '@/components/flip-icon';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { RankBadge } from '@/components/rank-badge';
 import { RecipeSheet } from '@/components/recipe-sheet';
 import { colors, fonts, ui } from '@/constants/theme';
-import { useMenuOff } from '@/lib/app-status';
 import type { FeedPost } from '@/lib/feed';
 import { fmtAgo, fmtLive } from '@/lib/format';
 import { mediaUrl, personName } from '@/lib/posts';
 import type { Badge } from '@/lib/rankings';
 import { CriticBadge } from '@/lib/critics';
 import { VerifiedTick } from '@/lib/verified';
+import { track } from '@/lib/track';
 
 /** One signature-dish post in the Home feed (design s6): cook line, photo, caption, likes, comments, share. */
 export function PostCard({
@@ -61,7 +61,6 @@ export function PostCard({
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
   const [recipeOpen, setRecipeOpen] = useState(false);
-  const menuOff = useMenuOff();
   // Double-tap the photo to like, like Instagram: a heart pops up on the photo. It only likes; the heart button below is what unlikes.
   const lastTap = useRef(0);
   const [pop] = useState(() => new Animated.Value(0));
@@ -122,20 +121,15 @@ export function PostCard({
             <CriticBadge id={post.author_id} />
           </Pressable>
           {badges?.map((b) => <RankBadge key={b.kind} badge={b} />)}
+          {post.area ? (
+            <View style={styles.areaRow}>
+              <MaterialIcons name="place" size={14} color={colors.teal} />
+              <Text style={styles.areaText} numberOfLines={1}>{post.area}</Text>
+            </View>
+          ) : null}
           <Text style={styles.meta} numberOfLines={1}>
-            {post.rating != null ? `★ ${post.rating.toFixed(1)} · ` : ''}
             {meta}
           </Text>
-          {post.cookingDishId && !menuOff ? (
-            <Pressable
-              style={styles.cooking}
-              onPress={() => router.push({ pathname: '/dish/[id]', params: { id: post.cookingDishId! } })}
-              accessibilityRole="link">
-              <MaterialIcons name="soup-kitchen" size={15} color={ui.deep} />
-              <Text style={styles.cookingText}>See today’s menu</Text>
-              <FlipIcon name="chevron-right" size={16} color={ui.deep} />
-            </Pressable>
-          ) : null}
         </View>
         <FollowButton id={post.author_id} />
         <Pressable onPress={onMore} hitSlop={10} accessibilityLabel="More">
@@ -149,7 +143,12 @@ export function PostCard({
             pagingEnabled
             showsHorizontalScrollIndicator={false}
             style={styles.carousel}
-            onMomentumScrollEnd={(e) => slideW && setSlide(Math.round(e.nativeEvent.contentOffset.x / slideW))}
+            onMomentumScrollEnd={(e) => {
+              if (!slideW) return;
+              const k = Math.round(e.nativeEvent.contentOffset.x / slideW);
+              setSlide(k);
+              impressionSlide('post', post.id, k);
+            }}
             scrollEventThrottle={16}>
             {photos.map((uri, i) => (
               <Pressable key={uri} onPress={(e) => onPhotoTap(e.nativeEvent.timestamp, i)} accessible={false}>
@@ -194,7 +193,7 @@ export function PostCard({
           <Ionicons name="arrow-redo-outline" size={26} color={ui.deep} />
         </Pressable>
         {post.recipe ? (
-          <Pressable style={styles.recipePill} onPress={() => setRecipeOpen(true)} hitSlop={6} accessibilityRole="button" accessibilityLabel="Show the recipe">
+          <Pressable style={styles.recipePill} onPress={() => { track('recipe_open', { type: 'post', id: post.id }); setRecipeOpen(true); }} hitSlop={6} accessibilityRole="button" accessibilityLabel="Show the recipe">
             <MaterialIcons name="menu-book" size={15} color={colors.white} />
             <Text style={styles.recipePillText}>Recipe</Text>
           </Pressable>
@@ -247,6 +246,8 @@ const styles = StyleSheet.create({
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 15, color: ui.deep },
   meta: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.muted },
+  areaRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
+  areaText: { fontFamily: fonts.bold, fontSize: 13, color: ui.deep },
   cooking: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2, alignSelf: 'flex-start' },
   cookingText: { fontFamily: fonts.extraBold, fontSize: 13, color: ui.deep },
   photoWrap: { marginTop: 10 },

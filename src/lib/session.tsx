@@ -18,6 +18,11 @@ export type MyProfile = {
   facebook_url: string | null;
   tiktok_url: string | null;
   is_creator?: boolean | null;
+  gender?: 'female' | 'male' | null;
+  birth_year?: number | null;
+  household_size?: number | null;
+  diet?: string[] | null;
+  about_done_at?: string | null;
   lang: 'en' | 'ar';
 };
 
