@@ -1,14 +1,29 @@
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GrabHandle } from '@/components/grab-handle';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
+import { type FoodIndex, loadFoodIndex, unitName } from '@/lib/food';
 import type { Recipe } from '@/lib/recipe';
 
 /** The recipe of a post as a bottom sheet: servings and time, ingredients, then numbered steps. */
 export function RecipeSheet({ recipe, visible, onClose }: { recipe: Recipe; visible: boolean; onClose: () => void }) {
   const { height } = useWindowDimensions();
+  // Amounts and units picked with the ingredient search are shown with the ingredient; the unit names come from the lists on the phone.
+  const [index, setIndex] = useState<FoodIndex | null>(null);
+  const hasAmounts = !!recipe.quantities?.some(Boolean) || !!recipe.unit_ids?.some(Boolean);
+  useEffect(() => {
+    if (visible && hasAmounts) loadFoodIndex().then(setIndex);
+  }, [visible, hasAmounts]);
+  const amountOf = (i: number): { before: string; after: string } => {
+    const qty = recipe.quantities?.[i] ?? '';
+    const unit = index?.units.get(recipe.unit_ids?.[i] ?? '');
+    // "to taste" and "as needed" go after the name; a number with a unit goes before it.
+    if (unit && unit.dimension === 'qualitative') return { before: '', after: ` · ${unitName(unit)}` };
+    return { before: [qty, unit ? unitName(unit) : ''].filter(Boolean).join(' '), after: '' };
+  };
   const facts = [recipe.servings, recipe.minutes].filter(Boolean).join(' · ');
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
@@ -26,7 +41,9 @@ export function RecipeSheet({ recipe, visible, onClose }: { recipe: Recipe; visi
               <View style={styles.row}>
                 <View style={styles.bullet} />
                 <Text verbatim style={styles.body}>
+                  {amountOf(i).before ? `${amountOf(i).before} ` : ''}
                   {x}
+                  {amountOf(i).after}
                   {recipe.brands[i] ? <Text verbatim style={styles.brand}>{`  ·  ${recipe.brands[i]}`}</Text> : null}
                 </Text>
               </View>

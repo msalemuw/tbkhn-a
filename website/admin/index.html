@@ -460,6 +460,7 @@
     reports: { label: 'Reports', render: viewReports },
     members: { label: 'Members', render: viewMembers },
     areas: { label: 'Area review', render: viewAreaReview },
+    food: { label: 'Food data', render: viewFood },
     verification: { label: 'Verification', render: viewVerification },
     rankings: { label: 'Rankings', render: viewRankings },
     orders: { label: 'Orders', render: viewOrders },
@@ -524,6 +525,87 @@
       rpc('admin_set_member_area', { p_user: rows[i].user_id, p_area: id, p_reason: 'Area review' }).then(load).catch(function (er) { showErr($('arErr'), msg(er)); });
     };
     return load();
+  }
+
+  // Food data: the ingredient and brand master lists, the search switch, and the words members typed that nothing matched.
+  function viewFood(v) {
+    var rows = [], cats = [], editing = null;
+    v.innerHTML = '<h2>Food data</h2>' +
+      '<div class="card"><div id="fdSum" class="muted">Loading…</div>' +
+      '<div class="row" style="margin-top:8px;gap:8px"><b class="grow">Ingredient search in the recipe screen</b><span id="fdFlag" class="muted"></span><button class="btn strong" id="fdToggle" hidden></button></div>' +
+      '<p class="muted" style="margin:6px 0 0">Off means members see the recipe screen exactly as before. Turn it on only after the catalogue is loaded.</p></div>' +
+      (role === 'owner' ? '<div class="card"><b>Load the catalogue file</b><p class="muted" style="margin:6px 0">Choose the catalogue file (.json) from your computer. Safe to load again: the same items are updated, nothing is deleted, and items you edited are kept.</p>' +
+        '<input type="file" id="fdFile" accept=".json,application/json"><div id="fdProg" class="muted" style="margin-top:6px"></div></div>' : '') +
+      '<div class="card"><div class="row"><b class="grow">Words members typed that nothing matched</b>' + (canAct() ? '<button class="btn" id="fdExact">Approve all exact matches</button>' : '') + '</div>' +
+      '<p class="muted" style="margin:6px 0">Suggestions are only suggestions. Nothing is applied until you tap. “Exact matches” approves only words that match one item exactly.</p><div id="fdErr" class="err" hidden></div><div id="fdList"></div></div>';
+    function sum() {
+      return Promise.all([rpc('admin_food_summary'), rpc('admin_get_controls')]).then(function (r) {
+        var s = r[0] || {}, on = false;
+        (r[1] || []).forEach(function (c) { if (c.key === 'ingredient_search') on = c.value === true; });
+        $('fdSum').innerHTML = esc(s.ingredients || 0) + ' ingredients · ' + esc(s.aliases || 0) + ' spellings · ' + esc(s.brands || 0) + ' brands · ' + esc(s.units || 0) + ' units. Recipe lines: ' + esc(s.lines_confirmed || 0) + ' matched, ' + esc(s.lines_pending || 0) + ' waiting for review, ' + esc(s.lines_legacy || 0) + ' older lines kept as typed.';
+        $('fdFlag').textContent = on ? 'ON' : 'OFF';
+        var b = $('fdToggle'); b.hidden = role !== 'owner'; b.textContent = on ? 'Turn off' : 'Turn on'; b.onclick = function () {
+          showErr($('fdErr'), ''); rpc('admin_set_control', { p_key: 'ingredient_search', p_value: !on }).then(sum).catch(function (e) { showErr($('fdErr'), msg(e)); });
+        };
+      });
+    }
+    function draw() {
+      counts.food = rows.length; renderTabs();
+      $('fdList').innerHTML = rows.length ? rows.map(function (r, i) {
+        var sug = r.suggestion_id ? '<div class="muted" dir="auto">Suggestion: ' + esc(r.suggestion_name) + ' (' + Math.round(r.suggestion_score * 100) + '% alike)</div>' : '<div class="muted">No suggestion.</div>';
+        var form = editing === i ? '<div class="row" style="margin-top:8px;gap:8px"><input id="fdEn' + i + '" placeholder="English name" maxlength="80" style="flex:1 1 160px">' +
+          (r.kind === 'ingredient' ? '<input id="fdAr' + i + '" placeholder="Arabic name" maxlength="80" dir="rtl" style="flex:1 1 160px"><select id="fdCat' + i + '" style="flex:1 1 160px"><option value="">Category…</option>' + cats.map(function (c) { return '<option value="' + esc(c[0]) + '">' + esc(c[1]) + '</option>'; }).join('') + '</select>' : '<input id="fdAr' + i + '" placeholder="Arabic name (optional)" maxlength="80" dir="rtl" style="flex:1 1 160px">') +
+          '<button class="btn strong" data-new="' + i + '">Add</button><button class="btn" data-cancel="1">Cancel</button></div>' : '';
+        return '<div class="card"><div class="row"><b class="grow" dir="auto">' + esc(r.sample_text) + '</b><span class="chip">' + (r.kind === 'brand' ? 'Brand' : 'Ingredient') + '</span><span class="muted">' + esc(r.lines) + ' line' + (r.lines === 1 ? '' : 's') + ' · ' + esc(r.posts) + ' recipe' + (r.posts === 1 ? '' : 's') + '</span></div>' + sug +
+          (canAct() ? '<div class="row" style="margin-top:8px;gap:8px">' + (r.suggestion_id ? '<button class="btn strong" data-alias="' + i + '">Same as suggestion</button>' : '') + '<button class="btn" data-newform="' + i + '">Add as new</button><button class="btn" data-reject="' + i + '">Ignore</button></div>' : '') + form + '</div>';
+      }).join('') : '<p class="muted">Nothing is waiting. Words members type that match nothing will appear here.</p>';
+    }
+    function load() { return rpc('admin_food_review').then(function (r) { rows = r || []; draw(); }).catch(fail); }
+    function answer(i, action, target, en, ar, cat) {
+      showErr($('fdErr'), '');
+      return rpc('admin_food_resolve', { p_kind: rows[i].kind, p_key: rows[i].text_key, p_action: action, p_target: target || null, p_new_en: en || null, p_new_ar: ar || null, p_new_category: cat || null, p_reason: 'Food data review' })
+        .then(function () { editing = null; return Promise.all([load(), sum()]); }).catch(function (e) { showErr($('fdErr'), msg(e)); });
+    }
+    v.onclick = function (e) {
+      var t = e.target.closest('button'); if (!t) return;
+      if (t.id === 'fdExact') { showErr($('fdErr'), ''); rpc('admin_food_approve_exact').then(function () { return Promise.all([load(), sum()]); }).catch(function (er) { showErr($('fdErr'), msg(er)); }); return; }
+      if (t.hasAttribute('data-alias')) { var a = +t.getAttribute('data-alias'); answer(a, 'alias', rows[a].suggestion_id); }
+      else if (t.hasAttribute('data-reject')) answer(+t.getAttribute('data-reject'), 'reject');
+      else if (t.hasAttribute('data-newform')) { editing = +t.getAttribute('data-newform'); draw(); }
+      else if (t.hasAttribute('data-cancel')) { editing = null; draw(); }
+      else if (t.hasAttribute('data-new')) { var n = +t.getAttribute('data-new'); answer(n, 'new', null, $('fdEn' + n).value, $('fdAr' + n).value, $('fdCat' + n) ? $('fdCat' + n).value : null); }
+    };
+    // Loading the file: the catalogue is sent one table at a time, in an order that keeps every reference valid.
+    var file = $('fdFile');
+    if (file) file.onchange = function () {
+      var f = file.files[0]; if (!f) return;
+      var prog = $('fdProg'); prog.textContent = 'Reading the file…';
+      var rd = new FileReader();
+      rd.onerror = function () { prog.textContent = 'Could not read that file.'; };
+      rd.onload = function () {
+        var j; try { j = JSON.parse(rd.result); } catch (er) { prog.textContent = 'That is not a catalogue file (not valid JSON).'; return; }
+        if (j && j.catalogue) j = j.catalogue;
+        if (!j || !Array.isArray(j.ingredients) || !Array.isArray(j.ingredient_aliases) || !Array.isArray(j.categories)) { prog.textContent = 'That file does not look like the Tabkheen A catalogue.'; return; }
+        var ing = j.ingredients.map(function (x) { var c = {}; Object.keys(x).forEach(function (k) { if (k !== 'parent_ingredient_id') c[k] = x[k]; }); return c; });
+        var parents = j.ingredients.filter(function (x) { return x.parent_ingredient_id; }).map(function (x) { return { ingredient_id: x.ingredient_id, parent_ingredient_id: x.parent_ingredient_id }; });
+        var steps = [['categories', j.categories], ['measurement_units', j.measurement_units || []], ['ingredients', ing], ['ingredient_parents', parents], ['companies', j.companies || []], ['brands', j.brands || []],
+          ['ingredient_aliases', j.ingredient_aliases], ['ingredient_relationships', j.ingredient_relationships || []], ['ingredient_redirects', j.ingredient_redirects || []], ['ingredient_units', j.ingredient_units || []],
+          ['brand_aliases', j.brand_aliases || []], ['brand_ingredient_candidates', j.brand_ingredient_candidates || []]];
+        var total = steps.reduce(function (n, s) { return n + s[1].length; }, 0), sent = 0;
+        file.disabled = true;
+        (function next(si, off) {
+          if (si >= steps.length) { prog.textContent = 'Done: ' + sent + ' rows loaded.'; file.disabled = false; file.value = ''; sum(); return; }
+          var rowsOf = steps[si][1];
+          if (off >= rowsOf.length) return next(si + 1, 0);
+          var chunk = rowsOf.slice(off, off + 600);
+          prog.textContent = 'Loading ' + steps[si][0].replace(/_/g, ' ') + '… ' + Math.round(sent * 100 / total) + '%';
+          rpc('admin_food_import', { p_table: steps[si][0], p_rows: chunk }).then(function () { sent += chunk.length; next(si, off + 600); })
+            .catch(function (er) { prog.textContent = 'Stopped at ' + steps[si][0].replace(/_/g, ' ') + ': ' + msg(er) + ' Nothing is lost; you can load the file again.'; file.disabled = false; });
+        })(0, 0);
+      };
+      rd.readAsText(f);
+    };
+    return Promise.all([sum(), rpc('food_index', { p_since: 0 }).then(function (x) { cats = (x && x.categories) || []; }).catch(function () { cats = []; }), load()]);
   }
 
   // Overview: tiles, daily chart, and who the members are
