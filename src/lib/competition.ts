@@ -20,6 +20,27 @@ export type Competition = {
   banners: Banner[];
 };
 
+export type CompetitionRules = {
+  id: string;
+  name: string;
+  starts_at: string;
+  ends_at: string;
+  results_at: string | null;
+  organizer: string | null;
+  min_age: number | null;
+  contact: string | null;
+  prize: string | null;
+  rules_en: string | null;
+  rules_ar: string | null;
+};
+
+/** The official rules of one competition (written in the admin page). */
+export async function fetchCompetitionRules(id: string): Promise<CompetitionRules | null> {
+  const { data, error } = await supabase.rpc('competition_rules', { p_id: id });
+  if (error || !data) return null;
+  return data as CompetitionRules;
+}
+
 export type MemberRow = { user_id: string; username: string | null; display_name: string | null; avatar_path: string | null; rank: number; score: number; post_id?: string | null };
 export type TopMember = MemberRow & { community_id: string; community_name: string };
 export type CommunityTop = { community_id: string; community_name: string; rank: number | null; score: number; top: MemberRow[] };

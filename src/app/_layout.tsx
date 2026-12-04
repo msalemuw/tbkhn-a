@@ -92,7 +92,6 @@ export default function RootLayout() {
         <Stack.Screen name="add-photo" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="story/[id]" options={{ presentation: 'fullScreenModal', animation: 'fade' }} />
         <Stack.Screen name="blocked" />
-        <Stack.Screen name="location" options={{ presentation: 'modal' }} />
         <Stack.Screen name="cook/[id]" />
         <Stack.Screen name="post/[id]" />
         <Stack.Screen name="community/[id]" />
@@ -105,6 +104,7 @@ export default function RootLayout() {
         <Stack.Screen name="saved" />
         <Stack.Screen name="my-rankings" />
         <Stack.Screen name="competition-communities" />
+        <Stack.Screen name="competition-rules" />
         <Stack.Screen name="chat/[id]" />
       </Stack>
       <LiveAlerts />

@@ -92,6 +92,11 @@ export function CompetitionView() {
         <Text style={styles.moreText}>{t('Rankings per community')}</Text>
         <MaterialIcons name="chevron-right" size={22} color={colors.navy} />
       </Pressable>
+      <Pressable style={styles.more} onPress={() => router.push({ pathname: '/competition-rules', params: { id: comp.id } })} accessibilityRole="button">
+        <MaterialIcons name="gavel" size={20} color={colors.navy} />
+        <Text style={styles.moreText}>{t('Competition rules')}</Text>
+        <MaterialIcons name="chevron-right" size={22} color={colors.navy} />
+      </Pressable>
       {!upcoming && !running && members[0] ? <Text style={styles.winner}>{t('{name} wins', { name: personName(asPerson(members[0])) })}</Text> : null}
       <Lists nextUp={nextUp} old={old} holders={holders} />
     </ScrollView>

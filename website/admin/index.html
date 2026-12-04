@@ -720,7 +720,7 @@
           var canEdit = owner && (c.state === 'upcoming' || c.state === 'running');
           return '<div class="row" style="padding:6px 0;border-top:1px solid var(--line,#ddd)"><div class="grow"><b>' + esc(c.name) + '</b> <span class="tag">' + c.state.toUpperCase() + '</span>' +
             '<div class="muted">' + esc(when(c.starts_at)) + ' → ' + esc(when(c.ends_at)) + ' (Cairo) · ' + (c.all_communities ? 'all communities' : c.community_ids.length + ' communities') + ' · ' + (c.score_mode === 'best_post' ? 'best post' : 'total likes') + ' · ' + c.banner_count + ' banner' + (c.banner_count === 1 ? '' : 's') + '</div></div>' +
-            (owner && c.state !== 'ended' && c.state !== 'cancelled' ? '<button class="btn" data-cbanners="' + i + '">Banners</button>' : '') + (canEdit ? '<button class="btn" data-cedit="' + i + '">Edit</button><button class="btn danger" data-ccancel="' + i + '">Cancel</button>' : '') + '</div>';
+            (owner && c.state !== 'ended' && c.state !== 'cancelled' ? '<button class="btn" data-cbanners="' + i + '">Banners</button>' : '') + (owner && c.state !== 'ended' && c.state !== 'cancelled' ? '<button class="btn" data-crules="' + i + '">Rules</button>' : '') + (canEdit ? '<button class="btn" data-cedit="' + i + '">Edit</button><button class="btn danger" data-ccancel="' + i + '">Cancel</button>' : '') + '</div>';
         }).join('') : '<div class="muted">No competitions yet.</div>';
       }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
     }
@@ -827,6 +827,29 @@
       $('cmpPickWrap').hidden = $('cmpAll').checked;
       $('cmpAll').onchange = function () { $('cmpPickWrap').hidden = $('cmpAll').checked; };
     }
+    var rulesEdit = null;
+    function rulesForm(c) {
+      rpc('competition_rules', { p_id: c.id }).then(function (r) {
+        rulesEdit = c;
+        $('cmpForm').innerHTML = '<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line,#ddd)"><b>Rules of ' + esc(c.name) + '</b>' +
+          '<div class="muted">Members read exactly this in the app (Competition tab, Competition rules), next to the start and end dates. Empty fields are not shown. The line “Apple is not a sponsor of, and is not involved in, this competition.” is always added.</div>' +
+          '<div class="row" style="margin-top:8px"><label>Organizer (who runs the competition)<br><input type="text" id="rlOrg" maxlength="120" style="width:100%;box-sizing:border-box" dir="auto"></label></div>' +
+          '<div class="row" style="margin-top:8px;gap:10px"><label>Minimum age to win<br><input type="number" id="rlAge" min="13" max="99" style="width:90px"></label><label>Winners announced (Cairo time)<br><input type="datetime-local" id="rlRes"></label></div>' +
+          '<div class="row" style="margin-top:8px"><label>How winners are contacted<br><input type="text" id="rlContact" maxlength="300" style="width:100%;box-sizing:border-box" dir="auto"></label></div>' +
+          '<div class="row" style="margin-top:8px"><label>Prize<br><input type="text" id="rlPrize" maxlength="500" style="width:100%;box-sizing:border-box" dir="auto"></label></div>' +
+          '<div class="row" style="margin-top:8px"><label>Full rules, English<br><textarea id="rlEn" rows="8" maxlength="6000" style="width:100%;box-sizing:border-box"></textarea></label></div>' +
+          '<div class="row" style="margin-top:8px"><label>Full rules, Arabic<br><textarea id="rlAr" rows="8" maxlength="6000" style="width:100%;box-sizing:border-box" dir="rtl"></textarea></label></div>' +
+          '<div class="row" style="margin-top:10px"><button class="btn strong" id="rlSave">Save rules</button><button class="btn" id="cmpClose">Close</button></div></div>';
+        $('rlOrg').value = r.organizer || ''; $('rlAge').value = r.min_age || ''; $('rlRes').value = r.results_at ? cairoLocal(r.results_at) : '';
+        $('rlContact').value = r.contact || ''; $('rlPrize').value = r.prize || ''; $('rlEn').value = r.rules_en || ''; $('rlAr').value = r.rules_ar || '';
+      }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
+    }
+    function rulesSave(reason) {
+      var age = $('rlAge').value.trim();
+      return rpc('admin_save_competition_rules', { p_id: rulesEdit.id, p_organizer: $('rlOrg').value, p_min_age: age ? parseInt(age, 10) : null, p_contact: $('rlContact').value, p_prize: $('rlPrize').value,
+        p_rules_en: $('rlEn').value, p_rules_ar: $('rlAr').value, p_results_at: $('rlRes').value ? cairoIso($('rlRes').value) : null, p_reason: reason || null })
+        .then(function () { $('cmpForm').innerHTML = ''; rulesEdit = null; showErr($('ctlErr'), ''); loadCmp(); }).catch(function (e) { showErr($('ctlErr'), msg(e)); });
+    }
     function cmpSave(reason) {
       var ids = Array.prototype.filter.call($('cmpPick').options, function (o) { return o.selected; }).map(function (o) { return o.value; });
       if (!$('cmpStart').value || !$('cmpEnd').value) { showErr($('ctlErr'), 'Choose the start and the end.'); return; }
@@ -856,9 +879,14 @@
           .then(function () { showErr($('ctlErr'), ''); bnEdit = null; return bnLoad().then(loadCmp).then(function () { var m = $('bnForm'); if (m) m.innerHTML = '<div style="margin-top:8px;font-weight:700;color:#00796b">Banner saved. Press “Add banner” to add another.</div>'; }); }).catch(function (er) { var m = $('bnMsg'); if (m) { m.style.color = '#b00020'; m.textContent = 'Not saved: ' + msg(er); } showErr($('ctlErr'), msg(er)); });
       }
       if (e.target.id === 'cmpNew') cmpForm(null);
-      if (e.target.id === 'cmpClose') { $('cmpForm').innerHTML = ''; cmpEdit = null; }
+      if (e.target.id === 'cmpClose') { $('cmpForm').innerHTML = ''; cmpEdit = null; rulesEdit = null; }
       var ce = e.target.closest('[data-cedit]'), cc = e.target.closest('[data-ccancel]');
       if (ce) cmpForm(cmps[+ce.getAttribute('data-cedit')]);
+      var cr = e.target.closest('[data-crules]');
+      if (cr) rulesForm(cmps[+cr.getAttribute('data-crules')]);
+      if (e.target.id === 'rlSave') {
+        if (rulesEdit && new Date(rulesEdit.starts_at) <= new Date()) ask('This competition has started. Why are you changing the rules?', { action: 'Save rules' }).then(function (why) { if (why) return rulesSave(why); }); else rulesSave(null);
+      }
       if (cc) { var cx = cmps[+cc.getAttribute('data-ccancel')]; ask('Cancel “' + cx.name + '”?', { action: 'Cancel competition' }).then(function (why) { if (why) return rpc('admin_cancel_competition', { p_id: cx.id, p_reason: why }).then(loadCmp); }).catch(function (er) { showErr($('ctlErr'), msg(er)); }); }
       if (e.target.id === 'cmpSave') {
         if (cmpEdit && new Date(cmpEdit.starts_at) <= new Date()) ask('This competition has started. Why are you changing it?', { action: 'Save change' }).then(function (why) { if (why) return cmpSave(why); }); else cmpSave(null);
