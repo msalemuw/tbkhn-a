@@ -8,6 +8,8 @@ export type AppStatus = {
   maintenance_message: string | null;
   min_app_version: string;
   posting_enabled: boolean;
+  /** The ingredient search in the recipe screen (admin > Food data). */
+  ingredient_search?: boolean;
 };
 
 /** True when `version` is older than `min` (1.0.9 < 1.0.10). An empty minimum allows every version. */

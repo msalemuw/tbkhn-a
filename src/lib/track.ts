@@ -34,6 +34,10 @@ export type EventName =
   | 'impression'
   | 'click'
   | 'scroll_depth'
+  | 'ingredient_selected'
+  | 'ingredient_search_miss'
+  | 'ingredient_removed'
+  | 'brand_selected'
   | 'error';
 
 /** Where something was shown (the fixed list the database accepts, see supabase/migrations/0092_attention_tracking.sql). */

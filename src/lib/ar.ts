@@ -1030,4 +1030,12 @@ export const ar: Record<string, string> = {
   'Search dishes or cooks': 'ابحث عن أكلة أو طباخ',
   'Search the feed': 'ابحث في الصفحة',
   'No posts match your search.': 'مفيش بوستات تناسب بحثك.',
+  'Ingredient, e.g. chicken breast': 'المكوّن، مثلاً صدور فراخ',
+  'Did you mean?': 'قصدك؟',
+  'Which one?': 'أنهي واحد؟',
+  'Not in the list. We keep what you typed.': 'مش في القائمة. هنحتفظ باللي كتبته.',
+  'Amount': 'الكمية',
+  'Paste a list': 'الصق قائمة',
+  'One ingredient per line': 'مكوّن في كل سطر',
+  'Add these': 'أضف دول',
 };

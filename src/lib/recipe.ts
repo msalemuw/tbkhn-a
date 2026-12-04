@@ -1,30 +1,66 @@
 import { supabase } from '@/lib/supabase';
 
 /** An optional recipe on a post (0074_post_recipe.sql). Stored as JSON on the post; empty lines are dropped. */
-export type Recipe = { servings: string; minutes: string; ingredients: string[]; /** The brand the cook uses for each ingredient (same order as `ingredients`; '' = none). Optional, so older recipes have none. */ brands: string[]; /** A section title that starts at this ingredient ("For the sauce") and runs until the next one; '' = none. Same order as `ingredients`; optional, so older recipes have none. */ groups: string[]; steps: string[] };
+export type Recipe = {
+  servings: string;
+  minutes: string;
+  ingredients: string[];
+  /** The brand the cook uses for each ingredient (same order as `ingredients`; '' = none). Optional, so older recipes have none. */
+  brands: string[];
+  /** A section title that starts at this ingredient ("For the sauce") and runs until the next one; '' = none. Same order as `ingredients`; optional, so older recipes have none. */
+  groups: string[];
+  steps: string[];
+  /** Ingredient search (0095_food_master.sql). Optional lists in the same order as `ingredients`; all '' when nothing was picked. Only written while staff have the search switched on. */
+  ingredient_ids?: string[];
+  quantities?: string[];
+  unit_ids?: string[];
+  brand_ids?: string[];
+};
+
+/** The lists that line up with `ingredients` by position. */
+export const PARALLEL = ['brands', 'groups', 'ingredient_ids', 'quantities', 'unit_ids', 'brand_ids'] as const;
+export type ParallelKey = (typeof PARALLEL)[number];
+
+/** One list of the recipe, padded or cut to exactly one entry per ingredient. */
+export const aligned = (r: Recipe, key: ParallelKey): string[] => r.ingredients.map((_, i) => r[key]?.[i] ?? '');
 
 export const emptyRecipe = (): Recipe => ({ servings: '', minutes: '', ingredients: [''], brands: [''], groups: [''], steps: [''] });
 
 /** Trim everything; a recipe with no ingredients and no steps is no recipe (null). */
 export function cleanRecipe(r: Recipe | null | undefined): Recipe | null {
   if (!r) return null;
-  // Keep each brand with its ingredient when blank lines are dropped.
+  // Every ingredient keeps its own brand, section, ingredient id, amount and unit when blank lines are dropped.
   // A section title belongs to the next ingredient that is kept, so a blank first line never loses it.
   let carry = '';
-  const pairs: (readonly [string, string, string])[] = [];
+  const kept: { text: string; vals: Record<ParallelKey, string> }[] = [];
   r.ingredients.forEach((s, i) => {
     const g = (r.groups[i] ?? '').trim();
     if (g) carry = g;
     if (!s.trim()) return;
-    pairs.push([s.trim(), (r.brands[i] ?? '').trim(), carry] as const);
+    const vals = {} as Record<ParallelKey, string>;
+    for (const k of PARALLEL) vals[k] = (r[k]?.[i] ?? '').trim();
+    vals.groups = carry;
+    kept.push({ text: s.trim(), vals });
     carry = '';
   });
-  const ingredients = pairs.map(([s]) => s);
-  const brands = pairs.map(([, b]) => b);
-  const groups = pairs.map(([, , g]) => g);
   const steps = r.steps.map((s) => s.trim()).filter(Boolean);
-  if (!ingredients.length && !steps.length) return null;
-  return { servings: r.servings.trim(), minutes: r.minutes.trim(), ingredients, brands, groups, steps };
+  if (!kept.length && !steps.length) return null;
+  const out: Recipe = {
+    servings: r.servings.trim(),
+    minutes: r.minutes.trim(),
+    ingredients: kept.map((k) => k.text),
+    brands: kept.map((k) => k.vals.brands),
+    groups: kept.map((k) => k.vals.groups),
+    steps,
+  };
+  // The ingredient-search lists exist only when the search was used for this recipe, so with the switch off nothing changes in what is saved.
+  if (r.ingredient_ids) {
+    out.ingredient_ids = kept.map((k) => k.vals.ingredient_ids);
+    out.quantities = kept.map((k) => (k.vals.unit_ids === 'u_to_taste' || k.vals.unit_ids === 'u_as_needed' ? '' : k.vals.quantities));
+    out.unit_ids = kept.map((k) => k.vals.unit_ids);
+    out.brand_ids = kept.map((k) => (k.vals.brands ? k.vals.brand_ids : ''));
+  }
+  return out;
 }
 
 /** Reads what the database returned; anything unexpected is no recipe. */
@@ -32,10 +68,23 @@ export function parseRecipe(v: unknown): Recipe | null {
   if (!v || typeof v !== 'object') return null;
   const o = v as Record<string, unknown>;
   const list = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string') : []);
-  // Brands line up with ingredients by position, so a bad entry becomes '' instead of being dropped.
-  const brands = Array.isArray(o.brands) ? o.brands.map((b) => (typeof b === 'string' ? b : '')) : [];
-  const groups = Array.isArray(o.groups) ? o.groups.map((g) => (typeof g === 'string' ? g : '')) : [];
-  return cleanRecipe({ servings: typeof o.servings === 'string' ? o.servings : '', minutes: typeof o.minutes === 'string' ? o.minutes : '', ingredients: list(o.ingredients), brands, groups, steps: list(o.steps) });
+  // These lists line up with the ingredients by position, so a bad entry becomes '' instead of being dropped.
+  const slots = (x: unknown) => (Array.isArray(x) ? x.map((b) => (typeof b === 'string' ? b : '')) : []);
+  const r: Recipe = {
+    servings: typeof o.servings === 'string' ? o.servings : '',
+    minutes: typeof o.minutes === 'string' ? o.minutes : '',
+    ingredients: list(o.ingredients),
+    brands: slots(o.brands),
+    groups: slots(o.groups),
+    steps: list(o.steps),
+  };
+  if (Array.isArray(o.ingredient_ids)) {
+    r.ingredient_ids = slots(o.ingredient_ids);
+    r.quantities = slots(o.quantities);
+    r.unit_ids = slots(o.unit_ids);
+    r.brand_ids = slots(o.brand_ids);
+  }
+  return cleanRecipe(r);
 }
 
 let brandCache: string[] | null = null;
