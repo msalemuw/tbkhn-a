@@ -459,6 +459,7 @@
     communities: { label: 'Communities', render: viewCommunities },
     reports: { label: 'Reports', render: viewReports },
     members: { label: 'Members', render: viewMembers },
+    areas: { label: 'Area review', render: viewAreaReview },
     verification: { label: 'Verification', render: viewVerification },
     rankings: { label: 'Rankings', render: viewRankings },
     orders: { label: 'Orders', render: viewOrders },
@@ -493,6 +494,37 @@
     Promise.resolve().then(function () { return views[name].render(v); }).catch(function (e) { v.innerHTML = ''; showErr($('globalErr'), msg(e)); });
   }
   function fail(e) { showErr($('globalErr'), msg(e)); }
+
+  // Area review: members whose area text could not be matched to an approved area on its own.
+  function viewAreaReview(v) {
+    var rows = [], areas = [];
+    v.innerHTML = '<h2>Area review</h2><div class="card"><p class="muted" style="margin:0">Every member has one area ID. These members typed or picked an area that could not be matched automatically (a member who already belongs to exactly one area community is matched on their own). Choose the right area for each; the change is logged with before and after and the member joins that area community.</p></div><div id="arlist"></div><div class="err" id="arErr" hidden></div>';
+    function draw() {
+      counts.areas = rows.length; renderTabs();
+      $('arlist').innerHTML = rows.length ? rows.map(function (r, i) {
+        var first = (r.member_of && r.member_of[0]) ? r.member_of[0].id : '';
+        var sorted = areas.slice().sort(function (a, b) { return (b.governorate === r.governorate) - (a.governorate === r.governorate) || a.name.localeCompare(b.name); });
+        return '<div class="card"><div class="row"><b class="grow" dir="auto">@' + esc(r.username || '') + '</b><span class="muted">joined ' + esc(when(r.joined_at)) + '</span></div>' +
+          '<div class="muted" dir="auto">Wrote: “' + esc(r.area_text) + '”' + (r.governorate ? ' · ' + esc(r.governorate) : '') + '</div>' +
+          '<div class="row" style="margin-top:8px;gap:8px"><select id="ars' + i + '" style="flex:1 1 220px;min-width:0"><option value="">Choose the area…</option>' +
+          sorted.map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === first ? ' selected' : '') + '>' + esc(a.name) + ' · ' + esc(a.governorate || '') + '</option>'; }).join('') + '</select>' +
+          (canAct() ? '<button class="btn strong" data-set="' + i + '">Set area</button>' : '') + '</div></div>';
+      }).join('') : '<p class="muted">Nobody needs review. Every member with an area has an area ID.</p>';
+    }
+    function load() {
+      return Promise.all([rpc('admin_area_review'), rpc('admin_communities')]).then(function (r) {
+        rows = r[0] || []; areas = (r[1] || []).filter(function (c) { return c.kind === 'area'; }); draw();
+      }).catch(fail);
+    }
+    v.onclick = function (e) {
+      var b = e.target.closest('[data-set]'); if (!b) return;
+      var i = +b.getAttribute('data-set'), id = $('ars' + i).value;
+      if (!id) { showErr($('arErr'), 'Choose the area first.'); return; }
+      showErr($('arErr'), '');
+      rpc('admin_set_member_area', { p_user: rows[i].user_id, p_area: id, p_reason: 'Area review' }).then(load).catch(function (er) { showErr($('arErr'), msg(er)); });
+    };
+    return load();
+  }
 
   // Overview: tiles, daily chart, and who the members are
   function viewOverview(v) {

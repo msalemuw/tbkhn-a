@@ -326,6 +326,8 @@ export default function ProfileStep() {
         country_code: countries.length ? country : undefined,
         governorate: gov?.trim(),
         area: area.name,
+        // The area's ID (a requested area has none until an admin approves it; the database then links it).
+        area_id: area.pending ? undefined : area.id,
         heard_from: heard,
         heard_detail: heardDetail,
         inviter_name: heard === 'friend' || heard === 'family' ? inviter.trim() || null : null,
