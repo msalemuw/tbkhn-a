@@ -70,7 +70,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "tabkheen A uses your location to show how far each pickup point is and to set your own pickup point.",
+          "locationWhenInUsePermission": "tabkheen A uses your location to show home cooking and communities near you.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false
         }

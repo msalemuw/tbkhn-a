@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { startCompose } from '@/lib/photo-flow';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { makeViewHandler, useImpressionFocus } from '@/lib/impressions';
@@ -31,7 +31,7 @@ import { refreshVerified } from '@/lib/verified';
 import { distanceMeters } from '@/lib/format';
 import { loadSeenPosts, markPostsSeen, rankFeed } from '@/lib/feed-rank';
 import { useDataVersion } from '@/lib/live';
-import { reportMyPosition, useMyLocation } from '@/lib/location';
+import { getMyLocation, reportMyPosition, useMyLocation } from '@/lib/location';
 import { unreadMessageCount } from '@/lib/chat';
 import { unreadNotificationCount } from '@/lib/notifications';
 import { track } from '@/lib/track';
@@ -390,12 +390,16 @@ export default function Home() {
           }}
           showCritics={!!criticIds?.size}
           onClose={() => setWatchOpen(false)}
-          // "Nearby" needs somewhere to be near: with no saved location, ticking it opens the location picker.
+          // "Nearby" follows the live location: if the phone cannot give it (permission refused), say how to turn it on.
           onNearbyOn={() => {
-            if (!here) {
-              setWatchOpen(false);
-              router.push('/location');
-            }
+            if (here) return;
+            getMyLocation({ prompt: true }).then((pos) => {
+              if (pos) return;
+              Alert.alert('Turn on location', 'Nearby uses your live location. Turn it on in your phone settings.', [
+                { text: 'Not now', style: 'cancel' },
+                { text: 'Open settings', onPress: () => Linking.openSettings() },
+              ]);
+            });
           }}
           applyLabel={shown.length ? `Show ${shown.length} ${shown.length === 1 ? 'post' : 'posts'}` : 'No posts match'}
         /> : null}
