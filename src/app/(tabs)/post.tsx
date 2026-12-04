@@ -1,5 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { type Href, router } from 'expo-router';
+import { type Href, router, useFocusEffect } from 'expo-router';
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -7,8 +7,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/text';
 import { FlipIcon } from '@/components/flip-icon';
 import { colors, fonts } from '@/constants/theme';
-import { startCompose } from '@/lib/photo-flow';
-import { useState } from 'react';
+import { addPhotoScreenReady, startCompose, startCreate } from '@/lib/photo-flow';
+import { useCallback, useRef, useState } from 'react';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 
@@ -23,6 +23,23 @@ export default function Post() {
   // Like Instagram: the photo picker opens first, and the form opens with the photo already chosen.
   // Closing the picker without a photo leaves you here.
   const [opening, setOpening] = useState(false);
+  // Like Instagram: tapping Post opens the camera at once, with POST and STORY at the bottom. Closing it goes back to Home.
+  // Phones on an older store build (no new camera) keep the Post / Story list below.
+  const skipNext = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (!addPhotoScreenReady()) return;
+      // The camera closing brings this tab back into focus: that focus must not open it again.
+      if (skipNext.current) {
+        skipNext.current = false;
+        return;
+      }
+      skipNext.current = true;
+      startCreate().then((started) => {
+        if (!started) router.navigate('/home');
+      });
+    }, []),
+  );
   async function open(o: (typeof OPTIONS)[number]) {
     if (!o.href || opening) return;
     if (!o.kind) return router.push(o.href);

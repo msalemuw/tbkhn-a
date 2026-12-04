@@ -52,8 +52,11 @@ async function pickFromLibrary(kind: PhotoKind, limit: number): Promise<Shot[]> 
 }
 
 export default function AddPhoto() {
-  const params = useLocalSearchParams<{ kind?: string; mode?: string; limit?: string; aspect?: string }>();
-  const kind: PhotoKind = params.kind === 'story' || params.kind === 'post' ? params.kind : 'menu';
+  const params = useLocalSearchParams<{ kind?: string; mode?: string; limit?: string; aspect?: string; modes?: string }>();
+  const firstKind: PhotoKind = params.kind === 'story' || params.kind === 'post' ? params.kind : 'menu';
+  // From the Post tab the camera shows POST and STORY at the bottom, and the member can switch between them before taking the picture.
+  const switchable = params.modes === '1';
+  const [kind, setKind] = useState<PhotoKind>(firstKind);
   const startInLibrary = params.mode === 'gallery';
   const limit = Math.min(MAX_POST_PHOTOS, Math.max(1, Number(params.limit) || MAX_POST_PHOTOS));
   const done = useRef(false);
@@ -85,11 +88,14 @@ export default function AddPhoto() {
     );
   }, [startInLibrary, kind, limit]);
 
-  const finish = useCallback((photo: PickedPhoto | null) => {
-    done.current = true;
-    finishPhoto(photo);
-    router.back();
-  }, []);
+  const finish = useCallback(
+    (photo: PickedPhoto | null) => {
+      done.current = true;
+      finishPhoto(photo ? { ...photo, kind } : null);
+      router.back();
+    },
+    [kind],
+  );
 
   if (queue) {
     const last = step === queue.length - 1;
@@ -126,14 +132,14 @@ export default function AddPhoto() {
   return (
     <>
       <StatusBar style="light" />
-      {startInLibrary ? <View style={styles.screen} /> : <Camera kind={kind} limit={limit} onCaptured={startAdjusting} onDone={finish} />}
+      {startInLibrary ? <View style={styles.screen} /> : <Camera kind={kind} limit={limit} onKind={switchable ? setKind : undefined} onCaptured={startAdjusting} onDone={finish} />}
     </>
   );
 }
 
 // ---------- Camera ----------
 
-function Camera({ kind, limit, onCaptured, onDone }: { kind: PhotoKind; limit: number; onCaptured: (p: Shot[]) => void; onDone: (p: PickedPhoto | null) => void }) {
+function Camera({ kind, limit, onKind, onCaptured, onDone }: { kind: PhotoKind; limit: number; onKind?: (k: PhotoKind) => void; onCaptured: (p: Shot[]) => void; onDone: (p: PickedPhoto | null) => void }) {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
@@ -200,13 +206,22 @@ function Camera({ kind, limit, onCaptured, onDone }: { kind: PhotoKind; limit: n
         <IconButton name={flash === 'off' ? 'flash-off' : 'flash-on'} onPress={() => setFlash((f) => (f === 'off' ? 'on' : 'off'))} label="Flash" />
       </View>
 
-      <View style={[styles.camBottom, { bottom: insets.bottom + 22 }]}>
+      <View style={[styles.camBottom, { bottom: insets.bottom + (onKind ? 64 : 22) }]}>
         <IconButton name="photo-library" size={30} onPress={gallery} label="Photos" />
         <Pressable onPress={shoot} disabled={!ready || busy} accessibilityRole="button" accessibilityLabel="Take photo" style={styles.shutterRing}>
           <View style={[styles.shutter, (!ready || busy) && { opacity: 0.5 }]} />
         </Pressable>
         <IconButton name="flip-camera-ios" size={30} onPress={() => setFacing((f) => (f === 'back' ? 'front' : 'back'))} label="Switch camera" />
       </View>
+      {onKind ? (
+        <View style={[styles.modeRow, { bottom: insets.bottom + 14 }]}>
+          {(['post', 'story'] as const).map((k) => (
+            <Pressable key={k} onPress={() => onKind(k)} hitSlop={10} accessibilityRole="button" accessibilityState={{ selected: kind === k }} accessibilityLabel={k === 'post' ? 'Post' : 'Story'}>
+              <Text style={[styles.modeText, kind === k && styles.modeOn]}>{k === 'post' ? 'Post' : 'Story'}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
       {busy ? (
         <View style={styles.busy}>
           <ActivityIndicator color={colors.white} />
@@ -215,8 +230,6 @@ function Camera({ kind, limit, onCaptured, onDone }: { kind: PhotoKind; limit: n
     </View>
   );
 }
-
-
 
 // The 4:3 part of a menu dish photo that the dish card in the Menu shows (labeled Menu card). The whole photo is the story (labeled Story).
 function MenuGuide({ top, height, width, screenH, storyTagTop }: { top: number; height: number; width: number; screenH: number; storyTagTop: number }) {
@@ -425,6 +438,9 @@ const styles = StyleSheet.create({
   frameLine: { position: 'absolute', borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.85)' },
   camTop: { position: 'absolute', left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   camBottom: { position: 'absolute', left: 24, right: 24, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  modeRow: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 34 },
+  modeText: { fontFamily: fonts.bold, fontSize: 15, letterSpacing: 1.2, textTransform: 'uppercase', color: 'rgba(255,255,255,0.6)' },
+  modeOn: { fontFamily: fonts.extraBold, color: colors.white },
   iconBtn: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(40,48,58,0.55)' },
   shutterRing: { width: 82, height: 82, borderRadius: 41, borderWidth: 4, borderColor: colors.white, alignItems: 'center', justifyContent: 'center' },
   shutter: { width: 64, height: 64, borderRadius: 32, backgroundColor: colors.white },
