@@ -119,7 +119,7 @@ export default function EditProfile() {
     }
     const { error: saveError } = await supabase
       .from('profiles')
-      .update({ ...(userChanged ? { username } : {}), display_name: name.trim(), bio: bio.trim() || null, ...links, ...(creator !== wasCreator ? { is_creator: creator } : {}), ...(avatarPath ? { avatar_path: avatarPath } : {}), ...aboutColumns(about), about_done_at: new Date().toISOString(), ...(placeChanged ? { country_code: country, governorate: gov, area: areaName } : {}) })
+      .update({ ...(userChanged ? { username } : {}), display_name: name.trim(), bio: bio.trim() || null, ...links, ...(creator !== wasCreator ? { is_creator: creator } : {}), ...(avatarPath ? { avatar_path: avatarPath } : {}), ...aboutColumns(about), about_done_at: new Date().toISOString(), ...(placeChanged ? { country_code: country, governorate: gov, area: areaName, area_id: areas.find((a) => a.name === areaName && a.governorate === gov)?.id } : {}) })
       .eq('id', session.user.id);
     setBusy(false);
     if (saveError) {

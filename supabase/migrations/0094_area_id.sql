@@ -10,6 +10,9 @@ alter table public.profiles
   add column if not exists area_matched_at timestamptz,
   add column if not exists area_raw text;
 create index if not exists profiles_area_id on public.profiles (area_id) where area_id is not null;
+-- Members may only choose their own area (the trigger below checks it is a real approved area). The other new columns are
+-- written by the server alone.
+grant update (area_id) on public.profiles to authenticated;
 
 alter table public.app_events add column if not exists area_id uuid;
 create index if not exists app_events_area_id on public.app_events (area_id, created_at desc) where area_id is not null;
