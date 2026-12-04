@@ -32,6 +32,11 @@ const files = walk(join(root, 'src')).filter((p) => {
   return !r.startsWith('src/app/admin/') && !['src/lib/admin.ts', 'src/lib/session.tsx'].includes(r) && !/^src\/lib\/ar(-patterns)?\.ts$/.test(r);
 });
 
+// An empty screen or module is always a mistake (a bad merge once emptied the Messages screen).
+for (const p of walk(join(root, 'src'))) {
+  if (/\.(ts|tsx)$/.test(p) && statSync(p).size === 0) problems.push(`${relative(root, p)} is empty`);
+}
+
 // 3. Imports and routes that must not appear, and words members must never see.
 const forbiddenRefs = [
   /lib\/orders'/, /components\/(dish-card|dish-list|order-progress|active-order-banner|request-alerts)'/,
