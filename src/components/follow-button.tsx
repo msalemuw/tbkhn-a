@@ -40,7 +40,7 @@ export function markFollowed(me: string, id: string, isFollowing: boolean) {
   notify();
 }
 
-export function FollowButton({ id }: { id: string }) {
+export function FollowButton({ id, light = false }: { id: string; light?: boolean }) {
   const { session } = useSession();
   const me = session?.user.id ?? null;
   const [, bump] = useState(0);
@@ -71,8 +71,8 @@ export function FollowButton({ id }: { id: string }) {
   }
 
   return (
-    <Pressable onPress={onPress} hitSlop={8} style={styles.btn} accessibilityRole="button" accessibilityLabel="Follow">
-      <Text style={styles.text}>Follow</Text>
+    <Pressable onPress={onPress} hitSlop={8} style={[styles.btn, light && styles.btnLight]} accessibilityRole="button" accessibilityLabel="Follow">
+      <Text style={[styles.text, light && styles.textLight]}>Follow</Text>
     </Pressable>
   );
 }
@@ -80,4 +80,7 @@ export function FollowButton({ id }: { id: string }) {
 const styles = StyleSheet.create({
   btn: { borderRadius: 999, borderWidth: 1.5, borderColor: colors.teal, paddingHorizontal: 11, paddingVertical: 3 },
   text: { fontFamily: fonts.extraBold, fontSize: 12.5, color: colors.navy },
+  // On top of a photo (the full-screen view): white outline and text.
+  btnLight: { borderColor: colors.white },
+  textLight: { color: colors.white },
 });
