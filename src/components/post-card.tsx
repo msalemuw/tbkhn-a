@@ -10,6 +10,7 @@ import { Text } from '@/components/text';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { RankBadge } from '@/components/rank-badge';
+import { ZoomView } from '@/components/zoom-view';
 import { RecipeSheet } from '@/components/recipe-sheet';
 import { colors, fonts, ui } from '@/constants/theme';
 import type { FeedPost } from '@/lib/feed';
@@ -156,6 +157,7 @@ export function PostCard({
     <View style={styles.post} onLayout={(e) => { if (fullShape && fullH && maxCardHeight != null) { const c = Math.max(120, Math.round(e.nativeEvent.layout.height - fullH) + 12); setChrome((x) => (Math.abs(x - c) > 2 ? c : x)); } }}>
       {overlay ? null : headEl}
       {photos.length > 1 ? (
+        <ZoomView>
         <View style={styles.photoWrap} onLayout={(e) => { setSlideW(e.nativeEvent.layout.width); setWrapW(e.nativeEvent.layout.width); }}>
           <ScrollView
             horizontal
@@ -188,7 +190,9 @@ export function PostCard({
             <Ionicons name="heart" size={96} color={colors.white} style={styles.burstHeart} />
           </Animated.View>
         </View>
+        </ZoomView>
       ) : photo ? (
+        <ZoomView>
         <Pressable onPress={(e) => onPhotoTap(e.nativeEvent.timestamp)} accessible={false} style={styles.photoWrap} onLayout={(e) => setWrapW(e.nativeEvent.layout.width)}>
           <Image source={{ uri: photo }} style={[styles.photo, fullShape && styles.photoWhole, shape]} contentFit={fit} contentPosition={at(0)} />
           {overEl}
@@ -196,6 +200,7 @@ export function PostCard({
             <Ionicons name="heart" size={96} color={colors.white} style={styles.burstHeart} />
           </Animated.View>
         </Pressable>
+        </ZoomView>
       ) : null}
       <View style={styles.actions}>
         <View style={styles.act}>
