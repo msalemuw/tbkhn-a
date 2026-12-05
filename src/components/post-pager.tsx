@@ -13,7 +13,7 @@ import { colors, fonts, ui } from '@/constants/theme';
 const PAGER_VIEW = { itemVisiblePercentThreshold: 60 };
 const onPagerView = makeViewHandler<{ id: string }>('pager', (p) => ({ type: 'post', id: p.id }));
 
-export function PostPager<T extends { id: string }>({ data, start, renderCard, onClose }: { data: T[]; start: number; renderCard: (item: T, maxPhotoHeight: number) => React.ReactNode; onClose: () => void }) {
+export function PostPager<T extends { id: string }>({ data, start, renderCard, onClose }: { data: T[]; start: number; renderCard: (item: T, maxCardHeight: number) => React.ReactNode; onClose: () => void }) {
   const insets = useSafeAreaInsets();
   const [h, setH] = useState(0);
   const listRef = useRef<FlatList<T>>(null);
@@ -61,7 +61,7 @@ export function PostPager<T extends { id: string }>({ data, start, renderCard, o
           getItemLayout={(_d, i) => ({ length: h, offset: h * i, index: i })}
           windowSize={3}
           viewabilityConfigCallbackPairs={viewPairs}
-          renderItem={({ item }) => <View style={{ height: h, justifyContent: 'center', paddingTop: insets.top + 44, paddingBottom: 8 }}>{renderCard(item, Math.max(160, h - (insets.top + 44) - 8 - 230))}</View>}
+          renderItem={({ item }) => <View style={{ height: h, justifyContent: 'center', paddingTop: insets.top + 44, paddingBottom: 8 }}>{renderCard(item, h - (insets.top + 44) - 8)}</View>}
         />
       ) : null}
       <Pressable style={[styles.back, { top: insets.top + 8 }]} onPress={onClose} hitSlop={8} accessibilityRole="button" accessibilityLabel="Back to the feed">

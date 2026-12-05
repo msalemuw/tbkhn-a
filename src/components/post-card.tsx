@@ -10,6 +10,7 @@ import { Text } from '@/components/text';
 import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { RankBadge } from '@/components/rank-badge';
+import { ZoomView } from '@/components/zoom-view';
 import { RecipeSheet } from '@/components/recipe-sheet';
 import { colors, fonts, ui } from '@/constants/theme';
 import type { FeedPost } from '@/lib/feed';
@@ -32,7 +33,7 @@ export function PostCard({
   onShare,
   onMore,
   fullShape = false,
-  maxPhotoHeight,
+  maxCardHeight,
   story = null,
   onStory,
   onOpen,
@@ -40,8 +41,8 @@ export function PostCard({
   post: FeedPost;
   /** The post page shows the photo in its own shape; the feed keeps it square. */
   fullShape?: boolean;
-  /** In the full-screen pager: the photo is shown whole (contain) and never taller than this. */
-  maxPhotoHeight?: number;
+  /** In the full-screen pager: the room the whole card may use; the photo takes what is left after the rest of the card. */
+  maxCardHeight?: number;
   /** The cook has a live story: a ring on the avatar (bright when not seen yet), and a tap opens it. */
   story?: 'unseen' | 'seen' | null;
   onStory?: () => void;
@@ -86,10 +87,19 @@ export function PostCard({
   const photo = mediaUrl(post.media_path);
   // A carousel post: the first photo plus the others, swiped sideways like Instagram.
   const photos = [photo, ...(post.extra_media ?? []).map((m) => mediaUrl(m))].filter((u): u is string => !!u);
-  // The feed shows a square (the part the cook chose, centred for older posts); full screen shows the whole photo, as tall as fits.
+  // The feed shows a square (the part the cook chose, centred for older posts). The post page and the full-screen pager show the whole photo in its own
+  // shape, never cropped: as wide as the card allows, and as tall as the screen has room for after the name row and the buttons below it
+  // (measured, not guessed). If the room is short the photo gets narrower and sits centred on the white card, so there are no coloured bars.
   const [wrapW, setWrapW] = useState(0);
-  const fullH = fullShape && wrapW ? Math.min(wrapW / (post.media_aspect ?? 1), maxPhotoHeight ?? Infinity) : null;
-  const shape = fullShape ? (fullH ? { height: fullH } : { aspectRatio: post.media_aspect ?? 1 }) : { aspectRatio: 1 };
+  const [chrome, setChrome] = useState(230);
+  const ownAspect = post.media_aspect ?? 1;
+  const roomH = maxCardHeight != null ? Math.max(160, maxCardHeight - chrome) : Infinity;
+  const fullH = fullShape && wrapW ? Math.min(wrapW / ownAspect, roomH) : null;
+  const shape = fullShape
+    ? fullH
+      ? { height: fullH, width: Math.min(wrapW, fullH * ownAspect), alignSelf: 'center' as const }
+      : { aspectRatio: ownAspect }
+    : { aspectRatio: 1 };
   const fit = fullShape ? ('contain' as const) : ('cover' as const);
   const at = (i: number) => {
     const f = fullShape ? null : post.media_focus?.[i] ?? post.media_focus?.[0];
@@ -99,9 +109,10 @@ export function PostCard({
   const [slideW, setSlideW] = useState(0);
   const meta = meters != null ? fmtLive(meters) : fmtAgo(Date.parse(post.created_at));
 
-  return (
-    <View style={styles.post}>
-      <View style={styles.head}>
+  const overlay = fullShape && maxCardHeight != null && !!photo;
+  // In the full-screen view the name row sits on the top of the photo (like Reels) instead of above it, so the photo can use that room.
+  const headEl = (
+      <View style={[styles.head, overlay && styles.headOver]}>
         <Pressable
           onPress={() => (story && onStory ? onStory() : router.push({ pathname: '/cook/[id]', params: { id: post.author_id } }))}
           accessibilityRole="button"
@@ -116,7 +127,7 @@ export function PostCard({
         </Pressable>
         <View style={styles.nameCol}>
           <Pressable style={styles.nameRow} onPress={() => router.push({ pathname: '/cook/[id]', params: { id: post.author_id } })} accessibilityRole="link" accessibilityLabel={`${personName(post.author)}'s profile`}>
-            <Text style={styles.name} numberOfLines={1}>{personName(post.author)}</Text>
+            <Text style={[styles.name, overlay && styles.light]} numberOfLines={1}>{personName(post.author)}</Text>
             <VerifiedTick id={post.author_id} size={16} />
             <CriticBadge id={post.author_id} />
           </Pressable>
@@ -124,19 +135,29 @@ export function PostCard({
           {post.area ? (
             <View style={styles.areaRow}>
               <MaterialIcons name="place" size={14} color={colors.teal} />
-              <Text style={styles.areaText} numberOfLines={1}>{post.area}</Text>
+              <Text style={[styles.areaText, overlay && styles.light]} numberOfLines={1}>{post.area}</Text>
             </View>
           ) : null}
-          <Text style={styles.meta} numberOfLines={1}>
+          <Text style={[styles.meta, overlay && styles.lightSoft]} numberOfLines={1}>
             {meta}
           </Text>
         </View>
-        <FollowButton id={post.author_id} />
+        <FollowButton id={post.author_id} light={overlay} />
         <Pressable onPress={onMore} hitSlop={10} accessibilityLabel="More">
-          <MaterialIcons name="more-horiz" size={22} color={colors.muted} />
+          <MaterialIcons name="more-horiz" size={22} color={overlay ? colors.white : colors.muted} />
         </Pressable>
       </View>
+  );
+
+  const photoW = Math.min(wrapW, (fullH ?? wrapW) * ownAspect);
+  const sideGap = Math.max(0, (wrapW - photoW) / 2);
+  const overEl = overlay ? <View style={[styles.over, { left: sideGap, right: sideGap }]}>{headEl}</View> : null;
+
+  return (
+    <View style={styles.post} onLayout={(e) => { if (fullShape && fullH && maxCardHeight != null) { const c = Math.max(120, Math.round(e.nativeEvent.layout.height - fullH) + 12); setChrome((x) => (Math.abs(x - c) > 2 ? c : x)); } }}>
+      {overlay ? null : headEl}
       {photos.length > 1 ? (
+        <ZoomView>
         <View style={styles.photoWrap} onLayout={(e) => { setSlideW(e.nativeEvent.layout.width); setWrapW(e.nativeEvent.layout.width); }}>
           <ScrollView
             horizontal
@@ -152,11 +173,12 @@ export function PostCard({
             scrollEventThrottle={16}>
             {photos.map((uri, i) => (
               <Pressable key={uri} onPress={(e) => onPhotoTap(e.nativeEvent.timestamp, i)} accessible={false}>
-                <Image source={{ uri }} style={[styles.photo, shape, slideW ? { width: slideW } : null]} contentFit={fit} contentPosition={at(i)} />
+                <Image source={{ uri }} style={[styles.photo, fullShape && styles.photoWhole, shape, slideW ? { width: slideW } : null]} contentFit={fit} contentPosition={at(i)} />
               </Pressable>
             ))}
           </ScrollView>
-          <View pointerEvents="none" style={styles.counter}>
+          {overEl}
+          <View pointerEvents="none" style={[styles.counter, overlay && styles.counterLow]}>
             <Text style={styles.counterText}>{slide + 1}/{photos.length}</Text>
           </View>
           <View pointerEvents="none" style={styles.dots}>
@@ -168,13 +190,17 @@ export function PostCard({
             <Ionicons name="heart" size={96} color={colors.white} style={styles.burstHeart} />
           </Animated.View>
         </View>
+        </ZoomView>
       ) : photo ? (
+        <ZoomView>
         <Pressable onPress={(e) => onPhotoTap(e.nativeEvent.timestamp)} accessible={false} style={styles.photoWrap} onLayout={(e) => setWrapW(e.nativeEvent.layout.width)}>
-          <Image source={{ uri: photo }} style={[styles.photo, shape]} contentFit={fit} contentPosition={at(0)} />
+          <Image source={{ uri: photo }} style={[styles.photo, fullShape && styles.photoWhole, shape]} contentFit={fit} contentPosition={at(0)} />
+          {overEl}
           <Animated.View pointerEvents="none" style={[styles.burst, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.1] }) }] }]}>
             <Ionicons name="heart" size={96} color={colors.white} style={styles.burstHeart} />
           </Animated.View>
         </Pressable>
+        </ZoomView>
       ) : null}
       <View style={styles.actions}>
         <View style={styles.act}>
@@ -252,8 +278,14 @@ const styles = StyleSheet.create({
   cookingText: { fontFamily: fonts.extraBold, fontSize: 13, color: ui.deep },
   photoWrap: { marginTop: 10 },
   photo: { width: '100%', borderRadius: 16, backgroundColor: colors.cream },
+  photoWhole: { backgroundColor: 'transparent' },
+  headOver: { alignItems: 'center' },
+  over: { position: 'absolute', top: 0, paddingHorizontal: 10, paddingTop: 10, paddingBottom: 10 },
+  light: { color: colors.white, textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
+  lightSoft: { color: 'rgba(255,255,255,0.92)', textShadowColor: 'rgba(0,0,0,0.6)', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } },
   carousel: { borderRadius: 16, overflow: 'hidden' },
   counter: { position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(40,48,58,.7)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
+  counterLow: { top: 'auto', bottom: 10 },
   counterText: { fontFamily: fonts.bold, fontSize: 12, color: colors.white },
   dots: { position: 'absolute', bottom: 10, left: 0, right: 0, flexDirection: 'row', justifyContent: 'center', gap: 5 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,.55)' },
