@@ -12,7 +12,7 @@ import { colors, fonts } from '@/constants/theme';
 import { type Conversation, fetchConversations, fetchPeople } from '@/lib/chat';
 import { fmtAgo } from '@/lib/format';
 import { useLive } from '@/lib/live';
-import { describe, fetchNotifications, isPostReaction, markNotificationRead, type Notification } from '@/lib/notifications';
+import { describe, fetchNotifications, groupNotifications, isPostReaction, markNotificationRead, type Notification, type NoteGroup, whoLine } from '@/lib/notifications';
 import { type Person, personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { usePullRefresh } from '@/lib/pull-refresh';
@@ -51,12 +51,16 @@ export default function Inbox() {
   const pull = usePullRefresh(load);
 
   // Like Instagram: a notification is read only when the member taps it; the rest keep their dot.
-  const openNote = (n: Notification) => {
-    if (n.read_at) return;
+  // Alerts of the same kind on the same post (and new followers) are one line, so a tap marks all of them read.
+  const openNote = (items: Notification[]) => {
+    const unread = items.filter((n) => !n.read_at);
+    if (!unread.length) return;
     const at = new Date().toISOString();
-    setNotes((list) => list?.map((x) => (x.id === n.id ? { ...x, read_at: at } : x)) ?? list);
-    markNotificationRead(n.id);
+    const ids = new Set(unread.map((n) => n.id));
+    setNotes((list) => list?.map((x) => (ids.has(x.id) ? { ...x, read_at: at } : x)) ?? list);
+    unread.forEach((n) => markNotificationRead(n.id));
   };
+  const groups = useMemo(() => groupNotifications(notes ?? []), [notes]);
 
   const shownConvos = useMemo(() => {
     const needle = q.trim().toLowerCase();
@@ -112,13 +116,15 @@ export default function Inbox() {
         />
       ) : (
         <FlatList
-          data={notes ?? []}
-          keyExtractor={(n) => n.id}
+          data={groups}
+          keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}
           refreshControl={<RefreshControl {...pull} tintColor={colors.teal} />}
           ListHeaderComponent={<AlertHealthNotice calm />}
-          renderItem={({ item }) => {
-            const d = describe(item, personName(people.get(item.payload.from ?? '')));
+          renderItem={({ item: g }: { item: NoteGroup }) => {
+            const item = g.items[0];
+            const names = g.people.map((id) => personName(people.get(id)));
+            const d = describe(item, g.people.length ? whoLine(names) : personName(undefined));
             // A rejected request that duplicates an existing community opens that community.
             const target = item.kind === 'community_rejected' && item.payload.redirect_id
               ? { pathname: '/community/[id]' as const, params: { id: item.payload.redirect_id } }
@@ -128,21 +134,32 @@ export default function Inbox() {
                 ? { pathname: '/community/[id]' as const, params: { id: item.payload.community_id } }
                 : isPostReaction(item)
                   ? { pathname: '/post/[id]' as const, params: { id: item.payload.ref!, by: item.payload.profile_id! } }
-                  : item.payload.profile_id
-                  ? { pathname: '/cook/[id]' as const, params: { id: item.payload.profile_id } }
-                  : null;
+                  : item.kind === 'new_follower' && g.people.length > 1 && userId
+                    ? { pathname: '/people/[id]' as const, params: { id: userId, kind: 'followers' } }
+                    : item.payload.profile_id
+                      ? { pathname: '/cook/[id]' as const, params: { id: item.payload.profile_id } }
+                      : null;
+            // Like Instagram: the picture of the person who did it opens their profile; the rest of the line opens the post.
+            const actor = item.payload.from ? people.get(item.payload.from) : null;
+            const unread = g.items.some((n) => !n.read_at);
             return (
-              <Pressable style={styles.row} onPress={() => { openNote(item); if (target) router.push(target); }} accessibilityRole={target ? 'button' : undefined}>
-                <View style={styles.noteIcon}>
-                  <MaterialIcons name={d.icon} size={20} color={colors.navy} />
-                </View>
+              <Pressable style={styles.row} onPress={() => { openNote(g.items); if (target) router.push(target); }} accessibilityRole={target ? 'button' : undefined}>
+                {actor ? (
+                  <Pressable onPress={() => { openNote(g.items); router.push({ pathname: '/cook/[id]', params: { id: actor.id } }); }} hitSlop={6} accessibilityRole="button" accessibilityLabel={`Open ${personName(actor)}'s profile`}>
+                    <Avatar person={actor} size={40} />
+                  </Pressable>
+                ) : (
+                  <View style={styles.noteIcon}>
+                    <MaterialIcons name={d.icon} size={20} color={colors.navy} />
+                  </View>
+                )}
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.rowTitle, { fontSize: 14 }]}>{d.title}</Text>
                   {d.sub ? <Text style={styles.rowSub} numberOfLines={1}>{d.sub}</Text> : null}
                 </View>
                 <View style={{ alignItems: 'flex-end', gap: 6 }}>
                   <Text style={styles.ago}>{fmtAgo(Date.parse(item.created_at), now)}</Text>
-                  {!item.read_at ? <View style={styles.dot} /> : null}
+                  {unread ? <View style={styles.dot} /> : null}
                 </View>
               </Pressable>
             );

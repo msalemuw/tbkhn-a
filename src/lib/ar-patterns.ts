@@ -178,6 +178,13 @@ export const arPatterns: [RegExp, To][] = [
   [/^(.+) sent the InstaPay payment$/, '$1 بعت الدفع بإنستاباي'],
   [/^(.+) confirmed your payment$/, '$1 أكّد دفعك'],
   [/^(.+) added to today’s menu$/, '$1 ضاف لمنيو النهاردة'],
+  // Several people on one line (Notifications). Draft wording: native Arabic review wanted.
+  [/^(.+), (.+) and (\d+) others? liked your post$/, '$1 و$2 و$3 تانيين عملوا لايك لبوستك'],
+  [/^(.+) and (.+) liked your post$/, '$1 و$2 عملوا لايك لبوستك'],
+  [/^(.+), (.+) and (\d+) others? commented on your post$/, '$1 و$2 و$3 تانيين علّقوا على بوستك'],
+  [/^(.+) and (.+) commented on your post$/, '$1 و$2 علّقوا على بوستك'],
+  [/^(.+), (.+) and (\d+) others? started following you$/, '$1 و$2 و$3 تانيين بدأوا يتابعوك'],
+  [/^(.+) and (.+) started following you$/, '$1 و$2 بدأوا يتابعوك'],
   [/^(.+) liked your post$/, '$1 عمل لايك لبوستك'],
   [/^(.+) commented on your post$/, '$1 علّق على بوستك'],
   [/^(.+) replied to your comment$/, '$1 رد على تعليقك'],
