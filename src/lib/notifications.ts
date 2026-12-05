@@ -83,3 +83,33 @@ export function notificationPath(n: Notification): string {
   if (n.payload.profile_id) return `/cook/${n.payload.profile_id}`;
   return NOTIFICATIONS_PATH;
 }
+
+/** Several alerts shown as one line, like Instagram: likes on the same post, comments on the same post, and new followers. */
+export type NoteGroup = { key: string; items: Notification[]; people: string[] };
+
+/** Groups the list (newest first). A group sits where its newest alert is; `people` are the different people who did it, newest first. */
+export function groupNotifications(list: Notification[]): NoteGroup[] {
+  const out: NoteGroup[] = [];
+  const byKey = new Map<string, NoteGroup>();
+  for (const n of list) {
+    const key = n.kind === 'new_follower' ? 'new_follower' : (n.kind === 'post_liked' || n.kind === 'post_commented') && n.payload.ref ? `${n.kind}:${n.payload.ref}` : n.id;
+    let g = byKey.get(key);
+    if (!g) {
+      g = { key, items: [], people: [] };
+      byKey.set(key, g);
+      out.push(g);
+    }
+    g.items.push(n);
+    const from = n.payload.from;
+    if (from && !g.people.includes(from)) g.people.push(from);
+  }
+  return out;
+}
+
+/** "Sara", "Sara and Omar", "Sara, Omar and 3 others". */
+export function whoLine(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? '';
+  if (names.length === 2) return `${names[0]} and ${names[1]}`;
+  const more = names.length - 2;
+  return `${names[0]}, ${names[1]} and ${more} ${more === 1 ? 'other' : 'others'}`;
+}
