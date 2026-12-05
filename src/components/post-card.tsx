@@ -32,7 +32,7 @@ export function PostCard({
   onShare,
   onMore,
   fullShape = false,
-  maxPhotoHeight,
+  maxCardHeight,
   story = null,
   onStory,
   onOpen,
@@ -40,8 +40,8 @@ export function PostCard({
   post: FeedPost;
   /** The post page shows the photo in its own shape; the feed keeps it square. */
   fullShape?: boolean;
-  /** In the full-screen pager: the photo is never taller than this. */
-  maxPhotoHeight?: number;
+  /** In the full-screen pager: the room the whole card may use; the photo takes what is left after the rest of the card. */
+  maxCardHeight?: number;
   /** The cook has a live story: a ring on the avatar (bright when not seen yet), and a tap opens it. */
   story?: 'unseen' | 'seen' | null;
   onStory?: () => void;
@@ -86,16 +86,22 @@ export function PostCard({
   const photo = mediaUrl(post.media_path);
   // A carousel post: the first photo plus the others, swiped sideways like Instagram.
   const photos = [photo, ...(post.extra_media ?? []).map((m) => mediaUrl(m))].filter((u): u is string => !!u);
-  // The feed shows a square (the part the cook chose, centred for older posts). The post page and the full-screen pager show the photo in its own
-  // shape like Instagram: between 4:5 (tall) and 1.91:1 (wide), and any photo taller or wider than that is cropped around the cook's chosen
-  // point. The photo always fills the frame, so there are never coloured bars on the sides.
+  // The feed shows a square (the part the cook chose, centred for older posts). The post page and the full-screen pager show the whole photo in its own
+  // shape, never cropped: as wide as the card allows, and as tall as the screen has room for after the name row and the buttons below it
+  // (measured, not guessed). If the room is short the photo gets narrower and sits centred on the white card, so there are no coloured bars.
   const [wrapW, setWrapW] = useState(0);
-  const ownAspect = Math.min(1.91, Math.max(0.8, post.media_aspect ?? 1));
-  const fullH = fullShape && wrapW ? Math.min(wrapW / ownAspect, maxPhotoHeight ?? Infinity) : null;
-  const shape = fullShape ? (fullH ? { height: fullH } : { aspectRatio: ownAspect }) : { aspectRatio: 1 };
-  const fit = 'cover' as const;
+  const [chrome, setChrome] = useState(230);
+  const ownAspect = post.media_aspect ?? 1;
+  const roomH = maxCardHeight != null ? Math.max(160, maxCardHeight - chrome) : Infinity;
+  const fullH = fullShape && wrapW ? Math.min(wrapW / ownAspect, roomH) : null;
+  const shape = fullShape
+    ? fullH
+      ? { height: fullH, width: Math.min(wrapW, fullH * ownAspect), alignSelf: 'center' as const }
+      : { aspectRatio: ownAspect }
+    : { aspectRatio: 1 };
+  const fit = fullShape ? ('contain' as const) : ('cover' as const);
   const at = (i: number) => {
-    const f = post.media_focus?.[i] ?? post.media_focus?.[0];
+    const f = fullShape ? null : post.media_focus?.[i] ?? post.media_focus?.[0];
     return f ? { left: `${Math.round(f.x * 100)}%` as const, top: `${Math.round(f.y * 100)}%` as const } : undefined;
   };
   const [slide, setSlide] = useState(0);
@@ -103,7 +109,7 @@ export function PostCard({
   const meta = meters != null ? fmtLive(meters) : fmtAgo(Date.parse(post.created_at));
 
   return (
-    <View style={styles.post}>
+    <View style={styles.post} onLayout={(e) => { if (fullShape && fullH && maxCardHeight != null) { const c = Math.max(120, Math.round(e.nativeEvent.layout.height - fullH) + 12); setChrome((x) => (Math.abs(x - c) > 2 ? c : x)); } }}>
       <View style={styles.head}>
         <Pressable
           onPress={() => (story && onStory ? onStory() : router.push({ pathname: '/cook/[id]', params: { id: post.author_id } }))}
@@ -155,7 +161,7 @@ export function PostCard({
             scrollEventThrottle={16}>
             {photos.map((uri, i) => (
               <Pressable key={uri} onPress={(e) => onPhotoTap(e.nativeEvent.timestamp, i)} accessible={false}>
-                <Image source={{ uri }} style={[styles.photo, shape, slideW ? { width: slideW } : null]} contentFit={fit} contentPosition={at(i)} />
+                <Image source={{ uri }} style={[styles.photo, fullShape && styles.photoWhole, shape, slideW ? { width: slideW } : null]} contentFit={fit} contentPosition={at(i)} />
               </Pressable>
             ))}
           </ScrollView>
@@ -173,7 +179,7 @@ export function PostCard({
         </View>
       ) : photo ? (
         <Pressable onPress={(e) => onPhotoTap(e.nativeEvent.timestamp)} accessible={false} style={styles.photoWrap} onLayout={(e) => setWrapW(e.nativeEvent.layout.width)}>
-          <Image source={{ uri: photo }} style={[styles.photo, shape]} contentFit={fit} contentPosition={at(0)} />
+          <Image source={{ uri: photo }} style={[styles.photo, fullShape && styles.photoWhole, shape]} contentFit={fit} contentPosition={at(0)} />
           <Animated.View pointerEvents="none" style={[styles.burst, { opacity: pop, transform: [{ scale: pop.interpolate({ inputRange: [0, 1], outputRange: [0.4, 1.1] }) }] }]}>
             <Ionicons name="heart" size={96} color={colors.white} style={styles.burstHeart} />
           </Animated.View>
@@ -255,6 +261,7 @@ const styles = StyleSheet.create({
   cookingText: { fontFamily: fonts.extraBold, fontSize: 13, color: ui.deep },
   photoWrap: { marginTop: 10 },
   photo: { width: '100%', borderRadius: 16, backgroundColor: colors.cream },
+  photoWhole: { backgroundColor: 'transparent' },
   carousel: { borderRadius: 16, overflow: 'hidden' },
   counter: { position: 'absolute', top: 10, right: 10, backgroundColor: 'rgba(40,48,58,.7)', borderRadius: 999, paddingHorizontal: 10, paddingVertical: 3 },
   counterText: { fontFamily: fonts.bold, fontSize: 12, color: colors.white },

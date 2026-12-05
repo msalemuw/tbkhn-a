@@ -294,7 +294,7 @@ export default function Home() {
     <PostCard
       post={item}
       fullShape={full}
-      maxPhotoHeight={maxH}
+      maxCardHeight={maxH}
       onOpen={full ? undefined : () => { track('post_open', { type: 'post', id: item.id }); setPager({ ids: shown.map((p) => p.id), start: Math.max(0, shown.findIndex((p) => p.id === item.id)) }); }}
       story={storyOf(item.author_id)}
       onStory={() => router.push({ pathname: '/story/[id]', params: { id: item.author_id } })}
