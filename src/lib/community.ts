@@ -17,17 +17,16 @@ export type CommunityOverview = { info: CommunityInfo; members: number; cookIds:
 
 export const KIND_LABEL: Record<string, string> = { area: 'Area', compound: 'Compound', club: 'Club', sahel: 'Sahel', school: 'School', work: 'Workplace', other: 'Community' };
 
-/** Everything the community page shows: the community, its members, its cooks (who posted a dish or signature dish for it) and today's menu. */
+/** Everything the community page shows: the community, its members, its cooks (members who posted a dish or signature dish) and today's menu. */
 export async function fetchCommunityOverview(id: string): Promise<CommunityOverview | null> {
-  const [c, members, posts, dishes] = await Promise.all([
+  const [c, members, cookIds, dishes] = await Promise.all([
     supabase.from('communities').select('id, name, kind, governorate, area').eq('id', id).eq('status', 'approved').maybeSingle(),
     supabase.from('community_members').select('user_id', { count: 'exact', head: true }).eq('community_id', id),
-    supabase.from('posts').select('author_id').contains('community_ids', [id]).in('kind', ['cooking_today', 'signature']).limit(500),
+    memberCooks(id),
     fetchTodaysDishes(),
   ]);
   if (c.error) throw c.error;
   if (!c.data) return null;
-  const cookIds = await onlyMembers(id, [...new Set((posts.data ?? []).map((p) => p.author_id as string))]);
   return { info: c.data, members: members.count ?? 0, cookIds, today: dishes.filter((d) => d.community_ids.includes(id)) };
 }
 
@@ -60,15 +59,21 @@ export async function setCommunityCover(id: string, path: string | null): Promis
   if (error) throw error;
 }
 
-/** A post can be tagged for a community its author has not joined, so cooks are counted among the members only. */
-async function onlyMembers(communityId: string, ids: string[]): Promise<string[]> {
-  if (!ids.length) return [];
-  const { data, error } = await supabase.from('community_members').select('user_id').eq('community_id', communityId).in('user_id', ids);
+/**
+ * The cooks of a community: its members who have posted a dish or a signature dish. Posts are not tagged with a community
+ * (the Share with picker is almost always left on Public), so this goes by membership, never by a tag on the post.
+ */
+async function memberCooks(communityId: string): Promise<string[]> {
+  const { data: members, error } = await supabase.from('community_members').select('user_id').eq('community_id', communityId).limit(1000);
   if (error) throw error;
-  return (data ?? []).map((r) => r.user_id as string);
+  const ids = (members ?? []).map((r) => r.user_id as string);
+  if (!ids.length) return [];
+  const { data, error: pe } = await supabase.from('posts').select('author_id').in('author_id', ids).in('kind', ['cooking_today', 'signature']).limit(2000);
+  if (pe) throw pe;
+  return [...new Set((data ?? []).map((r) => r.author_id as string))];
 }
 
-/** Members (joined) or cooks (posted a dish or signature dish for it) of a community, as people rows. */
+/** Members (joined) or cooks (members who posted a dish or signature dish) of a community, as people rows. */
 export async function fetchCommunityPeopleList(id: string, kind: 'members' | 'cooks'): Promise<FoundCook[]> {
   const ids =
     kind === 'members'
@@ -76,10 +81,7 @@ export async function fetchCommunityPeopleList(id: string, kind: 'members' | 'co
           if (error) throw error;
           return (data ?? []).map((r) => r.user_id as string);
         })
-      : await supabase.from('posts').select('author_id').contains('community_ids', [id]).in('kind', ['cooking_today', 'signature']).limit(500).then(async ({ data, error }) => {
-          if (error) throw error;
-          return onlyMembers(id, [...new Set((data ?? []).map((r) => r.author_id as string))]);
-        });
+      : await memberCooks(id);
   if (!ids.length) return [];
   const { data, error } = await supabase.from('profiles').select('id, username, display_name, avatar_path, area').in('id', ids);
   if (error) throw error;
