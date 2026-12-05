@@ -31,9 +31,10 @@ export function RankBadges({ badges }: { badges: Badge[] }) {
         list.length === 1 ? (
           <RankBadge key={rank} badge={list[0]} />
         ) : (
-          <View key={rank} style={styles.pill} accessibilityLabel={`#${rank} · ${list.map((b) => b.community).join(' · ')}`}>
-            <MaterialIcons name="favorite" size={13} color={ui.deepTeal} />
-            <Text style={styles.text} numberOfLines={1}>
+          <View key={rank} style={[styles.pill, styles.pillWrap]} accessibilityLabel={`#${rank} · ${list.map((b) => b.community).join(' · ')}`}>
+            <MaterialIcons name="favorite" size={13} color={ui.deepTeal} style={styles.heart} />
+            {/* No one-line limit: a long list continues on the next line instead of being cut with "...". */}
+            <Text style={styles.text}>
               {`#${rank}`}
               {list.map((b) => (
                 <Text key={b.communityId} onPress={() => open(b.communityId)} style={styles.text}>
@@ -50,5 +51,7 @@ export function RankBadges({ badges }: { badges: Badge[] }) {
 
 const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 4, alignSelf: 'flex-start', backgroundColor: ui.mint, borderRadius: 999, paddingHorizontal: 9, paddingVertical: 3, maxWidth: '100%' },
+  pillWrap: { alignItems: 'flex-start', borderRadius: 16, paddingVertical: 5 },
+  heart: { marginTop: 1 },
   text: { fontFamily: fonts.bold, fontSize: 11, color: ui.deep, flexShrink: 1 },
 });
