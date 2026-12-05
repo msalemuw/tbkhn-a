@@ -31,6 +31,8 @@ export default function ComposeRecipe() {
   const [index, setIndex] = useState<FoodIndex | null>(null);
   const [focus, setFocus] = useState<number | null>(null);
   const [amountOpen, setAmountOpen] = useState<number | null>(null);
+  // The brand box stays hidden behind a small "+ Brand" pill until it is wanted, so each ingredient is one clean line.
+  const [brandOpen, setBrandOpen] = useState<number | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
   const startedAt = useRef<Record<number, number | undefined>>({});
@@ -64,6 +66,14 @@ export default function ComposeRecipe() {
       for (const k of lists) next[k] = [...aligned(x, k), k === 'groups' && section ? ' ' : ''];
       return next;
     });
+  // A new ingredient right after line `idx` (inside the same section); every list that lines up with the ingredients gets an empty slot there.
+  const addAfter = (idx: number) =>
+    setR((x) => {
+      const put = <T,>(list: T[], v: T) => [...list.slice(0, idx + 1), v, ...list.slice(idx + 1)];
+      const next: Recipe = { ...x, ingredients: put(x.ingredients, '') };
+      for (const k of lists) next[k] = put(aligned(x, k), '');
+      return next;
+    });
   // A section title is typed above its first ingredient; ' ' means "title not typed yet" (cleaned away if left empty).
   const setGroup = (i: number, v: string) => setAt('groups', i, v);
   const removeLine = (key: 'ingredients' | 'steps', i: number) => {
@@ -85,6 +95,7 @@ export default function ComposeRecipe() {
       return next;
     });
     setAmountOpen(null);
+    setBrandOpen(null);
   };
 
   // Typing in an ingredient line: if the words no longer match what was picked, the pick is dropped and the text is simply kept as typed.
@@ -147,6 +158,137 @@ export default function ComposeRecipe() {
     router.back();
   }
 
+  // Ingredients grouped into sections: a section starts at a line that has a title; lines before the first title belong to the main list.
+  const sections: { title: number | null; items: number[] }[] = [];
+  r.ingredients.forEach((_, i) => {
+    const titled = (r.groups[i] ?? '') !== '';
+    if (titled || !sections.length) sections.push({ title: titled ? i : null, items: [i] });
+    else sections[sections.length - 1].items.push(i);
+  });
+
+  const renderIngredient = (i: number, n: number) => {
+    const line = r.ingredients[i] ?? '';
+    const id = r.ingredient_ids?.[i] ?? '';
+    const picked = searchOn && index && id ? index.ingredients.get(id) : null;
+    // Suggestions appear while this line is being typed; a picked line shows no list.
+    const hits = searchOn && index && focus === i && !picked && line.trim().length >= 2 ? searchIngredients(index, line) : [];
+    const showNone = searchOn && !!index && focus === i && !picked && line.trim().length >= 2 && hits.length === 0;
+    const qty = r.quantities?.[i] ?? '';
+    const unit = r.unit_ids?.[i] ?? '';
+    const unitLabel = index && unit ? (index.units.get(unit) ? unitName(index.units.get(unit)!) : '') : '';
+    const brandHits = searchOn && index && brandFocus === i && !(r.brand_ids?.[i]) ? searchBrands(index, r.brands[i] ?? '') : [];
+    const brand = r.brands[i] ?? '';
+    return (
+      <View key={i} style={[styles.ingredient, n > 0 && styles.ingredientSep]}>
+        <View style={styles.line}>
+          <TextInput
+            value={line}
+            onChangeText={(v) => (searchOn ? typeIngredient(i, v) : setLine('ingredients', i, v))}
+            onFocus={() => setFocus(i)}
+            onBlur={() => {
+              noteMiss(i);
+              setFocus((f) => (f === i ? null : f));
+            }}
+            placeholder={searchOn ? 'Ingredient, e.g. chicken breast' : 'e.g. 500 g chicken'}
+            placeholderTextColor={colors.faint}
+            maxLength={120}
+            style={[formStyles.input, styles.lineInput, styles.ingredientInput]}
+            accessibilityLabel={`Ingredient ${i + 1}`}
+          />
+          <Pressable hitSlop={8} onPress={() => removeLine('ingredients', i)} accessibilityLabel="Remove ingredient">
+            <MaterialIcons name="close" size={20} color={colors.muted} />
+          </Pressable>
+        </View>
+        {hits.length ? (
+          <View>
+            {hits[0].fuzzy ? <Text style={styles.hint}>Did you mean?</Text> : null}
+            {hits[0].ambiguous ? <Text style={styles.hint}>Which one?</Text> : null}
+            <View style={styles.chips}>
+              {hits.map((h) => {
+                const other = lang === 'ar' ? h.ingredient.en : h.ingredient.ar;
+                return (
+                  <Pressable key={h.ingredient.id} style={styles.chip} onPress={() => pickIngredient(i, h.ingredient.id, ingredientName(h.ingredient), h.rank, h.fuzzy)} accessibilityRole="button" accessibilityLabel={`Use ${ingredientName(h.ingredient)}`}>
+                    <Text verbatim style={styles.chipText}>
+                      {ingredientName(h.ingredient)}
+                      {h.ambiguous && other ? <Text verbatim style={styles.chipHint}>{`  ${other}`}</Text> : null}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+        {showNone ? <Text style={styles.hint}>Not in the list. We keep what you typed.</Text> : null}
+        {line.trim() ? (
+          <View style={styles.pills}>
+            {searchOn ? (
+              <Pressable style={[styles.pill, !!(qty || unitLabel) && styles.pillOn]} onPress={() => setAmountOpen((o) => (o === i ? null : i))} accessibilityRole="button" accessibilityLabel={`Amount for ingredient ${i + 1}`}>
+                {qty || unitLabel ? <Text verbatim style={styles.pillText}>{[qty, unitLabel].filter(Boolean).join(' ')}</Text> : <Text style={styles.pillText}>+ Amount</Text>}
+              </Pressable>
+            ) : null}
+            <Pressable style={[styles.pill, !!brand && styles.pillOn]} onPress={() => setBrandOpen((o) => (o === i ? null : i))} accessibilityRole="button" accessibilityLabel={`Brand for ingredient ${i + 1}`}>
+              {brand ? <Text verbatim style={styles.pillText} numberOfLines={1}>{brand}</Text> : <Text style={styles.pillText}>+ Brand</Text>}
+            </Pressable>
+          </View>
+        ) : null}
+        {searchOn && amountOpen === i ? (
+          <View style={styles.amount}>
+            <TextInput
+              value={qty}
+              onChangeText={(v) => setAt('quantities', i, v.replace(/[^0-9٠-٩۰-۹.,،٫]/g, '').slice(0, 9))}
+              onBlur={() => setAt('quantities', i, cleanQuantity(qty))}
+              placeholder="Amount"
+              placeholderTextColor={colors.faint}
+              keyboardType="decimal-pad"
+              maxLength={9}
+              style={[formStyles.input, styles.qtyInput]}
+              accessibilityLabel={`Amount for ingredient ${i + 1}`}
+            />
+            <View style={styles.chips}>
+              {(index ? unitsFor(index, id || '__none__', 7) : []).map((u) => (
+                <Pressable key={u.id} style={[styles.chip, unit === u.id && styles.chipOn]} onPress={() => setAt('unit_ids', i, unit === u.id ? '' : u.id)} accessibilityRole="button" accessibilityState={{ selected: unit === u.id }} accessibilityLabel={unitName(u)}>
+                  <Text verbatim style={styles.chipText}>{unitName(u)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
+        {brandOpen === i ? (
+          <TextInput
+            value={brand}
+            onChangeText={(v) => (searchOn ? typeBrand(i, v) : setBrand(i, v))}
+            onFocus={() => setBrandFocus(i)}
+            onBlur={() => setBrandFocus((f) => (f === i ? null : f))}
+            autoFocus
+            placeholder="Brand (optional)"
+            placeholderTextColor={colors.faint}
+            maxLength={40}
+            style={[formStyles.input, styles.brandInput]}
+            accessibilityLabel={`Brand for ingredient ${i + 1}`}
+          />
+        ) : null}
+        {brandOpen === i && brandFocus === i && !searchOn ? (
+          <View style={styles.chips}>
+            {matchBrands(known, brand).map((b) => (
+              <Pressable key={b} style={styles.chip} onPress={() => setBrand(i, b)} accessibilityRole="button" accessibilityLabel={`Use ${b}`}>
+                <Text verbatim style={styles.chipText}>{b}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+        {brandHits.length ? (
+          <View style={styles.chips}>
+            {brandHits.map((b) => (
+              <Pressable key={b.id} style={styles.chip} onPress={() => pickBrand(i, b.id, brandName(b))} accessibilityRole="button" accessibilityLabel={`Use ${brandName(b)}`}>
+                <Text verbatim style={styles.chipText}>{brandName(b)}</Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
@@ -172,130 +314,25 @@ export default function ComposeRecipe() {
           </View>
 
           <Text style={styles.label}>INGREDIENTS</Text>
-          {r.ingredients.map((line, i) => {
-            const id = r.ingredient_ids?.[i] ?? '';
-            const picked = searchOn && index && id ? index.ingredients.get(id) : null;
-            // Suggestions appear while this line is being typed; a picked line shows no list.
-            const hits = searchOn && index && focus === i && !picked && line.trim().length >= 2 ? searchIngredients(index, line) : [];
-            const showNone = searchOn && !!index && focus === i && !picked && line.trim().length >= 2 && hits.length === 0;
-            const qty = r.quantities?.[i] ?? '';
-            const unit = r.unit_ids?.[i] ?? '';
-            const unitLabel = index && unit ? (index.units.get(unit) ? unitName(index.units.get(unit)!) : '') : '';
-            const brandHits = searchOn && index && brandFocus === i && !(r.brand_ids?.[i]) ? searchBrands(index, r.brands[i] ?? '') : [];
-            return (
-              <View key={i} style={styles.ingredient}>
-                {(r.groups[i] ?? '') !== '' ? (
-                  <View style={styles.line}>
-                    <TextInput value={r.groups[i] === ' ' ? '' : r.groups[i]} onChangeText={(v) => setGroup(i, v === '' ? ' ' : v)} placeholder="Section title, e.g. For the Alfredo sauce" placeholderTextColor={colors.faint} maxLength={50} style={[formStyles.input, styles.lineInput, styles.groupInput]} accessibilityLabel={`Section title for ingredient ${i + 1}`} />
-                    <Pressable hitSlop={8} onPress={() => setGroup(i, '')} accessibilityLabel="Remove section title">
-                      <MaterialIcons name="close" size={20} color={colors.muted} />
-                    </Pressable>
-                  </View>
-                ) : null}
-                <View style={styles.line}>
-                  <TextInput
-                    value={line}
-                    onChangeText={(v) => (searchOn ? typeIngredient(i, v) : setLine('ingredients', i, v))}
-                    onFocus={() => setFocus(i)}
-                    onBlur={() => {
-                      noteMiss(i);
-                      setFocus((f) => (f === i ? null : f));
-                    }}
-                    placeholder={searchOn ? 'Ingredient, e.g. chicken breast' : 'e.g. 500 g chicken'}
-                    placeholderTextColor={colors.faint}
-                    maxLength={120}
-                    style={[formStyles.input, styles.lineInput]}
-                    accessibilityLabel={`Ingredient ${i + 1}`}
-                  />
-                  <Pressable hitSlop={8} onPress={() => removeLine('ingredients', i)} accessibilityLabel="Remove ingredient">
+          {sections.map((sec) => (
+            <View key={sec.items[0]} style={styles.section}>
+              {sec.title !== null ? (
+                <View style={styles.sectionHead}>
+                  <MaterialIcons name="segment" size={18} color={colors.teal} />
+                  <TextInput value={r.groups[sec.title] === ' ' ? '' : r.groups[sec.title]} onChangeText={(v) => setGroup(sec.title!, v === '' ? ' ' : v)} placeholder="Section title, e.g. For the sauce" placeholderTextColor={colors.faint} maxLength={50} style={[formStyles.input, styles.sectionInput]} accessibilityLabel={`Section title for ingredient ${sec.title + 1}`} />
+                  <Pressable hitSlop={8} onPress={() => setGroup(sec.title!, '')} accessibilityLabel="Remove section title">
                     <MaterialIcons name="close" size={20} color={colors.muted} />
                   </Pressable>
                 </View>
-                {hits.length ? (
-                  <View>
-                    {hits[0].fuzzy ? <Text style={styles.hint}>Did you mean?</Text> : null}
-                    {hits[0].ambiguous ? <Text style={styles.hint}>Which one?</Text> : null}
-                    <View style={styles.chips}>
-                      {hits.map((h) => {
-                        const other = lang === 'ar' ? h.ingredient.en : h.ingredient.ar;
-                        return (
-                          <Pressable key={h.ingredient.id} style={styles.chip} onPress={() => pickIngredient(i, h.ingredient.id, ingredientName(h.ingredient), h.rank, h.fuzzy)} accessibilityRole="button" accessibilityLabel={`Use ${ingredientName(h.ingredient)}`}>
-                            <Text verbatim style={styles.chipText}>
-                              {ingredientName(h.ingredient)}
-                              {h.ambiguous && other ? <Text verbatim style={styles.chipHint}>{`  ${other}`}</Text> : null}
-                            </Text>
-                          </Pressable>
-                        );
-                      })}
-                    </View>
-                  </View>
-                ) : null}
-                {showNone ? <Text style={styles.hint}>Not in the list. We keep what you typed.</Text> : null}
-                {searchOn && line.trim() ? (
-                  <Pressable hitSlop={6} onPress={() => setAmountOpen((o) => (o === i ? null : i))} accessibilityRole="button" accessibilityLabel={`Amount for ingredient ${i + 1}`} style={styles.amountLink}>
-                    <MaterialIcons name={amountOpen === i ? 'expand-less' : 'expand-more'} size={18} color={colors.teal} />
-                    {qty || unitLabel ? <Text verbatim style={styles.addText}>{[qty, unitLabel].filter(Boolean).join(' ')}</Text> : <Text style={styles.addText}>Amount</Text>}
-                  </Pressable>
-                ) : null}
-                {searchOn && amountOpen === i ? (
-                  <View style={styles.amount}>
-                    <TextInput
-                      value={qty}
-                      onChangeText={(v) => setAt('quantities', i, v.replace(/[^0-9٠-٩۰-۹.,،٫]/g, '').slice(0, 9))}
-                      onBlur={() => setAt('quantities', i, cleanQuantity(qty))}
-                      placeholder="Amount"
-                      placeholderTextColor={colors.faint}
-                      keyboardType="decimal-pad"
-                      maxLength={9}
-                      style={[formStyles.input, styles.qtyInput]}
-                      accessibilityLabel={`Amount for ingredient ${i + 1}`}
-                    />
-                    <View style={styles.chips}>
-                      {(index ? unitsFor(index, id || '__none__', 7) : []).map((u) => (
-                        <Pressable key={u.id} style={[styles.chip, unit === u.id && styles.chipOn]} onPress={() => setAt('unit_ids', i, unit === u.id ? '' : u.id)} accessibilityRole="button" accessibilityState={{ selected: unit === u.id }} accessibilityLabel={unitName(u)}>
-                          <Text verbatim style={styles.chipText}>{unitName(u)}</Text>
-                        </Pressable>
-                      ))}
-                    </View>
-                  </View>
-                ) : null}
-                <TextInput
-                  value={r.brands[i] ?? ''}
-                  onChangeText={(v) => (searchOn ? typeBrand(i, v) : setBrand(i, v))}
-                  onFocus={() => setBrandFocus(i)}
-                  onBlur={() => setBrandFocus((f) => (f === i ? null : f))}
-                  placeholder="Brand (optional)"
-                  placeholderTextColor={colors.faint}
-                  maxLength={40}
-                  style={[formStyles.input, styles.brandInput]}
-                  accessibilityLabel={`Brand for ingredient ${i + 1}`}
-                />
-                {brandFocus === i && !searchOn ? (
-                  <View style={styles.chips}>
-                    {matchBrands(known, r.brands[i] ?? '').map((b) => (
-                      <Pressable key={b} style={styles.chip} onPress={() => setBrand(i, b)} accessibilityRole="button" accessibilityLabel={`Use ${b}`}>
-                        <Text verbatim style={styles.chipText}>{b}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-                {brandHits.length ? (
-                  <View style={styles.chips}>
-                    {brandHits.map((b) => (
-                      <Pressable key={b.id} style={styles.chip} onPress={() => pickBrand(i, b.id, brandName(b))} accessibilityRole="button" accessibilityLabel={`Use ${brandName(b)}`}>
-                        <Text verbatim style={styles.chipText}>{brandName(b)}</Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-            );
-          })}
-          <Pressable style={styles.add} onPress={() => addLine('ingredients')} accessibilityRole="button">
-            <MaterialIcons name="add" size={20} color={colors.teal} />
-            <Text style={styles.addText}>Add ingredient</Text>
-          </Pressable>
-          <Pressable style={styles.add} onPress={() => addLine('ingredients', true)} accessibilityRole="button">
+              ) : null}
+              <View style={styles.card}>{sec.items.map((i, n) => renderIngredient(i, n))}</View>
+              <Pressable style={styles.add} onPress={() => addAfter(sec.items[sec.items.length - 1])} accessibilityRole="button">
+                <MaterialIcons name="add" size={20} color={colors.teal} />
+                <Text style={styles.addText}>Add ingredient</Text>
+              </Pressable>
+            </View>
+          ))}
+          <Pressable style={styles.addSection} onPress={() => addLine('ingredients', true)} accessibilityRole="button">
             <MaterialIcons name="segment" size={20} color={colors.teal} />
             <Text style={styles.addText}>Add a section (e.g. For the sauce)</Text>
           </Pressable>
@@ -348,9 +385,19 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 0.6, color: colors.muted, marginTop: 18, marginBottom: 8 },
   line: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 8 },
   lineInput: { flex: 1 },
-  ingredient: { marginBottom: 8 },
-  groupInput: { fontFamily: fonts.bold },
-  brandInput: { marginTop: 0, marginBottom: 2, fontSize: 14, paddingVertical: 8, marginLeft: 0 },
+  ingredient: { paddingVertical: 8 },
+  ingredientSep: { borderTopWidth: 1, borderTopColor: colors.line },
+  ingredientInput: { fontSize: 16 },
+  section: { marginBottom: 10 },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6, marginTop: 4 },
+  sectionInput: { flex: 1, fontFamily: fonts.extraBold, fontSize: 16 },
+  card: { borderWidth: 1.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.white, paddingHorizontal: 12 },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
+  pill: { paddingHorizontal: 10, height: 26, borderRadius: 13, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', maxWidth: 220 },
+  pillOn: { backgroundColor: colors.lightBlue, borderColor: colors.lightBlue },
+  pillText: { fontFamily: fonts.semiBold, fontSize: 12.5, color: colors.ink },
+  addSection: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1.5, borderColor: colors.line, borderStyle: 'dashed', borderRadius: 14, paddingVertical: 11, marginTop: 6, marginBottom: 4 },
+  brandInput: { marginTop: 4, fontSize: 14, paddingVertical: 6 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
   chip: { paddingHorizontal: 12, height: 30, borderRadius: 15, backgroundColor: colors.lightBlue, alignItems: 'center', justifyContent: 'center' },
   chipOn: { backgroundColor: colors.teal },
