@@ -40,7 +40,7 @@ export function PostCard({
   post: FeedPost;
   /** The post page shows the photo in its own shape; the feed keeps it square. */
   fullShape?: boolean;
-  /** In the full-screen pager: the photo is shown whole (contain) and never taller than this. */
+  /** In the full-screen pager: the photo is never taller than this. */
   maxPhotoHeight?: number;
   /** The cook has a live story: a ring on the avatar (bright when not seen yet), and a tap opens it. */
   story?: 'unseen' | 'seen' | null;
@@ -86,13 +86,16 @@ export function PostCard({
   const photo = mediaUrl(post.media_path);
   // A carousel post: the first photo plus the others, swiped sideways like Instagram.
   const photos = [photo, ...(post.extra_media ?? []).map((m) => mediaUrl(m))].filter((u): u is string => !!u);
-  // The feed shows a square (the part the cook chose, centred for older posts); full screen shows the whole photo, as tall as fits.
+  // The feed shows a square (the part the cook chose, centred for older posts). The post page and the full-screen pager show the photo in its own
+  // shape like Instagram: between 4:5 (tall) and 1.91:1 (wide), and any photo taller or wider than that is cropped around the cook's chosen
+  // point. The photo always fills the frame, so there are never coloured bars on the sides.
   const [wrapW, setWrapW] = useState(0);
-  const fullH = fullShape && wrapW ? Math.min(wrapW / (post.media_aspect ?? 1), maxPhotoHeight ?? Infinity) : null;
-  const shape = fullShape ? (fullH ? { height: fullH } : { aspectRatio: post.media_aspect ?? 1 }) : { aspectRatio: 1 };
-  const fit = fullShape ? ('contain' as const) : ('cover' as const);
+  const ownAspect = Math.min(1.91, Math.max(0.8, post.media_aspect ?? 1));
+  const fullH = fullShape && wrapW ? Math.min(wrapW / ownAspect, maxPhotoHeight ?? Infinity) : null;
+  const shape = fullShape ? (fullH ? { height: fullH } : { aspectRatio: ownAspect }) : { aspectRatio: 1 };
+  const fit = 'cover' as const;
   const at = (i: number) => {
-    const f = fullShape ? null : post.media_focus?.[i] ?? post.media_focus?.[0];
+    const f = post.media_focus?.[i] ?? post.media_focus?.[0];
     return f ? { left: `${Math.round(f.x * 100)}%` as const, top: `${Math.round(f.y * 100)}%` as const } : undefined;
   };
   const [slide, setSlide] = useState(0);
