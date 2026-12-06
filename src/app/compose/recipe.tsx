@@ -40,6 +40,7 @@ export default function ComposeRecipe() {
   const [mode, setMode] = useState<'write' | 'rows'>('rows');
   const [note, setNote] = useState('');
   const [fixLine, setFixLine] = useState<number | null>(null);
+  const [cursor, setCursor] = useState(0);
   const [fixBrand, setFixBrand] = useState('');
   const items = useMemo(() => (index ? parseNote(note, index) : []), [note, index]);
   const startedAt = useRef<Record<number, number | undefined>>({});
@@ -357,8 +358,28 @@ export default function ComposeRecipe() {
           </View>
           {writing ? (
             <View>
-              <TextInput value={note} onChangeText={(v) => { setNote(v); setFixLine(null); }} placeholder={'Type it like a note, one per line:\n2 cups flour\n500 g chicken breast\n1 tbsp oil (Afia)\nFor the sauce:\n3 tomatoes'} placeholderTextColor={colors.faint} multiline maxLength={4000} style={[formStyles.input, styles.noteInput]} accessibilityLabel="Ingredients, written like a note" />
+              <TextInput value={note} onChangeText={(v) => { setNote(v); setFixLine(null); }} onSelectionChange={(e) => setCursor(e.nativeEvent.selection.start)} placeholder={'Type it like a note, one per line:\n2 cups flour\n500 g chicken breast\n1 tbsp oil (Afia)\nFor the sauce:\n3 tomatoes'} placeholderTextColor={colors.faint} multiline maxLength={4000} style={[formStyles.input, styles.noteInput]} accessibilityLabel="Ingredients, written like a note" />
               <Text style={styles.hint}>A line ending with a colon starts a section, like “For the sauce:”. Put a brand in brackets.</Text>
+              {(() => {
+                // Suggestions for the line being typed: tap one to use it. Only when the words are not already an exact match.
+                const lineNo = note.slice(0, cursor).split('\n').length - 1;
+                const cur = items.find((i) => i.line === lineNo);
+                if (!cur || cur.ingredientId || !index) return null;
+                const hits = searchIngredients(index, cur.text, 5);
+                if (!hits.length) return null;
+                return (
+                  <View style={styles.liveBox}>
+                    <Text style={styles.hint}>{`Did you mean, for “${cur.text}”:`}</Text>
+                    <View style={styles.chips}>
+                      {hits.map((h) => (
+                        <Pressable key={h.ingredient.id} style={styles.chip} onPress={() => { track('ingredient_selected', { id: h.ingredient.id, type: 'ingredient', props: { rank: h.rank, fuzzy: h.fuzzy, ms: 0 } }); fixItem(cur, { text: ingredientName(h.ingredient) }); }}>
+                          <Text style={styles.chipText}>{ingredientName(h.ingredient)}</Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  </View>
+                );
+              })()}
               {items.length ? (
                 <Text style={styles.summary}>{`We understood ${items.length} ingredient${items.length === 1 ? '' : 's'}${new Set(items.filter((i) => i.section).map((i) => i.section)).size ? ` in ${new Set(items.filter((i) => i.section).map((i) => i.section)).size + (items[0].section ? 0 : 1)} sections` : ''}. Tap one to fix it.`}</Text>
               ) : null}
@@ -373,6 +394,15 @@ export default function ComposeRecipe() {
                       <MaterialIcons name={sure ? 'check-circle' : 'help-outline'} size={16} color={sure ? colors.teal : colors.muted} />
                       <Text style={styles.chipText} numberOfLines={2}>{[it.qty, u ? unitName(u) : '', it.text, it.brand ? `· ${it.brand}` : ''].filter(Boolean).join(' ')}</Text>
                     </Pressable>
+                    {!sure && !open && index ? (
+                      <View style={styles.chips}>
+                        {searchIngredients(index, it.text, 3).map((h) => (
+                          <Pressable key={h.ingredient.id} style={styles.chip} onPress={() => { track('ingredient_selected', { id: h.ingredient.id, type: 'ingredient', props: { rank: h.rank, fuzzy: h.fuzzy, ms: 0 } }); fixItem(it, { text: ingredientName(h.ingredient) }); }}>
+                            <Text style={styles.chipText}>{ingredientName(h.ingredient)}</Text>
+                          </Pressable>
+                        ))}
+                      </View>
+                    ) : null}
                     {open && index ? (
                       <View style={styles.fix}>
                         <Text style={styles.hint}>{sure ? 'Wrong ingredient? Pick the right one:' : 'Not in our list yet. Keep it as typed, or pick one:'}</Text>
@@ -516,6 +546,7 @@ const styles = StyleSheet.create({
   amountLink: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', paddingVertical: 4 },
   amount: { marginBottom: 6 },
   qtyInput: { fontSize: 14, paddingVertical: 8, marginBottom: 6, maxWidth: 140 },
+  liveBox: { marginTop: 8, padding: 10, borderRadius: 12, backgroundColor: 'rgba(0,194,168,0.10)' },
   noteInput: { minHeight: 150, textAlignVertical: 'top' },
   summary: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.ink, marginTop: 10, marginBottom: 4 },
   noteSection: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.teal, marginTop: 10, marginBottom: 4 },
