@@ -14,7 +14,7 @@ import { colors, fonts } from '@/constants/theme';
 import { postSignature } from '@/lib/feed';
 import { shareErrorMessage, uploadPhoto } from '@/lib/posts';
 import { choosePhoto, MAX_POST_PHOTOS, peekPendingPhoto, setPendingPhoto, type PhotoStart, type PickedPhoto } from '@/lib/photo-flow';
-import { peekRecipeDraft, type Recipe, setRecipeDraft } from '@/lib/recipe';
+import { clearRecipeWip, peekRecipeDraft, type Recipe, setRecipeDraft } from '@/lib/recipe';
 import { useSession } from '@/lib/session';
 import { postStory } from '@/lib/stories';
 
@@ -67,6 +67,7 @@ export default function ComposeSignature() {
       const morePaths: string[] = [];
       for (const m of photos.slice(1)) morePaths.push(await uploadPhoto(uid, m.uri, m.mimeType ?? 'image/jpeg'));
       await postSignature(uid, caption, path, null, morePaths, photos[0]?.aspect ?? null, recipe, photos.map((p) => p.focus ?? { x: 0.5, y: 0.5 }));
+      clearRecipeWip();
       // The post is already up; the story reuses its first photo. If the story fails, the post stays.
       if (alsoStory) await postStory(uid, caption, path, null).catch(() => null);
       router.dismissTo('/home');
