@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -11,6 +11,7 @@ import { colors, fonts } from '@/constants/theme';
 import { lang } from '@/lib/i18n';
 import { brandName, cleanQuantity, clock, type FoodIndex, ingredientName, ingredientSearchOn, loadFoodIndex, searchBrands, searchIngredients, unitName, unitsFor } from '@/lib/food';
 import { aligned, cleanRecipe, emptyRecipe, fetchBrandSuggestions, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, type Recipe, setRecipeDraft } from '@/lib/recipe';
+import { itemLine, type NoteItem, noteToRecipe, parseNote, recipeToNote, replaceLine } from '@/lib/ingredient-note';
 import { track } from '@/lib/track';
 
 // The optional recipe on a post: servings and time, ingredients one per line, numbered steps. "Done" hands it back to the post screen.
@@ -35,6 +36,12 @@ export default function ComposeRecipe() {
   const [brandOpen, setBrandOpen] = useState<number | null>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
+  // Write mode: the cook types ingredients like a note and we read them (amount, unit, ingredient, brand); rows mode is the fix-it editor.
+  const [mode, setMode] = useState<'write' | 'rows'>('rows');
+  const [note, setNote] = useState('');
+  const [fixLine, setFixLine] = useState<number | null>(null);
+  const [fixBrand, setFixBrand] = useState('');
+  const items = useMemo(() => (index ? parseNote(note, index) : []), [note, index]);
   const startedAt = useRef<Record<number, number | undefined>>({});
   const missed = useRef<Set<string>>(new Set());
   useEffect(() => {
@@ -48,7 +55,11 @@ export default function ComposeRecipe() {
           for (const k of PARALLEL) if (k !== 'brands' && k !== 'groups') next[k] = aligned(x, k);
           return next;
         });
-        loadFoodIndex().then(setIndex);
+        loadFoodIndex().then((ix) => {
+          setIndex(ix);
+          // A recipe with nothing typed yet starts in Write mode; an existing recipe keeps the rows it was made with.
+          if (ix && !peekRecipeDraft()?.ingredients.some((t) => t.trim())) setMode('write');
+        });
       }
     });
   }, []);
@@ -153,8 +164,31 @@ export default function ComposeRecipe() {
     setPasteOpen(false);
   };
 
+  const writing = mode === 'write' && searchOn && !!index;
+  const toRows = () => {
+    setR((x) => {
+      const n = noteToRecipe(x, items);
+      const next: Recipe = { ...n, ingredients: [...n.ingredients, ''] };
+      for (const k of PARALLEL) next[k] = [...aligned(n, k), ''];
+      return next;
+    });
+    setMode('rows');
+  };
+  const toWrite = () => {
+    setNote(recipeToNote(r, index));
+    setFixLine(null);
+    setMode('write');
+  };
+  // Fixing a chip rewrites just that line of the note, so the note stays the one source.
+  const fixItem = (it: NoteItem, patch: Partial<NoteItem>) => {
+    if (!index) return;
+    setNote((n) => replaceLine(n, it.line, itemLine({ ...it, ...patch }, index)));
+    setFixLine(null);
+    setFixBrand('');
+  };
+
   function done() {
-    setRecipeDraft(cleanRecipe(r));
+    setRecipeDraft(cleanRecipe(writing ? noteToRecipe(r, items) : r));
     router.back();
   }
 
@@ -321,7 +355,65 @@ export default function ComposeRecipe() {
               </Pressable>
             ) : null}
           </View>
-          {sections.map((sec) => {
+          {writing ? (
+            <View>
+              <TextInput value={note} onChangeText={(v) => { setNote(v); setFixLine(null); }} placeholder={'Type it like a note, one per line:\n2 cups flour\n500 g chicken breast\n1 tbsp oil (Afia)\nFor the sauce:\n3 tomatoes'} placeholderTextColor={colors.faint} multiline maxLength={4000} style={[formStyles.input, styles.noteInput]} accessibilityLabel="Ingredients, written like a note" />
+              <Text style={styles.hint}>A line ending with a colon starts a section, like “For the sauce:”. Put a brand in brackets.</Text>
+              {items.length ? (
+                <Text style={styles.summary}>{`We understood ${items.length} ingredient${items.length === 1 ? '' : 's'}${new Set(items.filter((i) => i.section).map((i) => i.section)).size ? ` in ${new Set(items.filter((i) => i.section).map((i) => i.section)).size + (items[0].section ? 0 : 1)} sections` : ''}. Tap one to fix it.`}</Text>
+              ) : null}
+              {items.map((it) => {
+                const u = it.unitId ? index?.units.get(it.unitId) : undefined;
+                const sure = !!it.ingredientId;
+                const open = fixLine === it.line;
+                return (
+                  <View key={it.line}>
+                    {it.section ? <Text style={styles.noteSection}>{it.section}</Text> : null}
+                    <Pressable onPress={() => { setFixLine(open ? null : it.line); setFixBrand(''); }} accessibilityRole="button" style={[styles.noteChip, sure ? styles.noteChipOn : styles.noteChipOff]}>
+                      <MaterialIcons name={sure ? 'check-circle' : 'help-outline'} size={16} color={sure ? colors.teal : colors.muted} />
+                      <Text style={styles.chipText} numberOfLines={2}>{[it.qty, u ? unitName(u) : '', it.text, it.brand ? `· ${it.brand}` : ''].filter(Boolean).join(' ')}</Text>
+                    </Pressable>
+                    {open && index ? (
+                      <View style={styles.fix}>
+                        <Text style={styles.hint}>{sure ? 'Wrong ingredient? Pick the right one:' : 'Not in our list yet. Keep it as typed, or pick one:'}</Text>
+                        <View style={styles.chips}>
+                          {searchIngredients(index, it.text, 5).map((h) => (
+                            <Pressable key={h.ingredient.id} style={styles.chip} onPress={() => { track('ingredient_selected', { id: h.ingredient.id, type: 'ingredient', props: { rank: h.rank, fuzzy: h.fuzzy, ms: 0 } }); fixItem(it, { text: ingredientName(h.ingredient) }); }}>
+                              <Text style={styles.chipText}>{ingredientName(h.ingredient)}</Text>
+                            </Pressable>
+                          ))}
+                        </View>
+                        <TextInput value={fixBrand} onChangeText={setFixBrand} placeholder={it.brand ? `Brand: ${it.brand}` : 'Brand (optional)'} placeholderTextColor={colors.faint} maxLength={40} style={[formStyles.input, styles.brandInput]} accessibilityLabel="Brand" />
+                        <View style={styles.chips}>
+                          {searchBrands(index, fixBrand, 4).map((b) => (
+                            <Pressable key={b.id} style={styles.chip} onPress={() => { track('brand_selected', { id: b.id, type: 'brand' }); fixItem(it, { brand: brandName(b) }); }}>
+                              <Text style={styles.chipText}>{brandName(b)}</Text>
+                            </Pressable>
+                          ))}
+                          {fixBrand.trim() ? (
+                            <Pressable style={styles.chip} onPress={() => fixItem(it, { brand: fixBrand.trim() })}>
+                              <Text style={styles.chipText}>{`Use “${fixBrand.trim()}”`}</Text>
+                            </Pressable>
+                          ) : null}
+                        </View>
+                      </View>
+                    ) : null}
+                  </View>
+                );
+              })}
+              <Pressable style={styles.add} onPress={toRows} accessibilityRole="button">
+                <MaterialIcons name="view-list" size={20} color={colors.teal} />
+                <Text style={styles.addText}>Edit as rows</Text>
+              </Pressable>
+            </View>
+          ) : null}
+          {searchOn && index && mode === 'rows' ? (
+            <Pressable style={styles.add} onPress={toWrite} accessibilityRole="button">
+              <MaterialIcons name="edit-note" size={20} color={colors.teal} />
+              <Text style={styles.addText}>Write as a note</Text>
+            </Pressable>
+          ) : null}
+          {!writing ? sections.map((sec) => {
             const body = (
               <>
                 <View style={styles.card}>{sec.items.map((i, n) => renderIngredient(i, n))}</View>
@@ -345,12 +437,12 @@ export default function ComposeRecipe() {
                 <View style={styles.sub}>{body}</View>
               </View>
             );
-          })}
-          <Pressable style={styles.addSection} onPress={() => addLine('ingredients', true)} accessibilityRole="button">
+          }) : null}
+          {!writing ? <Pressable style={styles.addSection} onPress={() => addLine('ingredients', true)} accessibilityRole="button">
             <MaterialIcons name="segment" size={20} color={colors.teal} />
             <Text style={styles.addText}>Add a section (e.g. For the sauce)</Text>
-          </Pressable>
-          {searchOn ? (
+          </Pressable> : null}
+          {searchOn && !writing ? (
             <>
               <Pressable style={styles.add} onPress={() => setPasteOpen((o) => !o)} accessibilityRole="button">
                 <MaterialIcons name="content-paste" size={20} color={colors.teal} />
@@ -424,6 +516,13 @@ const styles = StyleSheet.create({
   amountLink: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'flex-start', paddingVertical: 4 },
   amount: { marginBottom: 6 },
   qtyInput: { fontSize: 14, paddingVertical: 8, marginBottom: 6, maxWidth: 140 },
+  noteInput: { minHeight: 150, textAlignVertical: 'top' },
+  summary: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.ink, marginTop: 10, marginBottom: 4 },
+  noteSection: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.teal, marginTop: 10, marginBottom: 4 },
+  noteChip: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 7, borderRadius: 16, marginTop: 6, maxWidth: '100%' },
+  noteChipOn: { backgroundColor: 'rgba(0,194,168,0.14)' },
+  noteChipOff: { borderWidth: 1.5, borderColor: colors.line, backgroundColor: colors.white },
+  fix: { borderWidth: 1.5, borderColor: colors.line, borderRadius: 12, padding: 10, marginTop: 6, backgroundColor: colors.white },
   pasteInput: { minHeight: 110, textAlignVertical: 'top' },
   chipText: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.ink },
   num: { width: 24, height: 24, borderRadius: 12, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
