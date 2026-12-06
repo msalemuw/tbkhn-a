@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from '@/lib/supabase';
 
 /** An optional recipe on a post (0074_post_recipe.sql). Stored as JSON on the post; empty lines are dropped. */
@@ -123,3 +124,23 @@ export const peekRecipeDraft = () => draft;
 export const setRecipeDraft = (r: Recipe | null) => {
   draft = r;
 };
+
+// The recipe screen as the cook left it, saved on the phone so a lost signal, a closed app or a crash does not lose a long recipe.
+// Cleared when the post is published or the cook starts fresh. Kept for a week at most.
+const WIP_KEY = 'recipe_wip_v1';
+export type RecipeWip = { r: Recipe; note: string; mode: 'write' | 'rows'; at: number };
+export const saveRecipeWip = (w: Omit<RecipeWip, 'at'>) => AsyncStorage.setItem(WIP_KEY, JSON.stringify({ ...w, at: Date.now() })).catch(() => {});
+export const clearRecipeWip = () => AsyncStorage.removeItem(WIP_KEY).catch(() => {});
+export async function loadRecipeWip(): Promise<RecipeWip | null> {
+  try {
+    const raw = await AsyncStorage.getItem(WIP_KEY);
+    if (!raw) return null;
+    const w = JSON.parse(raw) as RecipeWip;
+    if (!w?.r || !Array.isArray(w.r.ingredients) || !Array.isArray(w.r.steps) || Date.now() - (w.at ?? 0) > 7 * 24 * 3600 * 1000) return null;
+    return w;
+  } catch {
+    return null;
+  }
+}
+/** True when the recipe has any words in it. */
+export const recipeHasText = (r: Recipe) => !!(r.servings.trim() || r.minutes.trim() || r.ingredients.some((t) => t.trim()) || r.steps.some((t) => t.trim()));

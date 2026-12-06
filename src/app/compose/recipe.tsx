@@ -10,7 +10,7 @@ import { Text, TextInput } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { lang } from '@/lib/i18n';
 import { brandName, cleanQuantity, clock, type FoodIndex, ingredientName, ingredientSearchOn, loadFoodIndex, searchBrands, searchIngredients, unitName, unitsFor } from '@/lib/food';
-import { aligned, cleanRecipe, emptyRecipe, fetchBrandSuggestions, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, type Recipe, setRecipeDraft } from '@/lib/recipe';
+import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
 import { itemLine, type NoteItem, noteToRecipe, parseNote, recipeToNote, replaceLine } from '@/lib/ingredient-note';
 import { track } from '@/lib/track';
 
@@ -43,9 +43,21 @@ export default function ComposeRecipe() {
   const [cursor, setCursor] = useState(0);
   const [fixBrand, setFixBrand] = useState('');
   const items = useMemo(() => (index ? parseNote(note, index) : []), [note, index]);
+  // An unfinished recipe saved on the phone: offered once, only when this screen opens empty.
+  const [recover, setRecover] = useState<RecipeWip | null>(null);
+  const recovered = useRef(false);
+  // Opened with a recipe already handed over (editing one): nothing is saved, so it never comes back as an "unfinished" new recipe.
+  const [editing] = useState(() => !!peekRecipeDraft());
   const startedAt = useRef<Record<number, number | undefined>>({});
   const missed = useRef<Set<string>>(new Set());
+  // Save what is on screen a moment after each change (never while an offered recovery is still waiting for an answer).
   useEffect(() => {
+    if (editing || recover || !recipeHasText(r)) return;
+    const t = setTimeout(() => saveRecipeWip({ r, note, mode }), 600);
+    return () => clearTimeout(t);
+  }, [r, note, mode, recover, editing]);
+  useEffect(() => {
+    if (!peekRecipeDraft()) loadRecipeWip().then((w) => setRecover(w && recipeHasText(w.r) ? w : null));
     fetchBrandSuggestions().then(setKnown);
     ingredientSearchOn().then((on) => {
       setSearchOn(on);
@@ -59,7 +71,7 @@ export default function ComposeRecipe() {
         loadFoodIndex().then((ix) => {
           setIndex(ix);
           // A recipe with nothing typed yet starts in Write mode; an existing recipe keeps the rows it was made with.
-          if (ix && !peekRecipeDraft()?.ingredients.some((t) => t.trim())) setMode('write');
+          if (ix && !recovered.current && !peekRecipeDraft()?.ingredients.some((t) => t.trim())) setMode('write');
         });
       }
     });
@@ -348,6 +360,19 @@ export default function ComposeRecipe() {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+          {recover ? (
+            <View style={styles.recover}>
+              <Text style={styles.recoverText}>You have an unfinished recipe saved on this phone.</Text>
+              <View style={styles.recoverRow}>
+                <Pressable style={styles.recoverBtn} accessibilityRole="button" onPress={() => { recovered.current = true; setR(recover.r); setNote(recover.note); setMode(recover.mode); setRecover(null); }}>
+                  <Text style={styles.recoverBtnText}>Continue it</Text>
+                </Pressable>
+                <Pressable style={styles.recoverBtnOff} accessibilityRole="button" onPress={() => { clearRecipeWip(); setRecover(null); }}>
+                  <Text style={styles.recoverBtnText}>Start fresh</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
           <View style={styles.two}>
             <View style={{ flex: 1 }}>
               <Field label="SERVINGS">
@@ -560,6 +585,12 @@ const styles = StyleSheet.create({
   amount: { marginBottom: 6 },
   qtyInput: { fontSize: 14, paddingVertical: 8, marginBottom: 6, maxWidth: 140 },
   liveBox: { marginTop: 8, padding: 10, borderRadius: 12, backgroundColor: 'rgba(0,194,168,0.10)' },
+  recover: { backgroundColor: 'rgba(0,194,168,0.12)', borderRadius: 14, padding: 12, marginBottom: 10 },
+  recoverText: { fontFamily: fonts.semiBold, fontSize: 14, color: colors.ink },
+  recoverRow: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  recoverBtn: { backgroundColor: colors.teal, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8 },
+  recoverBtnOff: { borderWidth: 1.5, borderColor: colors.line, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 8, backgroundColor: colors.white },
+  recoverBtnText: { fontFamily: fonts.extraBold, fontSize: 13, color: colors.navy },
   noteInput: { minHeight: 150, textAlignVertical: 'top' },
   summary: { fontFamily: fonts.semiBold, fontSize: 13, color: colors.ink, marginTop: 10, marginBottom: 4 },
   noteSection: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.teal, marginTop: 10, marginBottom: 4 },
