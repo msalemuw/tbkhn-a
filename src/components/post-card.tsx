@@ -93,6 +93,14 @@ export function PostCard({
   const [wrapW, setWrapW] = useState(0);
   const [chrome, setChrome] = useState(230);
   const ownAspect = post.media_aspect ?? 1;
+  // The name row stays above the photo (as everywhere else). Only when the whole photo would not fit with it there does it move onto the top of
+  // the photo (like Reels) so the photo can use that room. headH is measured while the row is above the photo.
+  const [headH, setHeadH] = useState(96);
+  const canOverlay = fullShape && maxCardHeight != null && !!photo;
+  const [ovl, setOvl] = useState(false);
+  const fitsAbove = !wrapW || maxCardHeight == null || wrapW / ownAspect <= maxCardHeight - (ovl ? chrome + headH : chrome);
+  const overlay = canOverlay && !fitsAbove;
+  if (ovl !== overlay) setOvl(overlay);
   const roomH = maxCardHeight != null ? Math.max(160, maxCardHeight - chrome) : Infinity;
   const fullH = fullShape && wrapW ? Math.min(wrapW / ownAspect, roomH) : null;
   const shape = fullShape
@@ -109,10 +117,8 @@ export function PostCard({
   const [slideW, setSlideW] = useState(0);
   const meta = meters != null ? fmtLive(meters) : fmtAgo(Date.parse(post.created_at));
 
-  const overlay = fullShape && maxCardHeight != null && !!photo;
-  // In the full-screen view the name row sits on the top of the photo (like Reels) instead of above it, so the photo can use that room.
-  const headEl = (
-      <View style={[styles.head, overlay && styles.headOver]}>
+    const headEl = (
+      <View style={[styles.head, overlay && styles.headOver]} onLayout={(e) => { if (!overlay) { const h = Math.round(e.nativeEvent.layout.height) + 10; setHeadH((x) => (Math.abs(x - h) > 2 ? h : x)); } }}>
         <Pressable
           onPress={() => (story && onStory ? onStory() : router.push({ pathname: '/cook/[id]', params: { id: post.author_id } }))}
           accessibilityRole="button"
