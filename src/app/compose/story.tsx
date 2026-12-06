@@ -7,10 +7,10 @@ import { KeyboardAvoidingView } from '@/components/keyboard-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
-import { danger, Field, formStyles, PickerSheet, PrimaryButton, SelectField, type SheetItem } from '@/components/form';
+import { danger, Field, formStyles, PrimaryButton } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { postStory } from '@/lib/stories';
-import { fetchMyCommunities, type MyCommunity, shareErrorMessage, uploadPhoto } from '@/lib/posts';
+import { shareErrorMessage, uploadPhoto } from '@/lib/posts';
 import { choosePhoto, peekPendingPhoto, setPendingPhoto, type PhotoStart, type PickedPhoto } from '@/lib/photo-flow';
 import { useSession } from '@/lib/session';
 
@@ -22,15 +22,8 @@ export default function ComposeStory() {
   // The photo was handed over once; later visits start empty.
   useEffect(() => setPendingPhoto(null), []);
   const [caption, setCaption] = useState('');
-  const [communities, setCommunities] = useState<MyCommunity[]>([]);
-  const [communityId, setCommunityId] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<SheetItem[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (uid) fetchMyCommunities(uid).then(setCommunities, () => null);
-  }, [uid]);
 
   async function pickPhoto(start: PhotoStart) {
     const res = await choosePhoto('story', start);
@@ -45,19 +38,13 @@ export default function ComposeStory() {
     setError(null);
     try {
       const path = await uploadPhoto(uid, photo.uri, photo.mimeType ?? 'image/jpeg');
-      await postStory(uid, caption, path, communityId);
+      await postStory(uid, caption, path, null);
       router.dismissTo('/home');
     } catch (e) {
       setError(shareErrorMessage(e));
       setBusy(false);
     }
   }
-
-  const community = communities.find((c) => c.id === communityId);
-  const items: SheetItem[] = [
-    { label: 'Public', selected: communityId === null, onPress: () => setCommunityId(null) },
-    ...communities.map((c) => ({ label: c.name, selected: c.id === communityId, onPress: () => setCommunityId(c.id) })),
-  ];
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -94,14 +81,12 @@ export default function ComposeStory() {
             <Field label="CAPTION">
               <TextInput value={caption} onChangeText={setCaption} placeholder="Say something about it" placeholderTextColor={colors.faint} multiline maxLength={500} style={[formStyles.input, { minHeight: 60 }]} accessibilityLabel="Caption" />
             </Field>
-            <SelectField label="SHARE WITH" value={community?.name ?? 'Public'} onPress={() => setSheet(items)} />
           </View>
-          <Text style={[formStyles.hint, { color: colors.muted }]}>Just a moment: no price, no orders. It stays up for 24 hours and shows in the stories row.</Text>
+          <Text style={[formStyles.hint, { color: colors.muted }]}>Just a moment: no price, no orders. It stays up for 24 hours and shows in the stories row and in every community you joined.</Text>
           {error ? <Text style={[formStyles.error, { backgroundColor: danger }]}>{error}</Text> : null}
           <PrimaryButton label="Share story" onPress={onPost} busy={busy} style={{ marginTop: 18 }} />
         </ScrollView>
       </KeyboardAvoidingView>
-      <PickerSheet title="Share with" items={sheet} onClose={() => setSheet(null)} />
     </SafeAreaView>
   );
 }
