@@ -313,25 +313,39 @@ export default function ComposeRecipe() {
             </View>
           </View>
 
-          <Text style={styles.label}>INGREDIENTS</Text>
-          {sections.map((sec) => (
-            <View key={sec.items[0]} style={styles.section}>
-              {sec.title !== null ? (
+          <View style={styles.labelRow}>
+            <Text style={[styles.label, { marginTop: 0, marginBottom: 0 }]}>INGREDIENTS</Text>
+            {sections[0]?.title === null ? (
+              <Pressable hitSlop={8} onPress={() => setGroup(0, ' ')} accessibilityRole="button" accessibilityLabel="Give this list a title">
+                <Text style={styles.titleLink}>+ Title this list</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          {sections.map((sec) => {
+            const body = (
+              <>
+                <View style={styles.card}>{sec.items.map((i, n) => renderIngredient(i, n))}</View>
+                <Pressable style={styles.add} onPress={() => addAfter(sec.items[sec.items.length - 1])} accessibilityRole="button">
+                  <MaterialIcons name="add" size={20} color={colors.teal} />
+                  <Text style={styles.addText}>Add ingredient</Text>
+                </Pressable>
+              </>
+            );
+            if (sec.title === null) return <View key={sec.items[0]} style={styles.section}>{body}</View>;
+            const t = sec.title;
+            return (
+              <View key={sec.items[0]} style={styles.section}>
                 <View style={styles.sectionHead}>
                   <MaterialIcons name="segment" size={18} color={colors.teal} />
-                  <TextInput value={r.groups[sec.title] === ' ' ? '' : r.groups[sec.title]} onChangeText={(v) => setGroup(sec.title!, v === '' ? ' ' : v)} placeholder="Section title, e.g. For the sauce" placeholderTextColor={colors.faint} maxLength={50} style={[formStyles.input, styles.sectionInput]} accessibilityLabel={`Section title for ingredient ${sec.title + 1}`} />
-                  <Pressable hitSlop={8} onPress={() => setGroup(sec.title!, '')} accessibilityLabel="Remove section title">
+                  <TextInput value={r.groups[t] === ' ' ? '' : r.groups[t]} onChangeText={(v) => setGroup(t, v === '' ? ' ' : v)} autoFocus={r.groups[t] === ' '} placeholder="Section title, e.g. For the sauce" placeholderTextColor={colors.faint} maxLength={50} style={[formStyles.input, styles.sectionInput]} accessibilityLabel={`Section title for ingredient ${t + 1}`} />
+                  <Pressable hitSlop={8} onPress={() => setGroup(t, '')} accessibilityLabel="Remove section title">
                     <MaterialIcons name="close" size={20} color={colors.muted} />
                   </Pressable>
                 </View>
-              ) : null}
-              <View style={styles.card}>{sec.items.map((i, n) => renderIngredient(i, n))}</View>
-              <Pressable style={styles.add} onPress={() => addAfter(sec.items[sec.items.length - 1])} accessibilityRole="button">
-                <MaterialIcons name="add" size={20} color={colors.teal} />
-                <Text style={styles.addText}>Add ingredient</Text>
-              </Pressable>
-            </View>
-          ))}
+                <View style={styles.sub}>{body}</View>
+              </View>
+            );
+          })}
           <Pressable style={styles.addSection} onPress={() => addLine('ingredients', true)} accessibilityRole="button">
             <MaterialIcons name="segment" size={20} color={colors.teal} />
             <Text style={styles.addText}>Add a section (e.g. For the sauce)</Text>
@@ -388,9 +402,13 @@ const styles = StyleSheet.create({
   ingredient: { paddingVertical: 8 },
   ingredientSep: { borderTopWidth: 1, borderTopColor: colors.line },
   ingredientInput: { fontSize: 16 },
+  labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, marginBottom: 8 },
+  titleLink: { fontFamily: fonts.bold, fontSize: 13, color: colors.teal },
   section: { marginBottom: 10 },
-  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6, marginTop: 4 },
-  sectionInput: { flex: 1, fontFamily: fonts.extraBold, fontSize: 16 },
+  // A section: its title bar, then its ingredients indented under a teal rule so it reads as a sub-list.
+  sectionHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 6, marginTop: 8, paddingHorizontal: 10, borderRadius: 12, backgroundColor: 'rgba(0,194,168,0.10)' },
+  sub: { marginLeft: 10, paddingLeft: 12, borderLeftWidth: 3, borderLeftColor: colors.teal, borderRadius: 2 },
+  sectionInput: { flex: 1, fontFamily: fonts.extraBold, fontSize: 16, borderWidth: 0, backgroundColor: 'transparent', paddingHorizontal: 4 },
   card: { borderWidth: 1.5, borderColor: colors.line, borderRadius: 14, backgroundColor: colors.white, paddingHorizontal: 12 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 2 },
   pill: { paddingHorizontal: 10, height: 26, borderRadius: 13, borderWidth: 1, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', maxWidth: 220 },
