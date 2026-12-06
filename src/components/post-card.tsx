@@ -62,6 +62,7 @@ export function PostCard({
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
   const [recipeOpen, setRecipeOpen] = useState(false);
+  const [hideInfo, setHideInfo] = useState(false);
   // Double-tap the photo to like, like Instagram: a heart pops up on the photo. It only likes; the heart button below is what unlikes.
   const lastTap = useRef(0);
   const [pop] = useState(() => new Animated.Value(0));
@@ -71,7 +72,9 @@ export function PostCard({
   function onPhotoTap(now: number, at = 0) {
     if (now - lastTap.current > 320) {
       lastTap.current = now;
+      // On the full-screen view one tap hides the name row that sits on the photo, and the next tap brings it back (like Reels).
       if (onOpen) openTimer.current = setTimeout(onOpen, 330);
+      else if (overlay) openTimer.current = setTimeout(() => setHideInfo((h) => !h), 330);
       return;
     }
     lastTap.current = 0;
@@ -93,6 +96,14 @@ export function PostCard({
   const [wrapW, setWrapW] = useState(0);
   const [chrome, setChrome] = useState(230);
   const ownAspect = post.media_aspect ?? 1;
+  // The name row stays above the photo (as everywhere else). Only when the whole photo would not fit with it there does it move onto the top of
+  // the photo (like Reels) so the photo can use that room. headH is measured while the row is above the photo.
+  const [headH, setHeadH] = useState(96);
+  const canOverlay = fullShape && maxCardHeight != null && !!photo;
+  const [ovl, setOvl] = useState(false);
+  const fitsAbove = !wrapW || maxCardHeight == null || wrapW / ownAspect <= maxCardHeight - (ovl ? chrome + headH : chrome);
+  const overlay = canOverlay && !fitsAbove;
+  if (ovl !== overlay) setOvl(overlay);
   const roomH = maxCardHeight != null ? Math.max(160, maxCardHeight - chrome) : Infinity;
   const fullH = fullShape && wrapW ? Math.min(wrapW / ownAspect, roomH) : null;
   const shape = fullShape
@@ -109,10 +120,8 @@ export function PostCard({
   const [slideW, setSlideW] = useState(0);
   const meta = meters != null ? fmtLive(meters) : fmtAgo(Date.parse(post.created_at));
 
-  const overlay = fullShape && maxCardHeight != null && !!photo;
-  // In the full-screen view the name row sits on the top of the photo (like Reels) instead of above it, so the photo can use that room.
-  const headEl = (
-      <View style={[styles.head, overlay && styles.headOver]}>
+    const headEl = (
+      <View style={[styles.head, overlay && styles.headOver]} onLayout={(e) => { if (!overlay) { const h = Math.round(e.nativeEvent.layout.height) + 10; setHeadH((x) => (Math.abs(x - h) > 2 ? h : x)); } }}>
         <Pressable
           onPress={() => (story && onStory ? onStory() : router.push({ pathname: '/cook/[id]', params: { id: post.author_id } }))}
           accessibilityRole="button"
@@ -151,7 +160,7 @@ export function PostCard({
 
   const photoW = Math.min(wrapW, (fullH ?? wrapW) * ownAspect);
   const sideGap = Math.max(0, (wrapW - photoW) / 2);
-  const overEl = overlay ? <View style={[styles.over, { left: sideGap, right: sideGap }]}>{headEl}</View> : null;
+  const overEl = overlay && !hideInfo ? <View style={[styles.over, { left: sideGap, right: sideGap }]}>{headEl}</View> : null;
 
   return (
     <View style={styles.post} onLayout={(e) => { if (fullShape && fullH && maxCardHeight != null) { const c = Math.max(120, Math.round(e.nativeEvent.layout.height - fullH) + 12); setChrome((x) => (Math.abs(x - c) > 2 ? c : x)); } }}>
