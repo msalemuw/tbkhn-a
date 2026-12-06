@@ -41,7 +41,7 @@ type Raw = {
 };
 
 export type Ingredient = { id: string; en: string; ar: string; cat: string; kind: string; pop: number; key: { en: string; ar: string } };
-export type Unit = { id: string; en: string; ar: string; dimension: string };
+export type Unit = { id: string; en: string; ar: string; dimension: string; aliases: string[] };
 export type Brand = { id: string; en: string; ar: string | null };
 export type IngredientHit = { ingredient: Ingredient; rank: number; ambiguous: boolean; fuzzy: boolean; matched: string };
 export type FoodIndex = {
@@ -63,7 +63,7 @@ function build(r: Raw): FoodIndex {
   const ingredients = new Map<string, Ingredient>();
   for (const [id, en, ar, cat, kind, , pop] of r.ingredients) ingredients.set(id, { id, en, ar, cat, kind, pop, key: { en: foodKey(en), ar: foodKey(ar) } });
   const units = new Map<string, Unit>();
-  for (const [id, en, arName, dimension] of r.units) units.set(id, { id, en, ar: arName, dimension });
+  for (const [id, en, arName, dimension, , aliases] of r.units) units.set(id, { id, en, ar: arName, dimension, aliases: Array.isArray(aliases) ? aliases : [] });
   const brands = new Map<string, Brand>();
   for (const [id, en, arName] of r.brands) brands.set(id, { id, en, ar: arName });
   return {
