@@ -159,6 +159,11 @@ function within(a: string, b: string, max: number): boolean {
   return prev[a.length][b.length] <= max;
 }
 
+const recentRank = (id: string) => {
+  const n = recentIds.indexOf(id);
+  return n < 0 ? 999 : n;
+};
+
 /**
  * Ingredients for what was typed, best first: an exact name, an exact alternative spelling, starts with, a word that starts with it,
  * then, only if nothing else matched, a close spelling. Popularity only breaks ties after relevance. A spelling that belongs to two
@@ -191,7 +196,7 @@ export function searchIngredients(index: FoodIndex, typed: string, limit = 6): I
     }
   }
   const ambiguous = exactIds.size > 1;
-  const hits = [...best.values()].sort((x, y) => x.rank - y.rank || y.ingredient.pop - x.ingredient.pop || x.ingredient.en.length - y.ingredient.en.length || x.ingredient.id.localeCompare(y.ingredient.id));
+  const hits = [...best.values()].sort((x, y) => x.rank - y.rank || recentRank(x.ingredient.id) - recentRank(y.ingredient.id) || y.ingredient.pop - x.ingredient.pop || x.ingredient.en.length - y.ingredient.en.length || x.ingredient.id.localeCompare(y.ingredient.id));
   if (ambiguous) for (const h of hits) if (exactIds.has(h.ingredient.id)) h.ambiguous = true;
   return hits.slice(0, limit);
 }
@@ -213,6 +218,29 @@ export function searchBrands(index: FoodIndex, typed: string, limit = 5): Brand[
     .map(([id]) => index.brands.get(id))
     .filter((b): b is Brand => !!b);
 }
+
+// The ingredients this cook used most recently (newest first), kept on this phone only. They break ties in search and fill the empty suggestions.
+const RECENT_KEY = 'recent_ingredients_v1';
+let recentIds: string[] = [];
+export async function loadRecentIngredients(): Promise<string[]> {
+  try {
+    const saved = await AsyncStorage.getItem(RECENT_KEY);
+    const list = saved ? (JSON.parse(saved) as unknown) : [];
+    if (Array.isArray(list)) recentIds = list.filter((x): x is string => typeof x === 'string').slice(0, 30);
+  } catch {
+    recentIds = [];
+  }
+  return recentIds;
+}
+/** Remember the ingredients of a recipe the cook finished (only ones matched to the list). */
+export function rememberIngredients(ids: string[]) {
+  const fresh = ids.filter(Boolean);
+  if (!fresh.length) return;
+  recentIds = [...new Set([...fresh, ...recentIds])].slice(0, 30);
+  AsyncStorage.setItem(RECENT_KEY, JSON.stringify(recentIds)).catch(() => {});
+}
+export const recentIngredients = (index: FoodIndex, limit = 8): Ingredient[] =>
+  recentIds.map((id) => index.ingredients.get(id)).filter((i): i is Ingredient => !!i).slice(0, limit);
 
 /** The units suggested for an ingredient, most usual first (any other unit is still allowed). */
 export function unitsFor(index: FoodIndex, ingredientId: string, limit = 6): Unit[] {
