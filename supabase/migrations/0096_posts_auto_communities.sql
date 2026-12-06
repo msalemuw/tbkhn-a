@@ -37,7 +37,7 @@ declare u uuid := coalesce(new.user_id, old.user_id); v uuid[];
 begin
   v := public.member_community_ids(u);
   update public.posts set community_ids = v, community_id = v[1]
-   where author_id = u and community_ids is distinct from v;
+   where author_id = u and not (coalesce(community_ids,'{}') @> v and coalesce(community_ids,'{}') <@ v);
   return null;
 end;
 $$;
@@ -45,6 +45,7 @@ drop trigger if exists community_members_refresh_posts on public.community_membe
 create trigger community_members_refresh_posts after insert or delete on public.community_members
   for each row execute function public.posts_refresh_communities();
 
+-- The lists are compared as sets: posts_sync_communities re-sorts community_ids, so the order is not meaningful.
 -- One-time catch-up for the posts that already exist.
 update public.posts set community_ids = public.member_community_ids(author_id), community_id = (public.member_community_ids(author_id))[1]
- where community_ids is distinct from public.member_community_ids(author_id);
+ where not (coalesce(community_ids,'{}') @> public.member_community_ids(author_id) and coalesce(community_ids,'{}') <@ public.member_community_ids(author_id));
