@@ -15,9 +15,9 @@ import { personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { VerifiedTick } from '@/lib/verified';
 
-// Followers / Following (counts on a profile) or Members / Cooks (counts on a community page): people rows
+// Followers / Following (counts on a profile) or Members / Posting (counts on a community page): people rows
 // like Search, one list, with the people I follow first (marked Following) and everyone else after (Follow).
-const TITLE = { followers: 'Followers', following: 'Following', members: 'Members', cooks: 'Cooks' } as const;
+const TITLE = { followers: 'Followers', following: 'Following', members: 'Members', cooks: 'Posting' } as const;
 type Mode = keyof typeof TITLE;
 
 export default function PeopleList() {

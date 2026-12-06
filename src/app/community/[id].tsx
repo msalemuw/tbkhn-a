@@ -31,7 +31,7 @@ const KIND_ICON: Record<string, React.ComponentProps<typeof MaterialIcons>['name
   other: 'groups',
 };
 
-// Community page (design s19): cover, icon tile, name, Members / Cooks / Today’s menu, Join and share,
+// Community page (design s19): cover, icon tile, name, Members / Posting / Today’s menu, Join and share,
 // top cooks, today’s menu. The design has one top list; we have two automatic rankings, so two lists.
 export default function CommunityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -166,7 +166,7 @@ export default function CommunityScreen() {
 
         <View style={styles.stats}>
           <Stat n={members} label="Members" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'members' } })} />
-          <Stat n={data.cookIds.length} label="Cooks" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'cooks' } })} />
+          <Stat n={data.cookIds.length} label="Posting" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'cooks' } })} />
         </View>
 
         <View style={styles.btns}>

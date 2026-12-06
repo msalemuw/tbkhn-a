@@ -9,10 +9,10 @@ import { KeyboardAvoidingView } from '@/components/keyboard-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
-import { danger, Field, formStyles, PickerSheet, PrimaryButton, SelectField, type SheetItem } from '@/components/form';
+import { danger, Field, formStyles, PrimaryButton } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { postSignature } from '@/lib/feed';
-import { fetchMyCommunities, type MyCommunity, shareErrorMessage, uploadPhoto } from '@/lib/posts';
+import { shareErrorMessage, uploadPhoto } from '@/lib/posts';
 import { choosePhoto, MAX_POST_PHOTOS, peekPendingPhoto, setPendingPhoto, type PhotoStart, type PickedPhoto } from '@/lib/photo-flow';
 import { peekRecipeDraft, type Recipe, setRecipeDraft } from '@/lib/recipe';
 import { useSession } from '@/lib/session';
@@ -35,17 +35,10 @@ export default function ComposeSignature() {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   useEffect(() => setRecipeDraft(null), []);
   useFocusEffect(useCallback(() => setRecipe(peekRecipeDraft()), []));
-  const [communities, setCommunities] = useState<MyCommunity[]>([]);
-  const [communityId, setCommunityId] = useState<string | null>(null);
-  const [sheet, setSheet] = useState<SheetItem[] | null>(null);
   // Also put the first photo on my story (off by default).
   const [alsoStory, setAlsoStory] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (uid) fetchMyCommunities(uid).then(setCommunities, () => null);
-  }, [uid]);
 
   const flat = (res: PickedPhoto): PickedPhoto[] => [{ uri: res.uri, mimeType: res.mimeType, focus: res.focus, aspect: res.aspect }, ...(res.more ?? [])];
 
@@ -73,21 +66,15 @@ export default function ComposeSignature() {
       const path = await uploadPhoto(uid, photo.uri, photo.mimeType ?? 'image/jpeg');
       const morePaths: string[] = [];
       for (const m of photos.slice(1)) morePaths.push(await uploadPhoto(uid, m.uri, m.mimeType ?? 'image/jpeg'));
-      await postSignature(uid, caption, path, communityId, morePaths, photos[0]?.aspect ?? null, recipe, photos.map((p) => p.focus ?? { x: 0.5, y: 0.5 }));
+      await postSignature(uid, caption, path, null, morePaths, photos[0]?.aspect ?? null, recipe, photos.map((p) => p.focus ?? { x: 0.5, y: 0.5 }));
       // The post is already up; the story reuses its first photo. If the story fails, the post stays.
-      if (alsoStory) await postStory(uid, caption, path, communityId).catch(() => null);
+      if (alsoStory) await postStory(uid, caption, path, null).catch(() => null);
       router.dismissTo('/home');
     } catch (e) {
       setError(shareErrorMessage(e));
       setBusy(false);
     }
   }
-
-  const community = communities.find((c) => c.id === communityId);
-  const items: SheetItem[] = [
-    { label: 'Public', selected: communityId === null, onPress: () => setCommunityId(null) },
-    ...communities.map((c) => ({ label: c.name, selected: c.id === communityId, onPress: () => setCommunityId(c.id) })),
-  ];
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -134,14 +121,12 @@ export default function ComposeSignature() {
               <Text style={styles.switchLabel}>Also share as story</Text>
               <Switch value={alsoStory} onValueChange={setAlsoStory} trackColor={{ true: colors.teal, false: colors.line }} thumbColor={colors.white} />
             </View>
-            <SelectField label="SHARE WITH" value={community?.name ?? 'Public'} onPress={() => setSheet(items)} />
           </View>
-          <Text style={[formStyles.hint, { color: colors.muted }]}>It stays on your profile and shows in the Home feed. People can like and comment, but not order it.</Text>
+          <Text style={[formStyles.hint, { color: colors.muted }]}>It stays on your profile, shows in the Home feed and in every community you joined. People can like and comment, but not order it.</Text>
           {error ? <Text style={[formStyles.error, { backgroundColor: danger }]}>{error}</Text> : null}
           <PrimaryButton label="Share post" onPress={onPost} busy={busy} style={{ marginTop: 18 }} />
         </ScrollView>
       </KeyboardAvoidingView>
-      <PickerSheet title="Share with" items={sheet} onClose={() => setSheet(null)} />
     </SafeAreaView>
   );
 }
