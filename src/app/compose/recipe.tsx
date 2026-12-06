@@ -9,7 +9,7 @@ import { Field, formStyles, PrimaryButton } from '@/components/form';
 import { Text, TextInput } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { lang } from '@/lib/i18n';
-import { brandName, cleanQuantity, clock, type FoodIndex, ingredientName, ingredientSearchOn, loadFoodIndex, searchBrands, searchIngredients, unitName, unitsFor } from '@/lib/food';
+import { brandName, cleanQuantity, clock, type FoodIndex, ingredientName, ingredientSearchOn, loadFoodIndex, loadRecentIngredients, recentIngredients, rememberIngredients, searchBrands, searchIngredients, unitName, unitsFor } from '@/lib/food';
 import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
 import { itemLine, type NoteItem, noteToRecipe, parseNote, recipeToNote, replaceLine } from '@/lib/ingredient-note';
 import { track } from '@/lib/track';
@@ -68,7 +68,8 @@ export default function ComposeRecipe() {
           for (const k of PARALLEL) if (k !== 'brands' && k !== 'groups') next[k] = aligned(x, k);
           return next;
         });
-        loadFoodIndex().then((ix) => {
+        // Both are read before the first suggestions are drawn, so the recent list is there from the start.
+        Promise.all([loadRecentIngredients(), loadFoodIndex()]).then(([, ix]) => {
           setIndex(ix);
           // A recipe with nothing typed yet starts in Write mode; an existing recipe keeps the rows it was made with.
           if (ix && !recovered.current && !peekRecipeDraft()?.ingredients.some((t) => t.trim())) setMode('write');
@@ -214,7 +215,9 @@ export default function ComposeRecipe() {
         },
       });
     }
-    setRecipeDraft(cleanRecipe(writing ? noteToRecipe(r, items) : r));
+    const finished = writing ? noteToRecipe(r, items) : r;
+    rememberIngredients(finished.ingredient_ids ?? []);
+    setRecipeDraft(cleanRecipe(finished));
     router.back();
   }
 
@@ -279,6 +282,18 @@ export default function ComposeRecipe() {
           </View>
         ) : null}
         {showNone ? <Text style={styles.hint}>Not in the list. We keep what you typed.</Text> : null}
+        {searchOn && index && focus === i && !picked && line.trim().length < 2 && recentIngredients(index, 6).length ? (
+          <View>
+            <Text style={styles.hint}>Your recent ingredients:</Text>
+            <View style={styles.chips}>
+              {recentIngredients(index, 6).map((ing) => (
+                <Pressable key={ing.id} style={styles.chip} onPress={() => pickIngredient(i, ing.id, ingredientName(ing), -1, false)} accessibilityRole="button" accessibilityLabel={`Use ${ingredientName(ing)}`}>
+                  <Text verbatim style={styles.chipText}>{ingredientName(ing)}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        ) : null}
         {line.trim() ? (
           <View style={styles.pills}>
             {searchOn ? (
@@ -398,6 +413,18 @@ export default function ComposeRecipe() {
             <View>
               <TextInput value={note} onChangeText={(v) => { setNote(v); setFixLine(null); }} onSelectionChange={(e) => setCursor(e.nativeEvent.selection.start)} placeholder={'Type it like a note, one per line:\n2 cups flour\n500 g chicken breast\n1 tbsp oil (Afia)\nFor the sauce:\n3 tomatoes'} placeholderTextColor={colors.faint} multiline maxLength={4000} style={[formStyles.input, styles.noteInput]} accessibilityLabel="Ingredients, written like a note" />
               <Text style={styles.hint}>A line ending with a colon starts a section, like “For the sauce:”. Put a brand in brackets.</Text>
+              {index && (note === '' || note.endsWith('\n')) && recentIngredients(index).length ? (
+                <View style={styles.liveBox}>
+                  <Text style={styles.hint}>Your recent ingredients:</Text>
+                  <View style={styles.chips}>
+                    {recentIngredients(index).map((ing) => (
+                      <Pressable key={ing.id} style={styles.chip} onPress={() => { track('ingredient_selected', { id: ing.id, type: 'ingredient', props: { rank: -1, fuzzy: false, ms: 0 } }); setNote((n) => n + ingredientName(ing)); }}>
+                        <Text style={styles.chipText}>{ingredientName(ing)}</Text>
+                      </Pressable>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
               {(() => {
                 // Suggestions for the line being typed: tap one to use it. Only when the words are not already an exact match.
                 const lineNo = note.slice(0, cursor).split('\n').length - 1;
