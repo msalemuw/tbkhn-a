@@ -62,6 +62,7 @@ export function PostCard({
   const [open, setOpen] = useState(false);
   const [cut, setCut] = useState(false);
   const [recipeOpen, setRecipeOpen] = useState(false);
+  const [hideInfo, setHideInfo] = useState(false);
   // Double-tap the photo to like, like Instagram: a heart pops up on the photo. It only likes; the heart button below is what unlikes.
   const lastTap = useRef(0);
   const [pop] = useState(() => new Animated.Value(0));
@@ -71,7 +72,9 @@ export function PostCard({
   function onPhotoTap(now: number, at = 0) {
     if (now - lastTap.current > 320) {
       lastTap.current = now;
+      // On the full-screen view one tap hides the name row that sits on the photo, and the next tap brings it back (like Reels).
       if (onOpen) openTimer.current = setTimeout(onOpen, 330);
+      else if (overlay) openTimer.current = setTimeout(() => setHideInfo((h) => !h), 330);
       return;
     }
     lastTap.current = 0;
@@ -157,7 +160,7 @@ export function PostCard({
 
   const photoW = Math.min(wrapW, (fullH ?? wrapW) * ownAspect);
   const sideGap = Math.max(0, (wrapW - photoW) / 2);
-  const overEl = overlay ? <View style={[styles.over, { left: sideGap, right: sideGap }]}>{headEl}</View> : null;
+  const overEl = overlay && !hideInfo ? <View style={[styles.over, { left: sideGap, right: sideGap }]}>{headEl}</View> : null;
 
   return (
     <View style={styles.post} onLayout={(e) => { if (fullShape && fullH && maxCardHeight != null) { const c = Math.max(120, Math.round(e.nativeEvent.layout.height - fullH) + 12); setChrome((x) => (Math.abs(x - c) > 2 ? c : x)); } }}>
