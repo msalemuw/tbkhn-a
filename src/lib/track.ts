@@ -36,6 +36,7 @@ export type EventName =
   | 'scroll_depth'
   | 'ingredient_selected'
   | 'ingredient_search_miss'
+  | 'recipe_note_parsed'
   | 'ingredient_removed'
   | 'brand_selected'
   | 'error';
