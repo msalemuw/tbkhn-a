@@ -188,6 +188,19 @@ export default function ComposeRecipe() {
   };
 
   function done() {
+    // How clean the note was: counts only, never the words (the words are saved with the recipe itself).
+    if (writing) {
+      track('recipe_note_parsed', {
+        props: {
+          lines: items.length,
+          matched: items.filter((i) => i.ingredientId).length,
+          typed: items.filter((i) => !i.ingredientId).length,
+          brand_matched: items.filter((i) => i.brandId).length,
+          brand_typed: items.filter((i) => i.brand && !i.brandId).length,
+          units: items.filter((i) => i.unitId).length,
+        },
+      });
+    }
     setRecipeDraft(cleanRecipe(writing ? noteToRecipe(r, items) : r));
     router.back();
   }
