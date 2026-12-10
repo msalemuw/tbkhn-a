@@ -474,6 +474,7 @@
     staff: { label: 'Staff', render: viewStaff, only: 'owner' },
     finance: { label: 'Finance', render: viewFinance, only: 'owner' },
     data: { label: 'Data', render: viewData, only: 'owner' },
+    brand: { label: 'Brand insights', render: viewBrand, only: 'owner' },
     log: { label: 'Action log', render: viewLog },
     history: { label: 'History', render: viewHistory }
   };
@@ -495,6 +496,77 @@
     Promise.resolve().then(function () { return views[name].render(v); }).catch(function (e) { v.innerHTML = ''; showErr($('globalErr'), msg(e)); });
   }
   function fail(e) { showErr($('globalErr'), msg(e)); }
+
+  // Brand insights: a read-only view for brand meetings. Group totals only, groups under 5 people hidden, no names, no exact location.
+  function viewBrand(v) {
+    var days = 30;
+    function n(x) { return (x === null || x === undefined) ? '<span class="muted">under 5</span>' : esc(String(x)); }
+    function bars(rows, key, label) {
+      var max = Math.max.apply(null, rows.map(function (r) { return r[key] || 0; }).concat([1]));
+      return rows.map(function (r) {
+        var val = r[key];
+        return '<div class="barrow"><span dir="auto">' + esc(label(r)) + '</span><div class="bar">' + (val ? '<i style="width:' + Math.round(100 * val / max) + '%"></i>' : '') + '</div><b>' + (val === null || val === undefined ? '–' : esc(String(val))) + '</b></div>';
+      }).join('');
+    }
+    function table(head, rows) {
+      return '<div style="overflow-x:auto"><table class="mt"><thead><tr>' + head.map(function (h) { return '<th style="text-align:left;padding-right:14px">' + esc(h) + '</th>'; }).join('') + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>';
+    }
+    function hid(k, what) { return k ? '<p class="muted" style="margin:8px 0 0">' + esc(k) + ' ' + what + (k === 1 ? ' is' : 's are') + ' not shown: fewer than 5 people.</p>' : ''; }
+    function empty(t) { return '<p class="muted">' + esc(t) + '</p>'; }
+    function draw(d) {
+      var t = d.totals || {}, out = '';
+      out += '<div class="tiles">' + [['Members', t.members], ['Active members (' + d.window_days + ' days)', t.active_members], ['Recorded actions (' + d.window_days + ' days)', t.events]]
+        .map(function (x) { return '<div class="tile"><b>' + esc(x[1] === undefined || x[1] === null ? '–' : x[1]) + '</b><span>' + esc(x[0]) + '</span></div>'; }).join('') + '</div>';
+      out += '<div class="card"><b>Engagement by area</b><p class="muted" style="margin:6px 0">Posts seen, likes, saves and shares by the area members belong to. Areas with fewer than 5 active members are hidden.</p>';
+      var ar = (d.areas && d.areas.rows) || [];
+      out += ar.length ? table(['Area', 'Members', 'Screens', 'Posts seen', 'Likes', 'Saves', 'Shares'], ar.map(function (r) {
+        return '<tr><td dir="auto">' + esc(r.area) + '</td><td>' + n(r.members) + '</td><td>' + n(r.screens) + '</td><td>' + n(r.post_views) + '</td><td>' + n(r.likes) + '</td><td>' + n(r.saves) + '</td><td>' + n(r.shares) + '</td></tr>';
+      })) : empty('No area has 5 or more active members in this period yet.');
+      out += hid(d.areas && d.areas.hidden, 'area') + '</div>';
+      out += '<div class="card"><b>Engagement by community</b><p class="muted" style="margin:6px 0">What a community’s members posted and the likes and saves those posts received from other members. Communities with fewer than 5 people reacting are hidden.</p>';
+      var cr = (d.communities && d.communities.rows) || [];
+      out += cr.length ? table(['Community', 'Members', 'Posts', 'Likes', 'Saves', 'Shares', 'People reacting'], cr.map(function (r) {
+        return '<tr><td dir="auto">' + esc(r.community) + '</td><td>' + n(r.members) + '</td><td>' + n(r.posts) + '</td><td>' + n(r.likes) + '</td><td>' + n(r.saves) + '</td><td>' + n(r.shares) + '</td><td>' + n(r.people) + '</td></tr>';
+      })) : empty('No community has 5 or more people reacting in this period yet.');
+      out += hid(d.communities && d.communities.hidden, 'community') + '</div>';
+      out += '<div class="grid2"><div class="card"><b>Top searches</b><p class="muted" style="margin:6px 0">Words searched by 5 or more different members.</p>';
+      out += (d.searches || []).length ? bars(d.searches, 'searches', function (r) { return r.q; }) : empty('No word has been searched by 5 members yet.');
+      out += '</div><div class="card"><b>Most saved dishes</b><p class="muted" style="margin:6px 0">Dish names as the cooks typed them, not yet matched to a master list. Saved by 5 or more members.</p>';
+      out += (d.dishes || []).length ? bars(d.dishes, 'saves', function (r) { return r.dish; }) : empty('No dish has been saved by 5 members yet.');
+      out += '</div></div>';
+      out += '<div class="card"><b>Sponsor banners</b><p class="muted" style="margin:6px 0">Views and taps on sponsor banners in the Competition tab. A banner seen by fewer than 5 members shows “under 5”.</p>';
+      out += (d.banners || []).length ? table(['Sponsor', 'Members who saw it', 'Views', 'Taps'], d.banners.map(function (r) {
+        return '<tr><td dir="auto">' + esc(r.sponsor) + '</td><td>' + n(r.viewers) + '</td><td>' + n(r.views) + '</td><td>' + n(r.clicks) + '</td></tr>';
+      })) : empty('No sponsor banner is set up.');
+      out += '</div>';
+      out += '<div class="card"><b>Trend by day (posts seen)</b><p class="muted" style="margin:6px 0">Days with fewer than 5 active members show no number.</p>';
+      out += (d.daily || []).length ? bars(d.daily, 'post_views', function (r) { return r.day; }) : empty('No activity yet.');
+      out += '</div><div class="card"><b>Trend by week (posts seen)</b>';
+      out += (d.weekly || []).length ? bars(d.weekly, 'post_views', function (r) { return 'Week of ' + r.week; }) : empty('No activity yet.');
+      out += '</div>';
+      out += '<div class="card"><b>Competition rounds</b><p class="muted" style="margin:6px 0">People who took part: members who posted and members who liked those posts during the round.</p>';
+      out += (d.competitions || []).length ? table(['Round', 'Starts', 'Ends', 'Communities', 'People', 'Posts', 'Likes'], d.competitions.map(function (r) {
+        return '<tr><td dir="auto">' + esc(r.name) + '</td><td>' + esc(when(r.starts)) + '</td><td>' + esc(when(r.ends)) + '</td><td>' + n(r.communities) + '</td><td>' + n(r.people) + '</td><td>' + n(r.posts) + '</td><td>' + n(r.likes) + '</td></tr>';
+      })) : empty('No competition round has started yet.');
+      out += '</div>';
+      out += '<div class="card"><b>Not live yet</b><p class="muted" style="margin:6px 0 0">Dish, ingredient and brand matching (which brand’s product appears in a recipe); where people buy; what happens after a brand campaign (saw it, tapped it, bought it, cooked it, kept buying). These need data the app does not collect yet, so nothing is shown for them.</p></div>';
+      $('bi').innerHTML = out;
+    }
+    function load() {
+      $('bi').innerHTML = '<p class="muted">Loading…</p>';
+      return rpc('admin_brand_insights', { p_days: days }).then(draw).catch(function (e) { showErr($('biErr'), msg(e)); $('bi').innerHTML = ''; });
+    }
+    v.innerHTML = '<h2>Brand insights</h2><div class="card"><p class="muted" style="margin:0">Pre-launch test data from the family and early members. Group totals only: no names, no exact locations, and any group of fewer than 5 people is hidden. Nothing here is estimated. Opening this page is written to the action log.</p>' +
+      '<div class="row" style="margin-top:8px;gap:8px"><span class="muted">Period</span><button class="chip" data-d="7" aria-pressed="false">7 days</button><button class="chip" data-d="30" aria-pressed="true">30 days</button><button class="chip" data-d="90" aria-pressed="false">90 days</button></div></div>' +
+      '<div class="err" id="biErr" hidden></div><div id="bi"></div>';
+    v.onclick = function (e) {
+      var b = e.target.closest('[data-d]'); if (!b) return;
+      days = +b.getAttribute('data-d'); showErr($('biErr'), '');
+      Array.prototype.forEach.call(v.querySelectorAll('[data-d]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      load();
+    };
+    return load();
+  }
 
   // Area review: members whose area text could not be matched to an approved area on its own.
   function viewAreaReview(v) {
