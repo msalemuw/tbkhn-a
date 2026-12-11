@@ -9,7 +9,7 @@ import { supabase } from '@/lib/supabase';
 export type Notification = {
   id: string;
   kind: string;
-  payload: { reservation_id?: string; post_id?: string; ref?: string; profile_id?: string; from?: string; dish?: string; plates?: number; text?: string; community_id?: string; redirect_id?: string; added?: string[]; name?: string; note?: string; reason?: string; message?: string; status?: string; role?: string; paid?: boolean; ticket_id?: string; subject?: string; preview?: string };
+  payload: { reservation_id?: string; post_id?: string; ref?: string; profile_id?: string; from?: string; dish?: string; plates?: number; text?: string; community_id?: string; redirect_id?: string; added?: string[]; name?: string; note?: string; reason?: string; message?: string; status?: string; role?: string; paid?: boolean; ticket_id?: string; comment_id?: string; subject?: string; preview?: string };
   created_at: string;
   read_at: string | null;
 };
@@ -49,7 +49,7 @@ export function describe(n: Notification, who: string): { title: string; sub?: s
     case 'comment_replied':
       return { title: `${who} replied to your comment`, sub: n.payload.text, icon: 'reply' };
     case 'mentioned':
-      return { title: `${who} mentioned you`, sub: n.payload.text, icon: 'alternate-email' };
+      return { title: n.payload.comment_id ? `${who} mentioned you in a comment` : `${who} mentioned you in a post`, sub: n.payload.text, icon: 'alternate-email' };
     case 'new_follower':
       return { title: `${who} started following you`, icon: 'person-add' };
     case 'community_approved':
