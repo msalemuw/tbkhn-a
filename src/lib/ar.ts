@@ -383,6 +383,7 @@ export const ar: Record<string, string> = {
   'Save this as a draft?': 'تحفظه كمسودة؟',
   'You can finish it later from Home.': 'تقدر تكمله بعدين من الرئيسية.',
   'Save draft': 'احفظ كمسودة',
+  'Close the keyboard': 'اقفل الكيبورد',
   Discard: 'تجاهل',
   'Keep editing': 'كمّل تعديل',
   'Continue it': 'كمّله',
