@@ -55,7 +55,7 @@ export async function fetchFeed(me: string | null): Promise<FeedPost[]> {
     .select(POST_SELECT)
     .eq('kind', 'signature')
     .order('created_at', { ascending: false })
-    .limit(60);
+    .limit(200);
   if (error) throw error;
   return enrich(await withoutBlocked((data ?? []) as unknown as Row[], (r) => r.author_id), me);
 }
