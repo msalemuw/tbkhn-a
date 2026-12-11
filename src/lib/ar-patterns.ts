@@ -28,6 +28,10 @@ const DAYS_AR = ['الأحد', 'الاتنين', 'التلات', 'الأربع',
 export const arPatterns: [RegExp, To][] = [
   // Time and distance (format.ts)
   [/^Show (\d+) posts?$/, 'شوف $1 بوست'],
+  [/^(\d+) selected$/, '$1 مختارة'],
+  [/^Pick (\d+) more$/, 'اختار $1 كمان'],
+  [/^(.+) mentioned you in a comment$/, '$1 ذكرك في تعليق'],
+  [/^(.+) mentioned you in a post$/, '$1 ذكرك في بوست'],
   [/^Show (\d+) (?:dish|dishes)$/, 'شوف $1 أكلة'],
   [/^Pickup near (.+)$/, (_, a) => `الاستلام قريب من ${nm(a)}`],
   [/^The exact pickup spot is shared once (.+) (?:accepts your order|accepts)\.$/, 'مكان الاستلام بالظبط هيظهر لك لما $1 يقبل الطلب.'],

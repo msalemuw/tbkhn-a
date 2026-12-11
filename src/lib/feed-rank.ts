@@ -62,10 +62,26 @@ export function scorePost(p: FeedPost, c: RankContext): number {
   return near + rel + fresh + liked + seen + (jitter(p.id, c.seed) - 0.5) * 0.5;
 }
 
+/** Never two posts in a row from the same cook: a cook's next post waits until someone else's has been shown (if only one cook is left, it stays). */
+function spreadAuthors(list: FeedPost[]): FeedPost[] {
+  const rest = [...list];
+  const out: FeedPost[] = [];
+  while (rest.length) {
+    const last = out.length ? out[out.length - 1].author_id : null;
+    const i = rest.findIndex((p) => p.author_id !== last);
+    out.push(rest.splice(i === -1 ? 0 : i, 1)[0]);
+  }
+  return out;
+}
+
+/**
+ * Posts the member has not seen come first (best score first), then the ones already seen, so opening the app never starts with the same
+ * posts again. Inside each group no cook appears twice in a row.
+ */
 export function rankFeed(list: FeedPost[], c: RankContext): FeedPost[] {
   const now = c.now ?? Date.now();
-  return list
-    .map((p) => ({ p, s: scorePost(p, { ...c, now }) }))
-    .sort((a, b) => b.s - a.s)
-    .map((x) => x.p);
+  const scored = list.map((p) => ({ p, s: scorePost(p, { ...c, now }) })).sort((a, b) => b.s - a.s).map((x) => x.p);
+  const fresh = scored.filter((p) => !c.seen.has(p.id));
+  const old = scored.filter((p) => c.seen.has(p.id));
+  return [...spreadAuthors(fresh), ...spreadAuthors(old)];
 }

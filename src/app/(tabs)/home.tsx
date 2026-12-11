@@ -79,6 +79,8 @@ export default function Home() {
   const [pager, setPager] = useState<{ ids: string[]; start: number } | null>(null);
   const [stories, setStories] = useState<StoryGroup[]>([]);
   const [seen, setSeen] = useState<string[]>([]);
+  // How many feed posts are drawn; more are added as the member scrolls down.
+  const [limit, setLimit] = useState(30);
   // Posts already seen on this phone, and a seed that changes on every load: they order the feed (see feed-rank.ts).
   const [seenPosts, setSeenPosts] = useState<Set<string>>(new Set());
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
@@ -120,6 +122,7 @@ export default function Home() {
       ]);
       setSeenPosts(seenPostIds);
       setSeed(Math.floor(Math.random() * 1e9));
+      setLimit(30);
       setPosts(feed);
       // Rank badges are a nicety: the feed shows without them if they fail to load.
       fetchBadges(feed.map((p) => p.author_id)).then(setBadges, () => {});
@@ -229,6 +232,13 @@ export default function Home() {
     if (!needle) return ranked;
     return ranked.filter((p) => `${p.caption ?? ''} ${personName(p.author)} ${p.author.username ?? ''}`.toLowerCase().includes(needle));
   }, [ranked, q]);
+  // Only the first posts are drawn; more are added as the member scrolls down (the feed holds up to 200).
+  const visible = useMemo(() => shown.slice(0, limit), [shown, limit]);
+  // The first post already seen on this phone, when there are new ones above it: "You're all caught up" goes right before it.
+  const caughtUpAt = useMemo(() => {
+    const i = shown.findIndex((p) => seenPosts.has(p.id));
+    return i > 0 ? shown[i].id : null;
+  }, [shown, seenPosts]);
 
   const patch = (id: string, f: (p: FeedPost) => FeedPost) => setPosts((list) => list.map((p) => (p.id === id ? f(p) : p)));
 
@@ -355,10 +365,23 @@ export default function Home() {
       <PostDraftCard />
       <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         ref={listRef}
-        data={shown}
+        data={visible}
         keyExtractor={(p) => p.id}
         viewabilityConfigCallbackPairs={viewPairs}
-        renderItem={({ item }) => card(item, false)}
+        onEndReachedThreshold={0.8}
+        onEndReached={() => { if (limit < shown.length) { setLimit((n) => n + 20); track('scroll_depth', { value: 'feed_more', pos: limit }); } }}
+        renderItem={({ item }) => (
+          <View>
+            {item.id === caughtUpAt ? (
+              <View style={styles.caughtUp}>
+                <MaterialIcons name="check-circle" size={22} color={colors.teal} />
+                <Text style={styles.caughtUpTitle}>You’re all caught up</Text>
+                <Text style={styles.caughtUpSub}>Posts you have already seen are below.</Text>
+              </View>
+            ) : null}
+            {card(item, false)}
+          </View>
+        )}
         refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={colors.teal} />}
         ListHeaderComponent={
           // White at the top (like the header) fading to the cream page by the time the first post starts.
@@ -417,6 +440,9 @@ const PAGE_RGB: [number, number, number] = [246, 242, 236]; // ui.page (#f6f2ec)
 const SLATE = 'rgba(1,49,62,.5)'; // same grey-blue as the Menu search
 
 const styles = StyleSheet.create({
+  caughtUp: { alignItems: 'center', gap: 4, paddingTop: 22, paddingBottom: 6 },
+  caughtUpTitle: { fontFamily: fonts.bold, fontSize: 15, color: ui.deep },
+  caughtUpSub: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.muted },
   // White behind the list so pulling down reveals white (the header's colour), not cream; the cream lives on the list content.
   screen: { flex: 1, backgroundColor: ui.card },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 8, paddingBottom: 12, backgroundColor: ui.card },
