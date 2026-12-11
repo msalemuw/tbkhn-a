@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { AppState, Keyboard, KeyboardAvoidingView as RNKeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
+import { AppState, Keyboard, KeyboardAvoidingView as RNKeyboardAvoidingView, Platform, StyleSheet, TextInput, View, findNodeHandle, type GestureResponderEvent } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
@@ -15,8 +15,29 @@ import { colors, fonts } from '@/constants/theme';
 export function KeyboardAvoidingView({ children, ...props }: ComponentProps<typeof RNKeyboardAvoidingView>) {
   const [round, setRound] = useState(0);
   const hadKeyboard = useRef(false);
-  // Height of the open keyboard (0 = closed).
-  const [kb, setKb] = useState(0);
+  // Distance from the bottom of this view up to the top of the open keyboard (null = keyboard closed).
+  const [gap, setGap] = useState<number | null>(null);
+  const box = useRef<View>(null);
+  // A tap (not a scroll) anywhere outside the typing box closes the keyboard, same as the Done button.
+  const down = useRef<{ x: number; y: number; focused: number | null } | null>(null);
+  const focusedTag = () => {
+    const f = TextInput.State.currentlyFocusedInput();
+    return f ? findNodeHandle(f as never) : null;
+  };
+  const onTouchStart = (e: GestureResponderEvent) => {
+    down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, focused: focusedTag() };
+  };
+  const onTouchEnd = (e: GestureResponderEvent) => {
+    const d = down.current;
+    down.current = null;
+    if (!d || d.focused === null) return;
+    if (Math.abs(e.nativeEvent.pageX - d.x) > 10 || Math.abs(e.nativeEvent.pageY - d.y) > 10) return;
+    if (Number(e.nativeEvent.target) === d.focused) return;
+    // Tapping another typing box moves the cursor there, so only close if nothing took focus.
+    setTimeout(() => {
+      if (focusedTag() === d.focused) Keyboard.dismiss();
+    }, 80);
+  };
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
@@ -31,18 +52,23 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
   }, []);
   useEffect(() => {
     const ios = Platform.OS === 'ios';
-    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates.height));
-    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(0));
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
+      const top = e.endCoordinates.screenY;
+      box.current?.measureInWindow((_x, y, _w, h) => setGap(Math.max(0, y + h - top)));
+    });
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setGap(null));
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
   return (
-    <RNKeyboardAvoidingView key={round} {...props}>
+    <RNKeyboardAvoidingView key={round} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} {...props}>
       {children}
-      {kb > 0 ? (
-        <Pressable onPress={() => Keyboard.dismiss()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close the keyboard" trackAs="keyboard_done" style={[styles.done, { bottom: kb + 8 }]}>
+      {/* Invisible marker at this view's bottom edge, used to measure where the keyboard starts. */}
+      <View ref={box} pointerEvents="none" style={styles.anchor} />
+      {gap !== null ? (
+        <Pressable onPress={() => Keyboard.dismiss()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close the keyboard" trackAs="keyboard_done" style={[styles.done, { bottom: gap + 8 }]}>
           <Text style={styles.doneText}>Done</Text>
         </Pressable>
       ) : null}
@@ -51,6 +77,7 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
 }
 
 const styles = StyleSheet.create({
+  anchor: { position: 'absolute', left: 0, bottom: 0, width: 1, height: 1 },
   done: { position: 'absolute', right: 14, backgroundColor: colors.teal, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 9, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   doneText: { fontFamily: fonts.bold, fontSize: 15, color: colors.navy },
 });
