@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -10,6 +10,7 @@ import { ScreenPlaceholder } from '@/components/screen-placeholder';
 import { colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/session';
 import { shareLink } from '@/lib/share';
+import { Pressable } from '@/components/pressable';
 
 // My profile (design): gear for settings, Edit profile and Share profile,
 // the tappable Communities / Followers / Following counts, then the usual tabs.

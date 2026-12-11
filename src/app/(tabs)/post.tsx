@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { type Href, router, useFocusEffect } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -9,6 +9,7 @@ import { FlipIcon } from '@/components/flip-icon';
 import { colors, fonts } from '@/constants/theme';
 import { addPhotoScreenReady, startCompose, startCreate } from '@/lib/photo-flow';
 import { useCallback, useRef, useState } from 'react';
+import { Pressable } from '@/components/pressable';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 

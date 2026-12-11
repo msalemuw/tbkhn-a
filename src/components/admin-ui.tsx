@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, Modal, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -7,6 +7,7 @@ import { BackHeader, formStyles, PrimaryButton } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { fetchStaffRole, type StaffRole } from '@/lib/admin';
 import { useSession } from '@/lib/session';
+import { Pressable } from '@/components/pressable';
 
 export const StaffRoleContext = createContext<StaffRole | null>(null);
 export const useStaffRole = () => useContext(StaffRoleContext);

@@ -4,7 +4,7 @@ import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { startCompose } from '@/lib/photo-flow';
 import { type ReactNode, useCallback, useState } from 'react';
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -37,6 +37,7 @@ import { VerifiedTick } from '@/lib/verified';
 import { CriticBadge } from '@/lib/critics';
 import { shareLink } from '@/lib/share';
 import { markFollowed } from '@/components/follow-button';
+import { Pressable } from '@/components/pressable';
 
 /**
  * Profile from the design (flow 12): handle bar, photo, name, rating, bio, Follow and Message,

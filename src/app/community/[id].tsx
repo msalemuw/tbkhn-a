@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -18,6 +18,7 @@ import { useSession } from '@/lib/session';
 import { VerifiedTick } from '@/lib/verified';
 import { tr } from '@/lib/i18n';
 import { shareLink } from '@/lib/share';
+import { Pressable } from '@/components/pressable';
 
 type Top = { likes: TopCook[]; people: Map<string, Person> };
 

@@ -1,11 +1,12 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { Avatar } from '@/components/avatar';
 import { colors, fonts, ui } from '@/constants/theme';
 import { personName } from '@/lib/posts';
 import type { StoryGroup } from '@/lib/stories';
+import { Pressable } from '@/components/pressable';
 
 /** Stories row from the design: "Add" first, then everyone with a live story or dish. Unseen ones get a bright ring. */
 export function StoriesRow({

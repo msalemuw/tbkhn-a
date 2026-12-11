@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Avatar } from '@/components/avatar';
@@ -12,6 +12,7 @@ import { asPerson, openWinningPost, type CommunityTop, fetchCommunityTops } from
 import { t } from '@/lib/i18n';
 import { personName } from '@/lib/posts';
 import { track } from '@/lib/track';
+import { Pressable } from '@/components/pressable';
 
 // Rankings per community: every community in the competition, best first, each with its top 3 members. Search by community name.
 export default function CompetitionCommunities() {

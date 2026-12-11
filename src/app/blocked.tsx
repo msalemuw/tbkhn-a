@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react';
 import { useFocusEffect } from 'expo-router';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -10,6 +10,7 @@ import { BackHeader } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { fetchBlockedPeople, unblockMember } from '@/lib/blocks';
 import { type Person, personName } from '@/lib/posts';
+import { Pressable } from '@/components/pressable';
 
 /** Settings > Blocked accounts: everyone the member has blocked, with an Unblock button. */
 export default function Blocked() {

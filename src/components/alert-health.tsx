@@ -1,12 +1,13 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useCallback, useEffect, useState } from 'react';
-import { AppState, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, Linking, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { t } from '@/lib/i18n';
 import { useLive } from '@/lib/live';
 import { type AlertHealth, checkAlerts } from '@/lib/push';
+import { Pressable } from '@/components/pressable';
 
 /**
  * Tells a member when their phone will not make a sound for new alerts: notifications refused, or sounds turned off.

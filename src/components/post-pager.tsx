@@ -1,11 +1,12 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { useEffect, useRef, useState } from 'react';
-import { BackHandler, FlatList, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { BackHandler, FlatList, PanResponder, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { impressionStart, makeViewHandler, pauseImpressions } from '@/lib/impressions';
 import { colors, fonts, ui } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 
 // Reels-style full screen (the bottom bar stays, as on Instagram): one post per page, swipe up for the next post and down for the previous one. Each page is the normal
 // post card (so like, comment, share, save and follow all work), the photo shown in its own shape. Only these close it: the Back pill,

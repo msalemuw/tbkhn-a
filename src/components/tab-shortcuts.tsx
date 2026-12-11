@@ -1,12 +1,13 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
 import { t as tr } from '@/lib/i18n';
+import { Pressable } from '@/components/pressable';
 
 type IconName = ComponentProps<typeof MaterialIcons>['name'];
 

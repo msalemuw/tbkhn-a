@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -8,6 +8,7 @@ import { isRTL, lang as appLang, t } from '@/lib/i18n';
 import { BackHeader } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { fetchLegalPage, type LegalPage, type LegalSlug, parseLegal } from '@/lib/legal';
+import { Pressable } from '@/components/pressable';
 
 /** Privacy policy and Terms of use, in English or Arabic. Reachable from Settings and from the Welcome screen (signed out too). */
 export default function Legal() {

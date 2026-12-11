@@ -1,10 +1,11 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { fonts, ui } from '@/constants/theme';
 import type { Badge } from '@/lib/rankings';
+import { Pressable } from '@/components/pressable';
 
 function open(id: string) {
   router.push({ pathname: '/community/[id]', params: { id } });

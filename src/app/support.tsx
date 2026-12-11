@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from '@/components/keyboard-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -9,6 +9,7 @@ import { BackHeader, Field, formStyles, PrimaryButton } from '@/components/form'
 import { colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/session';
 import { fetchMySupportTickets, fetchSupportThread, sendSupport, type SupportMessage, type SupportTicket } from '@/lib/support';
+import { Pressable } from '@/components/pressable';
 
 const STATUS: Record<SupportTicket['status'], string> = { open: 'We’re looking at it', pending: 'We replied', closed: 'Closed' };
 

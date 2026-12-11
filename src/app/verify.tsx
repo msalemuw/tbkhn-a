@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, StyleSheet, type TextInput as RNTextInput, View } from 'react-native';
+import { KeyboardAvoidingView, ScrollView, StyleSheet, type TextInput as RNTextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -11,6 +11,7 @@ import { logFunnel } from '@/lib/funnel';
 import { type AuthMode, sendCode, verifyCode } from '@/lib/otp';
 import { formatPhone } from '@/lib/phone';
 import { routeAfterSignIn } from '@/lib/oauth';
+import { Pressable } from '@/components/pressable';
 
 // Flows 1 and 2, screen s4: Enter the code.
 const CODE_LENGTH = 6;

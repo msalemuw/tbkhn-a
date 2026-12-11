@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackHeader, PrimaryButton } from '@/components/form';
@@ -11,6 +11,7 @@ import { Alert } from '@/lib/alert';
 import { useSession } from '@/lib/session';
 import { fetchMyTastes, fetchTastes, MAX_TASTES, MIN_TASTES, saveTastes, type Taste } from '@/lib/tastes';
 import { track } from '@/lib/track';
+import { Pressable } from '@/components/pressable';
 
 /** "What do you love to eat?": optional. Opened from Complete your profile (then Edit profile follows if the About you questions are still open) and from Edit profile. */
 export default function FoodTaste() {

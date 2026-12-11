@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -11,6 +11,7 @@ import { logFunnel } from '@/lib/funnel';
 import { APPLE_SIGNIN, GOOGLE_SIGNIN, PHONE_SIGNIN } from '@/lib/oauth';
 import { type AuthMode } from '@/lib/otp';
 import { useOAuthFlow } from '@/lib/use-oauth-flow';
+import { Pressable } from '@/components/pressable';
 
 // Screens s61 (Create your account) and s10 (More sign-in options). Google and Apple are the launch sign-in: the same
 // button creates the account the first time and logs in after that. The welcome screen already has them, so the

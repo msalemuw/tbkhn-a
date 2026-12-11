@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -14,6 +14,7 @@ import { colors, fonts } from '@/constants/theme';
 import { deleteMyAccount } from '@/lib/account';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { Pressable } from '@/components/pressable';
 
 // Settings, opened from the gear on my profile: admin (staff), log out, delete my account.
 export default function Settings() {

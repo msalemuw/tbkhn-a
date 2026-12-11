@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -7,6 +7,7 @@ import { GrabHandle } from '@/components/grab-handle';
 import { danger, Field, formStyles, PrimaryButton, useKeyboardHeight } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { similarNames } from '@/lib/community-names';
+import { Pressable } from '@/components/pressable';
 
 /** "Request a new community": the name goes to admin and shows as pending approval until it is approved. */
 export function RequestCommunitySheet({

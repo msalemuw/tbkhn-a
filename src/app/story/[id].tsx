@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Animated, Easing, Keyboard, PanResponder, type PanResponderGestureState, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Animated, Easing, Keyboard, PanResponder, type PanResponderGestureState, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -22,6 +22,7 @@ import { mediaUrl, personName } from '@/lib/posts';
 import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
 import { useSession } from '@/lib/session';
 import { fetchStories, markSeen, type StoryGroup } from '@/lib/stories';
+import { Pressable } from '@/components/pressable';
 
 const STORY_MS = 5000;
 

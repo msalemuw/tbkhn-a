@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from '@/components/keyboard-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -24,6 +24,7 @@ import { nameToUsername } from '@/lib/username';
 import { type Country, fetchCountries, fetchRegions, pinAreasFirst, type Region, SAHEL_GOVERNORATE, topFirst } from '@/lib/regions';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { Pressable } from '@/components/pressable';
 
 // Flow 1, screen s5: Create your account (profile and communities), plus the section 13 additions:
 // the optional "How did you hear about tabkheen A?" referral question.

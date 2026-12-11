@@ -3,7 +3,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { KeyboardAvoidingView } from '@/components/keyboard-view';
@@ -20,6 +20,7 @@ import { clearRecipeWip, peekRecipeDraft, type Recipe, setRecipeDraft } from '@/
 import { clearPostDraft, draftHasContent, loadPostDraft, type PostDraft, savePostDraft } from '@/lib/post-draft';
 import { useSession } from '@/lib/session';
 import { postStory } from '@/lib/stories';
+import { Pressable } from '@/components/pressable';
 
 // A signature dish: a photo and a few words that stay on your profile and show in the Home feed. Not for ordering.
 export default function ComposeSignature() {

@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { AdminScreen, adminStyles, Card, ErrorLine } from '@/components/admin-ui';
 import { Chip } from '@/components/chip';
@@ -9,6 +9,7 @@ import { colors, fonts } from '@/constants/theme';
 import { type AdminOrder, fetchOrderTimeline, findOrders, ORDER_EVENT_LABEL, orderCode, type OrderEvent, type OrderState } from '@/lib/admin';
 import { fmtAgo, fmtClock } from '@/lib/format';
 import { usePullRefresh } from '@/lib/pull-refresh';
+import { Pressable } from '@/components/pressable';
 
 // Read-only order viewer for support: find an order, then see each step with who did it and why.
 const STATES: { label: string; value: OrderState | null }[] = [

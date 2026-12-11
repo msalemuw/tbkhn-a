@@ -2,7 +2,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
@@ -10,6 +10,7 @@ import { Alert } from '@/lib/alert';
 import { fmtAgo } from '@/lib/format';
 import { clearPostDraft, loadPostDraft, type PostDraft } from '@/lib/post-draft';
 import { clearRecipeWip } from '@/lib/recipe';
+import { Pressable } from '@/components/pressable';
 
 /** "Continue your post": shown on Home while an unfinished post is saved on this phone. Tapping opens it where it was left. */
 export function PostDraftCard() {

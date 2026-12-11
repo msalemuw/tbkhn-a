@@ -1,9 +1,10 @@
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
 import { GrabHandle } from '@/components/grab-handle';
 import { fonts, ui } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 
 export type SheetAction = { label: string; destructive?: boolean; onPress: () => void };
 

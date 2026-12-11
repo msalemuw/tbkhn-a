@@ -1,13 +1,14 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { type Href, router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { FlipIcon } from '@/components/flip-icon';
 import { AdminScreen, ErrorLine, useStaffRole } from '@/components/admin-ui';
 import { colors, fonts } from '@/constants/theme';
 import { fetchOverview, type MemberFilter, type Overview } from '@/lib/admin';
 import { usePullRefresh } from '@/lib/pull-refresh';
+import { Pressable } from '@/components/pressable';
 
 const ROLE_LABEL = { owner: 'Owner', moderator: 'Moderator', support: 'Support' } as const;
 
