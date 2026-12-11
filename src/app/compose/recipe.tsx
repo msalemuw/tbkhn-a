@@ -1,6 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -231,9 +231,27 @@ export default function ComposeRecipe() {
     }
     const finished = writing ? noteToRecipe(r, items) : r;
     rememberIngredients(finished.ingredient_ids ?? []);
+    handedOver.current = true;
     setRecipeDraft(cleanRecipe(finished));
     router.back();
   }
+
+  // Leaving this screen any other way (swipe back, the phone's back gesture) keeps what is typed too: it goes to the post and its draft.
+  const handedOver = useRef(false);
+  const latest = useRef<Recipe | null>(null);
+  useEffect(() => {
+    const has = recipeHasText(r) || !!note.trim();
+    latest.current = has ? (writing ? noteToRecipe(r, items) : r) : null;
+  }, [r, note, writing, items]);
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        const l = latest.current;
+        if (l && !handedOver.current) setRecipeDraft(cleanRecipe(l));
+      },
+      [],
+    ),
+  );
 
   // Ingredients grouped into sections: a section starts at a line that has a title; lines before the first title belong to the main list.
   const sections: { title: number | null; items: number[] }[] = [];
