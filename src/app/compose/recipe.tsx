@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, View } from 'react-native';
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { KeyboardAvoidingView } from '@/components/keyboard-view';
@@ -424,7 +424,7 @@ export default function ComposeRecipe() {
         <View style={styles.closeHit} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView ref={scroll} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
+        <ScrollView ref={scroll} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" onScrollEndDrag={() => Keyboard.dismiss()}>
           {recover ? (
             <View style={styles.recover}>
               <Text style={styles.recoverText}>You have an unfinished recipe saved on this phone.</Text>
