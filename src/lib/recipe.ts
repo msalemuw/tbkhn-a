@@ -125,6 +125,13 @@ export const setRecipeDraft = (r: Recipe | null) => {
   draft = r;
 };
 
+// True while a saved post draft is being finished: the recipe screen then opens the unfinished recipe at once instead of asking.
+let resuming = false;
+export const peekRecipeResume = () => resuming;
+export const setRecipeResume = (v: boolean) => {
+  resuming = v;
+};
+
 // The recipe screen as the cook left it, saved on the phone so a lost signal, a closed app or a crash does not lose a long recipe.
 // Cleared when the post is published or the cook starts fresh. Kept for a week at most.
 const WIP_KEY = 'recipe_wip_v1';

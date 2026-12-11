@@ -10,7 +10,7 @@ import { Text, TextInput } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { lang } from '@/lib/i18n';
 import { brandName, cleanQuantity, clock, type FoodIndex, ingredientName, ingredientSearchOn, loadFoodIndex, loadRecentIngredients, recentIngredients, rememberIngredients, searchBrands, searchIngredients, unitName, unitsFor } from '@/lib/food';
-import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
+import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, peekRecipeResume, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
 import { itemLine, type NoteItem, noteToRecipe, parseNote, recipeToNote, replaceLine } from '@/lib/ingredient-note';
 import { track } from '@/lib/track';
 import { Pressable } from '@/components/pressable';
@@ -58,7 +58,18 @@ export default function ComposeRecipe() {
     return () => clearTimeout(t);
   }, [r, note, mode, recover, editing]);
   useEffect(() => {
-    if (!peekRecipeDraft()) loadRecipeWip().then((w) => setRecover(w && (recipeHasText(w.r) || w.note.trim()) ? w : null));
+    if (!peekRecipeDraft()) {
+      loadRecipeWip().then((w) => {
+        const has = !!w && (recipeHasText(w.r) || !!w.note.trim());
+        // Finishing a saved post draft: its unfinished recipe opens as it was left, with nothing to confirm.
+        if (w && has && peekRecipeResume()) {
+          recovered.current = true;
+          setR(w.r);
+          setNote(w.note);
+          setMode(w.mode);
+        } else setRecover(has ? w : null);
+      });
+    }
     fetchBrandSuggestions().then(setKnown);
     ingredientSearchOn().then((on) => {
       setSearchOn(on);
