@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GrabHandle } from '@/components/grab-handle';
@@ -8,6 +8,7 @@ import { colors, fonts, ui } from '@/constants/theme';
 import { type FoodIndex, loadFoodIndex, unitName } from '@/lib/food';
 import type { Recipe } from '@/lib/recipe';
 import { Pressable } from '@/components/pressable';
+import { Modal } from '@/components/tracked-modal';
 
 /** The recipe of a post as a bottom sheet: servings and time, ingredients, then numbered steps. */
 export function RecipeSheet({ recipe, visible, onClose }: { recipe: Recipe; visible: boolean; onClose: () => void }) {
@@ -27,7 +28,7 @@ export function RecipeSheet({ recipe, visible, onClose }: { recipe: Recipe; visi
   };
   const facts = [recipe.servings, recipe.minutes].filter(Boolean).join(' · ');
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal name="recipe" visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
         <Pressable style={[StyleSheet.absoluteFill, styles.scrim]} onPress={onClose} accessibilityLabel="Close" />
         <SafeAreaView edges={['bottom']} style={[styles.sheet, { height: Math.round(height * 0.7) }]}>

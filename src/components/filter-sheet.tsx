@@ -1,5 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
-import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -7,6 +7,7 @@ import { GrabHandle } from '@/components/grab-handle';
 import { PrimaryButton } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { Pressable } from '@/components/pressable';
+import { Modal } from '@/components/tracked-modal';
 
 export type FilterRow = { key: string; icon: React.ComponentProps<typeof MaterialIcons>['name']; label: string; on: boolean; onPress: () => void };
 /** A `radio` section lets exactly one row be picked (like a sort order); it takes no part in Select all / Clear all.
@@ -48,7 +49,7 @@ export function FilterSheet({
   const noneOn = rows.length > 0 && rows.every((r) => !r.on);
   const bulk = allOn ? onClearAll : onSelectAll;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal name="feed_filter" visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
         <Pressable style={[StyleSheet.absoluteFill, styles.scrim]} onPress={onClose} />
         <SafeAreaView edges={['bottom']} style={styles.sheet}>

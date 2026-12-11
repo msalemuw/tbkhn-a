@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, StyleSheet, type TextInput as RNTextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, type TextInput as RNTextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -22,6 +22,7 @@ import { addComment, type Comment, deleteComment, fetchComments, setCommentLiked
 import { fmtAgo } from '@/lib/format';
 import { personName } from '@/lib/posts';
 import { Pressable } from '@/components/pressable';
+import { Modal } from '@/components/tracked-modal';
 
 type Row = { kind: 'comment'; c: Comment; reply: boolean } | { kind: 'toggle'; parent: Comment; count: number; open: boolean };
 
@@ -40,7 +41,7 @@ export function CommentsSheet({
   onRemoved?: (postId: string) => void;
 }) {
   return (
-    <Modal visible={postId !== null} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal name="comments" visible={postId !== null} transparent animationType="slide" onRequestClose={onClose}>
       {postId ? <Thread key={postId} postId={postId} me={me} onClose={onClose} onAdded={onAdded} onRemoved={onRemoved} /> : null}
     </Modal>
   );
