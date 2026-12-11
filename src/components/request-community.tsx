@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Modal, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -8,6 +8,7 @@ import { danger, Field, formStyles, PrimaryButton, useKeyboardHeight } from '@/c
 import { colors, fonts } from '@/constants/theme';
 import { similarNames } from '@/lib/community-names';
 import { Pressable } from '@/components/pressable';
+import { Modal } from '@/components/tracked-modal';
 
 /** "Request a new community": the name goes to admin and shows as pending approval until it is approved. */
 export function RequestCommunitySheet({
@@ -38,7 +39,7 @@ export function RequestCommunitySheet({
   const { exact, close } = similarNames(name, existing);
   const ok = name.trim().length >= 2 && !exact;
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal name="request_community" visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.modalRoot}>
       <Pressable style={[StyleSheet.absoluteFill, styles.scrimFill]} onPress={onClose} />
       <View style={{ paddingBottom: keyboard }}>

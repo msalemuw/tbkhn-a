@@ -1,7 +1,7 @@
 import { MentionSuggest } from '@/components/mention-suggest';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -25,6 +25,7 @@ import { useSession } from '@/lib/session';
 import { shareLink } from '@/lib/share';
 import { track } from '@/lib/track';
 import { Pressable } from '@/components/pressable';
+import { Modal } from '@/components/tracked-modal';
 
 // A cook's signature posts as a feed, opened from their profile and scrolled to the post that was tapped.
 // On your own posts the "..." menu can edit the caption or delete the post.
@@ -204,7 +205,7 @@ export default function PostScreen() {
 
 function EditCaption({ post, onClose, onSaved }: { post: FeedPost | null; onClose: () => void; onSaved: (id: string, caption: string) => void }) {
   return (
-    <Modal visible={post !== null} transparent animationType="slide" onRequestClose={onClose}>
+    <Modal name="edit_caption" visible={post !== null} transparent animationType="slide" onRequestClose={onClose}>
       {post ? <EditBox key={post.id} post={post} onClose={onClose} onSaved={onSaved} /> : null}
     </Modal>
   );

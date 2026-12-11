@@ -1,5 +1,5 @@
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
-import { KeyboardAvoidingView, Modal, StyleSheet, View, type ViewStyle } from 'react-native';
+import { KeyboardAvoidingView, StyleSheet, View, type ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -8,6 +8,7 @@ import { colors, fonts } from '@/constants/theme';
 import { fetchStaffRole, type StaffRole } from '@/lib/admin';
 import { useSession } from '@/lib/session';
 import { Pressable } from '@/components/pressable';
+import { Modal } from '@/components/tracked-modal';
 
 export const StaffRoleContext = createContext<StaffRole | null>(null);
 export const useStaffRole = () => useContext(StaffRoleContext);
@@ -101,7 +102,7 @@ export function ReasonModal({
   };
 
   return (
-    <Modal visible={ask !== null} transparent animationType="slide" onRequestClose={close}>
+    <Modal name="admin_ask" visible={ask !== null} transparent animationType="slide" onRequestClose={close}>
       <Pressable style={styles.scrim} onPress={close} />
       <KeyboardAvoidingView behavior="padding">
         <SafeAreaView edges={['bottom']} style={styles.sheet}>
