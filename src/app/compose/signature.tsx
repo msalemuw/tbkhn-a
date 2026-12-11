@@ -1,3 +1,4 @@
+import { MentionSuggest } from '@/components/mention-suggest';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
@@ -112,6 +113,7 @@ export default function ComposeSignature() {
           <View style={styles.group}>
             <Field label="CAPTION">
               <TextInput value={caption} onChangeText={setCaption} placeholder="Tell neighbors about this dish" placeholderTextColor={colors.faint} multiline maxLength={500} style={[formStyles.input, { minHeight: 60 }]} accessibilityLabel="Caption" />
+              <MentionSuggest text={caption} me={uid ?? null} onChange={setCaption} />
             </Field>
             <Pressable style={styles.recipeRow} onPress={() => router.push('/compose/recipe')} accessibilityRole="button" accessibilityLabel="Add recipe">
               <MaterialIcons name="menu-book" size={22} color={colors.teal} />

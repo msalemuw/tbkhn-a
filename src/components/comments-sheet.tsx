@@ -10,6 +10,8 @@ import { GrabHandle } from '@/components/grab-handle';
 import { Alert } from '@/lib/alert';
 import { FlipIcon } from '@/components/flip-icon';
 import { Avatar } from '@/components/avatar';
+import { MentionSuggest } from '@/components/mention-suggest';
+import { MentionText } from '@/components/mention-text';
 import { useKeyboardHeight } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
@@ -204,7 +206,7 @@ function Thread({ postId, me, onClose, onAdded, onRemoved }: { postId: string; m
                           <Text style={styles.when}>  {fmtAgo(Date.parse(item.created_at))}</Text>
                         </Text>
                         {answered ? <Text style={styles.answering}>{`Replying to ${personName(answered.author)}`}</Text> : null}
-                        <Text verbatim style={styles.body}>{item.body}</Text>
+                        <MentionText style={styles.body}>{item.body}</MentionText>
                         <Pressable onPress={() => startReply(item)} hitSlop={8} accessibilityRole="button" accessibilityLabel={`Reply to ${personName(item.author)}`} style={styles.replyBtn}>
                           <Text style={styles.replyText}>Reply</Text>
                         </Pressable>
@@ -236,6 +238,7 @@ function Thread({ postId, me, onClose, onAdded, onRemoved }: { postId: string; m
                 </Pressable>
               </View>
             ) : null}
+            {me ? <MentionSuggest text={draft} me={me} onChange={setDraft} /> : null}
             <View style={styles.inputRow}>
               <TextInput
                 ref={inputRef}
