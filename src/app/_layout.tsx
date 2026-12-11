@@ -98,6 +98,7 @@ export default function RootLayout() {
         <Stack.Screen name="people/[id]" />
         <Stack.Screen name="communities-of/[id]" />
         <Stack.Screen name="edit-profile" />
+        <Stack.Screen name="food-taste" />
         <Stack.Screen name="settings" />
         <Stack.Screen name="support" />
         <Stack.Screen name="inbox" />
