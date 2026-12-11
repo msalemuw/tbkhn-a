@@ -50,6 +50,8 @@ export default function ComposeSignature() {
   const [offer, setOffer] = useState<(PostDraft & { lost: number }) | null>(null);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Set when the post is thrown away, so the auto-save can never write it back after it was cleared.
+  const [leaving, setLeaving] = useState(false);
   function restore(d: PostDraft & { lost: number }) {
     setPhotos(d.photos);
     setCaption(d.caption);
@@ -74,23 +76,29 @@ export default function ComposeSignature() {
   // Save what is on screen a moment after each change (never while an offered draft waits for an answer, or while sharing).
   const hasContent = draftHasContent({ photos, caption, recipe });
   useEffect(() => {
-    if (!ready || offer || busy || !hasContent) return;
+    if (!ready || offer || busy || leaving || !hasContent) return;
     const t = setTimeout(() => savePostDraft({ photos, caption, recipe, alsoStory }), 600);
     return () => clearTimeout(t);
-  }, [ready, offer, busy, hasContent, photos, caption, recipe, alsoStory]);
+  }, [ready, offer, busy, leaving, hasContent, photos, caption, recipe, alsoStory]);
+
+  // Closes the screen. It waits for the alert to finish closing first: on iPhone a screen cannot be closed while the alert is
+  // still fading out, which left the window open after tapping Discard or Save draft.
+  function leave() {
+    setTimeout(() => (router.canGoBack() ? router.back() : router.replace('/home')), 350);
+  }
 
   function close() {
     if (offer || !hasContent) return router.back();
     Alert.alert('Save this as a draft?', 'You can finish it later from Home.', [
-      { text: 'Save draft', onPress: () => savePostDraft({ photos, caption, recipe, alsoStory }).then(() => router.back()) },
+      { text: 'Save draft', onPress: () => savePostDraft({ photos, caption, recipe, alsoStory }).then(leave) },
       {
         text: 'Discard',
         style: 'destructive',
-        onPress: () => {
-          clearPostDraft();
-          clearRecipeWip();
+        onPress: async () => {
+          setLeaving(true);
           setRecipeDraft(null);
-          router.back();
+          await Promise.all([clearPostDraft(), clearRecipeWip()]);
+          leave();
         },
       },
       { text: 'Keep editing', style: 'cancel' },
