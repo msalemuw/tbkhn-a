@@ -424,7 +424,7 @@ export default function ComposeRecipe() {
         <View style={styles.closeHit} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView ref={scroll} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView ref={scroll} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="none">
           {recover ? (
             <View style={styles.recover}>
               <Text style={styles.recoverText}>You have an unfinished recipe saved on this phone.</Text>
