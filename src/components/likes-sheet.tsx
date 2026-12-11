@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -10,6 +10,7 @@ import { fonts, ui } from '@/constants/theme';
 import { fetchLikers } from '@/lib/feed';
 import { personName, type Person } from '@/lib/posts';
 import { VerifiedTick } from '@/lib/verified';
+import { Pressable } from '@/components/pressable';
 
 /** "Likes · 247" bottom sheet, like Instagram: everyone who liked the post; tap a name to open their profile. */
 export function LikesSheet({ postId, onClose }: { postId: string | null; onClose: () => void }) {

@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { personName } from '@/lib/posts';
 import { completeMention, mentionCandidates, typingMention } from '@/lib/mentions';
 import type { FoundCook } from '@/lib/cooks';
+import { Pressable } from '@/components/pressable';
 
 /** A strip of people shown while a member types "@" and some letters at the end of a text; tapping one completes the tag. */
 export function MentionSuggest({ text, me, onChange }: { text: string; me: string | null; onChange: (next: string) => void }) {

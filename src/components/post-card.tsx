@@ -4,7 +4,7 @@ import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Animated, ScrollView, StyleSheet, View } from 'react-native';
 
 import { impressionSlide } from '@/lib/impressions';
 import { Text } from '@/components/text';
@@ -21,6 +21,7 @@ import type { Badge } from '@/lib/rankings';
 import { CriticBadge } from '@/lib/critics';
 import { VerifiedTick } from '@/lib/verified';
 import { track } from '@/lib/track';
+import { Pressable } from '@/components/pressable';
 
 /** One signature-dish post in the Home feed (design s6): cook line, photo, caption, likes, comments, share. */
 export function PostCard({

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { GrabHandle } from '@/components/grab-handle';
@@ -7,6 +7,7 @@ import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
 import { type FoodIndex, loadFoodIndex, unitName } from '@/lib/food';
 import type { Recipe } from '@/lib/recipe';
+import { Pressable } from '@/components/pressable';
 
 /** The recipe of a post as a bottom sheet: servings and time, ingredients, then numbered steps. */
 export function RecipeSheet({ recipe, visible, onClose }: { recipe: Recipe; visible: boolean; onClose: () => void }) {

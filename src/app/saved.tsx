@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackHeader } from '@/components/form';
@@ -10,6 +10,7 @@ import { colors, fonts } from '@/constants/theme';
 import { type FeedPost, fetchSaved } from '@/lib/feed';
 import { mediaUrl } from '@/lib/posts';
 import { useSession } from '@/lib/session';
+import { Pressable } from '@/components/pressable';
 
 // Posts the member saved with the bookmark under a post. Private: nobody else sees them. Tap one to open it in a feed
 // that starts at that post, like the photo grid on a profile.

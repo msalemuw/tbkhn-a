@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, type TextInput as RNTextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, type TextInput as RNTextInput, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -21,6 +21,7 @@ import { confirmAdminRemoveComment, useCanModerate } from '@/lib/admin';
 import { addComment, type Comment, deleteComment, fetchComments, setCommentLiked } from '@/lib/feed';
 import { fmtAgo } from '@/lib/format';
 import { personName } from '@/lib/posts';
+import { Pressable } from '@/components/pressable';
 
 type Row = { kind: 'comment'; c: Comment; reply: boolean } | { kind: 'toggle'; parent: Comment; count: number; open: boolean };
 

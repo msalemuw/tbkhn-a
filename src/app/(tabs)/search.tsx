@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Image, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -31,6 +31,7 @@ import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
 import { VerifiedTick } from '@/lib/verified';
 import { useRetap } from '@/lib/tab-retap';
+import { Pressable } from '@/components/pressable';
 
 type Found = { q: string; people: FoundCook[]; communities: FoundCommunity[] };
 

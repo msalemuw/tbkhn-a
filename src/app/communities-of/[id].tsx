@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -12,6 +12,7 @@ import { fetchCommunityLogos, fetchMemberCounts } from '@/lib/community';
 import { fetchCommunitiesOf, type FoundCommunity, setMembership } from '@/lib/cooks';
 import { fetchMyCommunities, mediaUrl } from '@/lib/posts';
 import { useSession } from '@/lib/session';
+import { Pressable } from '@/components/pressable';
 
 const KIND_LABEL: Record<string, string> = { area: 'Area', compound: 'Compound', club: 'Club', sahel: 'Sahel', school: 'School', work: 'Workplace', other: 'Community' };
 const KIND_ICON: Record<string, React.ComponentProps<typeof MaterialIcons>['name']> = {

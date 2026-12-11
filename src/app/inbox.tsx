@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -16,6 +16,7 @@ import { describe, fetchNotifications, groupNotifications, isPostReaction, markN
 import { type Person, personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { usePullRefresh } from '@/lib/pull-refresh';
+import { Pressable } from '@/components/pressable';
 
 // Screen s20: Inbox with Messages and Notifications.
 type Tab = 'messages' | 'notifications';

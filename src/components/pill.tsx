@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 
 /** Follow / Following and Join / Joined button used in lists (teal when it offers the action). */
 export function Pill({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {

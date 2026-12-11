@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -14,6 +14,7 @@ import { type FoundCook, fetchFollowedAmong, fetchPeopleList, setFollowing } fro
 import { personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { VerifiedTick } from '@/lib/verified';
+import { Pressable } from '@/components/pressable';
 
 // Followers / Following (counts on a profile) or Members / Posting (counts on a community page): people rows
 // like Search, one list, with the people I follow first (marked Following) and everyone else after (Follow).

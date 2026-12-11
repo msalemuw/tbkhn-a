@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { setFollowing } from '@/lib/cooks';
 import { fetchFollowing } from '@/lib/feed';
 import { useSession } from '@/lib/session';
+import { Pressable } from '@/components/pressable';
 
 // A small "Follow" next to a cook's name on posts and menu dishes, like Instagram, so nobody forgets to follow. It shows only
 // while you are not following that person, and goes away the moment you tap it. The list of who you follow is loaded once

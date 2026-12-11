@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -17,6 +17,7 @@ import { deleteMessage, fetchMessages, fetchPerson, markRead, type Message, onMe
 import { fmtAgo, fmtClock } from '@/lib/format';
 import { type Person, personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
+import { Pressable } from '@/components/pressable';
 
 // Screen s23: a conversation with one member.
 const REFRESH_MS = 10_000;

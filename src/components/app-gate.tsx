@@ -1,9 +1,10 @@
 import { ReactNode, useCallback, useEffect, useState } from 'react';
-import { AppState, Pressable, StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { AppStatus, blockReason, fetchAppStatus } from '@/lib/app-status';
+import { Pressable } from '@/components/pressable';
 
 /** Shows a "back soon" or "please update" screen instead of the app when staff switch maintenance on or raise the minimum version. */
 export function AppGate({ children }: { children: ReactNode }) {

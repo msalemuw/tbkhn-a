@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router } from 'expo-router';
 import { Image } from 'expo-image';
-import { Linking, Pressable, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Linking, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Avatar } from '@/components/avatar';
@@ -12,6 +12,7 @@ import { t } from '@/lib/i18n';
 import { mediaUrl, personName } from '@/lib/posts';
 import { useImpression } from '@/lib/impressions';
 import { track } from '@/lib/track';
+import { Pressable } from '@/components/pressable';
 
 /** The Menu tab in competition mode: countdown, sponsor banner, the top 3 members, and Rankings per community. */
 export function CompetitionView() {

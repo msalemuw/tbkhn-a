@@ -1,7 +1,7 @@
 import { MentionSuggest } from '@/components/mention-suggest';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, FlatList, Modal, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
@@ -24,6 +24,7 @@ import { peekRecipeDraft, setRecipeDraft } from '@/lib/recipe';
 import { useSession } from '@/lib/session';
 import { shareLink } from '@/lib/share';
 import { track } from '@/lib/track';
+import { Pressable } from '@/components/pressable';
 
 // A cook's signature posts as a feed, opened from their profile and scrolled to the post that was tapped.
 // On your own posts the "..." menu can edit the caption or delete the post.

@@ -1,7 +1,8 @@
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 
 /** Filter and choice chips (cuisine, ingredients, menu filters). */
 export function Chip({ label, on, onPress }: { label: string; on: boolean; onPress: () => void }) {

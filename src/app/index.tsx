@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import { Redirect, router, useFocusEffect } from 'expo-router';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
@@ -16,6 +16,7 @@ import { APPLE_SIGNIN, GOOGLE_SIGNIN } from '@/lib/oauth';
 import { useOAuthFlow } from '@/lib/use-oauth-flow';
 import { useSession } from '@/lib/session';
 import { type Lang, welcomeCopy } from '@/lib/welcome-copy';
+import { Pressable } from '@/components/pressable';
 
 // Flow 1/2, screen s1: Welcome. The food artwork carries its own dark navy, used on this screen only.
 const ART = require('@/assets/images/welcome-art.jpg');

@@ -3,7 +3,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { startCompose } from '@/lib/photo-flow';
 import { setStatusBarStyle } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Linking, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, Linking, RefreshControl, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { makeViewHandler, useImpressionFocus } from '@/lib/impressions';
@@ -44,6 +44,7 @@ import { supabaseConfigured } from '@/lib/supabase';
 import { shareLink } from '@/lib/share';
 import { usePullRefresh } from '@/lib/pull-refresh';
 import { useRetap } from '@/lib/tab-retap';
+import { Pressable } from '@/components/pressable';
 
 // Screen s6: Home is the social feed (design flow 15): signature dishes from the communities and cooks you watch.
 // Today’s menu and ordering live on the Menu tab.

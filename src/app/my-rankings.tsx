@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackHeader } from '@/components/form';
@@ -10,6 +10,7 @@ import { colors, fonts, ui } from '@/constants/theme';
 import { fetchTitleHolders, openWinningPost, type TitleHolder } from '@/lib/competition';
 import { fetchMyRanks, type MyRank } from '@/lib/rankings';
 import { useSession } from '@/lib/session';
+import { Pressable } from '@/components/pressable';
 
 // Your place in every community you belong to, for both rankings (not only the top 3 that get a badge).
 // Likes = likes on your most-liked signature post. No score yet = not ranked yet.

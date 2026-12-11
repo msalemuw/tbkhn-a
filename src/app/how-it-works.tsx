@@ -1,11 +1,12 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text as T } from '@/components/text';
 import { isRTL } from '@/lib/i18n';
 import { colors, fonts } from '@/constants/theme';
+import { Pressable } from '@/components/pressable';
 
 // Opened from the welcome screen. Text from the design file; Arabic wording is a draft.
 const COPY = {

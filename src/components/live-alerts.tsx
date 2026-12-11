@@ -1,7 +1,7 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { router, usePathname } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Pressable, StyleSheet } from 'react-native';
+import { Animated, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
@@ -12,6 +12,7 @@ import { describe, notificationPath, type Notification } from '@/lib/notificatio
 import { personName } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { Pressable } from '@/components/pressable';
 
 type Banner = { title: string; sub?: string; icon: React.ComponentProps<typeof MaterialIcons>['name']; to: string };
 
