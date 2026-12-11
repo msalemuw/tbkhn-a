@@ -197,6 +197,7 @@ export const ar: Record<string, string> = {
   'Section title, e.g. For the Alfredo sauce': 'عنوان القسم، مثلاً: لصوص الألفريدو',
   'Add step': 'أضف خطوة',
   'Describe this step': 'اشرح الخطوة دي',
+  'Describe this step, or paste all your steps here': 'اشرح الخطوة دي، أو الصق كل الخطوات هنا',
   'Also share as story': 'شاركه كستوري كمان',
   'Only posts with a recipe': 'البوستات اللي فيها وصفة بس',
   'WHAT TO SHOW': 'تحب تشوف إيه',
