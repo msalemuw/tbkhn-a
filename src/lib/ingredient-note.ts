@@ -76,13 +76,27 @@ export function parseNote(note: string, index: FoodIndex): NoteItem[] {
   const { units, brands } = lookups(index);
   const items: NoteItem[] = [];
   let section = '';
-  note.split(/\r?\n/).forEach((raw, line) => {
+  const all = note.split(/\r?\n/);
+  all.forEach((raw, line) => {
     let s = raw.trim();
     if (!s) return;
     const head = s.match(/^[#*\s]*(.+?)\s*[:：]\s*$/);
     if (head) {
       section = head[1].replace(/[*#]+/g, '').trim().slice(0, 50);
       return;
+    }
+    // A short line with no amount, that is not a known ingredient, and sits right above a line that starts with an amount, is a section title even without a ":" ("Noodles and vegetables").
+    const clean = s.replace(/^[-–—•*·▪#\s]+/, '');
+    if (clean && !readQuantity(clean).qty && clean.split(/\s+/).length <= 6 && clean.length <= 50) {
+      const next = all.slice(line + 1).find((l) => l.trim());
+      const nextStarts = next ? readQuantity(next.trim().replace(/^[-–—•*·▪]\s+/, '')).qty : '';
+      if (nextStarts) {
+        const hit = searchIngredients(index, clean, 1)[0];
+        if (!(hit && hit.rank <= 1 && !hit.fuzzy)) {
+          section = clean.replace(/[*#]+/g, '').trim().slice(0, 50);
+          return;
+        }
+      }
     }
     s = s.replace(/^[-–—•*·▪]\s+/, '');
     let { qty, rest } = readQuantity(s);
