@@ -101,7 +101,8 @@ export default function ComposeRecipe() {
   const setStepText = (i: number, v: string) => {
     // A method pasted as one paragraph ("1. Heat oil 2. Add beef ...") is split at its numbers too.
     if (!/\r?\n/.test(v) && /(^|\s)1[.)]\s+\S/.test(v) && /\s2[.)]\s+\S/.test(v)) v = v.replace(/\s+(?=\d{1,2}[.)]\s)/g, '\n');
-    if (!/\r?\n/.test(v)) return setLine('steps', i, v);
+    // The box accepts a long paste (so every step arrives); one step itself stays at 400 characters.
+    if (!/\r?\n/.test(v)) return setLine('steps', i, v.slice(0, 400));
     const parts = v
       .split(/\r?\n/)
       .map((l) => l.replace(/^\s*(?:(?:step\s*)?[\d\u0660-\u0669]+\s*[.):\-\u2013\u2014]|[-\u2022*])\s*/i, '').trim().slice(0, 400))
@@ -604,7 +605,7 @@ export default function ComposeRecipe() {
               <View style={styles.num}>
                 <Text style={styles.numText}>{i + 1}</Text>
               </View>
-              <TextInput value={line} onChangeText={(v) => setStepText(i, v)} onFocus={() => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 300)} placeholder="Describe this step, or paste all your steps here" placeholderTextColor={colors.faint} multiline maxLength={400} style={[formStyles.input, styles.lineInput]} accessibilityLabel={`Step ${i + 1}`} />
+              <TextInput value={line} onChangeText={(v) => setStepText(i, v)} onFocus={() => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 300)} placeholder="Describe this step, or paste all your steps here" placeholderTextColor={colors.faint} multiline maxLength={8000} style={[formStyles.input, styles.lineInput]} accessibilityLabel={`Step ${i + 1}`} />
               <Pressable hitSlop={8} onPress={() => removeLine('steps', i)} accessibilityLabel="Remove step">
                 <MaterialIcons name="close" size={20} color={colors.muted} />
               </Pressable>
