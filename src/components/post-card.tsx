@@ -1,3 +1,4 @@
+import { MentionText } from '@/components/mention-text';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
@@ -242,15 +243,13 @@ export function PostCard({
           {cut && !open ? (
             // Like Instagram: the first line ends with "…" and "more" follows on the same line.
             <View style={styles.firstLine}>
-              <Text verbatim style={[styles.caption, styles.firstText]} numberOfLines={1}>
+              <MentionText style={[styles.caption, styles.firstText]} numberOfLines={1}>
                 {post.caption}
-              </Text>
+              </MentionText>
               <Text style={[styles.caption, styles.moreInline]}>more</Text>
             </View>
           ) : (
-            <Text verbatim style={styles.caption}>
-              {post.caption}
-            </Text>
+            <MentionText style={styles.caption}>{post.caption}</MentionText>
           )}
           {/* Invisible full-length copy: the only reliable way to know whether the 1-line version is cut off. */}
           <Text

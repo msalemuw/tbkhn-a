@@ -1,3 +1,4 @@
+import { MentionSuggest } from '@/components/mention-suggest';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, View } from 'react-native';
@@ -245,6 +246,7 @@ function EditBox({ post, onClose, onSaved }: { post: FeedPost; onClose: () => vo
             style={styles.editInput}
             accessibilityLabel="Caption"
           />
+          <MentionSuggest text={text} me={post.author_id} onChange={setText} />
           {error ? <Text style={styles.error}>{error}</Text> : null}
           <View style={styles.sheetRow}>
             <Pressable style={styles.cancel} onPress={onClose} accessibilityRole="button">
