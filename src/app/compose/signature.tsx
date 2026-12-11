@@ -50,6 +50,8 @@ export default function ComposeSignature() {
   const [offer, setOffer] = useState<(PostDraft & { lost: number }) | null>(null);
   const [ready, setReady] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Set when the post is thrown away, so the auto-save can never write it back after it was cleared.
+  const [leaving, setLeaving] = useState(false);
   function restore(d: PostDraft & { lost: number }) {
     setPhotos(d.photos);
     setCaption(d.caption);
@@ -74,10 +76,10 @@ export default function ComposeSignature() {
   // Save what is on screen a moment after each change (never while an offered draft waits for an answer, or while sharing).
   const hasContent = draftHasContent({ photos, caption, recipe });
   useEffect(() => {
-    if (!ready || offer || busy || !hasContent) return;
+    if (!ready || offer || busy || leaving || !hasContent) return;
     const t = setTimeout(() => savePostDraft({ photos, caption, recipe, alsoStory }), 600);
     return () => clearTimeout(t);
-  }, [ready, offer, busy, hasContent, photos, caption, recipe, alsoStory]);
+  }, [ready, offer, busy, leaving, hasContent, photos, caption, recipe, alsoStory]);
 
   function close() {
     if (offer || !hasContent) return router.back();
@@ -86,11 +88,12 @@ export default function ComposeSignature() {
       {
         text: 'Discard',
         style: 'destructive',
-        onPress: () => {
-          clearPostDraft();
-          clearRecipeWip();
+        onPress: async () => {
+          setLeaving(true);
           setRecipeDraft(null);
-          router.back();
+          await Promise.all([clearPostDraft(), clearRecipeWip()]);
+          if (router.canGoBack()) router.back();
+          else router.replace('/home');
         },
       },
       { text: 'Keep editing', style: 'cancel' },

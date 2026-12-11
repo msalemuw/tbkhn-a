@@ -12,6 +12,7 @@ import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanima
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Text } from '@/components/text';
+import { Alert } from '@/lib/alert';
 import { colors, fonts } from '@/constants/theme';
 import { finishPhoto, MAX_POST_PHOTOS, type PhotoKind, type PickedPhoto } from '@/lib/photo-flow';
 import { Pressable } from '@/components/pressable';
@@ -81,12 +82,29 @@ export default function AddPhoto() {
   );
 
   // Coming from "From gallery": open the phone's photo picker straight away; closing it closes this screen.
+  // It waits for this screen to finish opening first: on iPhone the picker cannot open while the screen is still sliding in over the
+  // post form, which made "Add more photos" close with nothing added.
   useEffect(() => {
     if (!startInLibrary) return;
-    pickFromLibrary(kind, limit).then(
-      (shots) => (shots.length ? startAdjusting(shots) : router.back()),
-      () => router.back(),
-    );
+    let cancelled = false;
+    const t = setTimeout(() => {
+      pickFromLibrary(kind, limit).then(
+        (shots) => {
+          if (cancelled) return;
+          if (shots.length) startAdjusting(shots);
+          else router.back();
+        },
+        () => {
+          if (cancelled) return;
+          Alert.alert('We couldn’t open your photos', 'Please try again.');
+          router.back();
+        },
+      );
+    }, 450);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [startInLibrary, kind, limit]);
 
   const finish = useCallback(
