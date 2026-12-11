@@ -1,5 +1,5 @@
 import { forwardRef, useRef, type ReactNode } from 'react';
-import { StyleSheet, Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps } from 'react-native';
+import { Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps } from 'react-native';
 
 import { KEYBOARD_DONE_ID } from '@/lib/keyboard-id';
 import { isRTL, tr } from '@/lib/i18n';
@@ -38,9 +38,6 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
       ref={ref}
       maxFontSizeMultiplier={MAX_SCALE}
       inputAccessoryViewID={KEYBOARD_DONE_ID}
-      // A tall text box that grows with its text (no maximum height) must not capture the finger: on iPhone, dragging over it to scroll the
-      // page was read as a tap and opened the keyboard. Boxes with a maximum height (chat, comments) keep their own scrolling.
-      scrollEnabled={rest.multiline && !StyleSheet.flatten(rest.style)?.maxHeight ? false : undefined}
       {...rest}
       onFocus={(e) => {
         since.current = Date.now();

@@ -1,6 +1,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { TextInput } from '@/components/text';
 
 import { AdminScreen, adminStyles, Card, ErrorLine } from '@/components/admin-ui';
 import { Chip } from '@/components/chip';
