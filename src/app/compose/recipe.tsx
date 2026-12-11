@@ -53,12 +53,12 @@ export default function ComposeRecipe() {
   const missed = useRef<Set<string>>(new Set());
   // Save what is on screen a moment after each change (never while an offered recovery is still waiting for an answer).
   useEffect(() => {
-    if (editing || recover || !recipeHasText(r)) return;
+    if (editing || recover || !(recipeHasText(r) || note.trim())) return;
     const t = setTimeout(() => saveRecipeWip({ r, note, mode }), 600);
     return () => clearTimeout(t);
   }, [r, note, mode, recover, editing]);
   useEffect(() => {
-    if (!peekRecipeDraft()) loadRecipeWip().then((w) => setRecover(w && recipeHasText(w.r) ? w : null));
+    if (!peekRecipeDraft()) loadRecipeWip().then((w) => setRecover(w && (recipeHasText(w.r) || w.note.trim()) ? w : null));
     fetchBrandSuggestions().then(setKnown);
     ingredientSearchOn().then((on) => {
       setSearchOn(on);
@@ -202,6 +202,7 @@ export default function ComposeRecipe() {
     setFixBrand('');
   };
 
+  // Leaving with words on the screen keeps them: the recipe goes back to the post (and its saved draft) as it stands, never lost.
   function done() {
     // How clean the note was: counts only, never the words (the words are saved with the recipe itself).
     if (writing) {
@@ -368,7 +369,7 @@ export default function ComposeRecipe() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable hitSlop={12} onPress={() => router.back()} accessibilityLabel="Close" style={styles.closeHit}>
+        <Pressable hitSlop={12} onPress={() => (recipeHasText(r) || note.trim() ? done() : router.back())} accessibilityLabel="Close" style={styles.closeHit}>
           <MaterialIcons name="arrow-back" size={28} color={colors.ink} />
         </Pressable>
         <Text style={styles.topTitle}>Recipe</Text>
