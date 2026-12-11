@@ -1,7 +1,7 @@
 import { MentionSuggest } from '@/components/mention-suggest';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -10,12 +10,14 @@ import { KeyboardAvoidingView } from '@/components/keyboard-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
+import { Alert } from '@/lib/alert';
 import { danger, Field, formStyles, PrimaryButton } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { postSignature } from '@/lib/feed';
 import { shareErrorMessage, uploadPhoto } from '@/lib/posts';
 import { choosePhoto, MAX_POST_PHOTOS, peekPendingPhoto, setPendingPhoto, type PhotoStart, type PickedPhoto } from '@/lib/photo-flow';
 import { clearRecipeWip, peekRecipeDraft, type Recipe, setRecipeDraft } from '@/lib/recipe';
+import { clearPostDraft, draftHasContent, loadPostDraft, type PostDraft, savePostDraft } from '@/lib/post-draft';
 import { useSession } from '@/lib/session';
 import { postStory } from '@/lib/stories';
 
@@ -40,6 +42,59 @@ export default function ComposeSignature() {
   const [alsoStory, setAlsoStory] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  // An unfinished post is kept on this phone (see lib/post-draft). Opened from Home's "Continue your post" it is restored at once;
+  // opened for a new post while a draft exists, the member is asked whether to continue it or start fresh.
+  const { draft: openDraft } = useLocalSearchParams<{ draft?: string }>();
+  const [offer, setOffer] = useState<(PostDraft & { lost: number }) | null>(null);
+  const [ready, setReady] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  function restore(d: PostDraft & { lost: number }) {
+    setPhotos(d.photos);
+    setCaption(d.caption);
+    setRecipeDraft(d.recipe);
+    setRecipe(d.recipe);
+    setAlsoStory(d.alsoStory);
+    setNotice(d.lost ? 'Some photos could not be kept on this phone. Add them again.' : null);
+  }
+  useEffect(() => {
+    loadPostDraft().then(
+      (d) => {
+        if (d) {
+          if (openDraft === '1') restore(d);
+          else setOffer(d);
+        }
+        setReady(true);
+      },
+      () => setReady(true),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  // Save what is on screen a moment after each change (never while an offered draft waits for an answer, or while sharing).
+  const hasContent = draftHasContent({ photos, caption, recipe });
+  useEffect(() => {
+    if (!ready || offer || busy || !hasContent) return;
+    const t = setTimeout(() => savePostDraft({ photos, caption, recipe, alsoStory }), 600);
+    return () => clearTimeout(t);
+  }, [ready, offer, busy, hasContent, photos, caption, recipe, alsoStory]);
+
+  function close() {
+    if (offer || !hasContent) return router.back();
+    Alert.alert('Save this as a draft?', 'You can finish it later from Home.', [
+      { text: 'Save draft', onPress: () => savePostDraft({ photos, caption, recipe, alsoStory }).then(() => router.back()) },
+      {
+        text: 'Discard',
+        style: 'destructive',
+        onPress: () => {
+          clearPostDraft();
+          clearRecipeWip();
+          setRecipeDraft(null);
+          router.back();
+        },
+      },
+      { text: 'Keep editing', style: 'cancel' },
+    ]);
+  }
 
   const flat = (res: PickedPhoto): PickedPhoto[] => [{ uri: res.uri, mimeType: res.mimeType, focus: res.focus, aspect: res.aspect }, ...(res.more ?? [])];
 
@@ -69,6 +124,7 @@ export default function ComposeSignature() {
       for (const m of photos.slice(1)) morePaths.push(await uploadPhoto(uid, m.uri, m.mimeType ?? 'image/jpeg'));
       await postSignature(uid, caption, path, null, morePaths, photos[0]?.aspect ?? null, recipe, photos.map((p) => p.focus ?? { x: 0.5, y: 0.5 }));
       clearRecipeWip();
+      clearPostDraft();
       // The post is already up; the story reuses its first photo. If the story fails, the post stays.
       if (alsoStory) await postStory(uid, caption, path, null).catch(() => null);
       router.dismissTo('/home');
@@ -81,7 +137,7 @@ export default function ComposeSignature() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.top}>
-        <Pressable hitSlop={12} onPress={() => router.back()} accessibilityLabel="Close" style={styles.closeHit}>
+        <Pressable hitSlop={12} onPress={close} accessibilityLabel="Close" style={styles.closeHit}>
           <MaterialIcons name="close" size={28} color={colors.ink} />
         </Pressable>
         <Text style={styles.topTitle}>Signature dish</Text>
@@ -89,6 +145,33 @@ export default function ComposeSignature() {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+          {offer ? (
+            <View style={styles.offer}>
+              <Text style={styles.offerText}>You have an unfinished post saved on this phone.</Text>
+              <View style={styles.offerRow}>
+                <Pressable
+                  style={styles.offerBtn}
+                  onPress={() => {
+                    restore(offer);
+                    setOffer(null);
+                  }}
+                  accessibilityRole="button">
+                  <Text style={styles.offerBtnText}>Continue it</Text>
+                </Pressable>
+                <Pressable
+                  style={styles.offerGhost}
+                  onPress={() => {
+                    clearPostDraft();
+                    clearRecipeWip();
+                    setOffer(null);
+                  }}
+                  accessibilityRole="button">
+                  <Text style={styles.offerGhostText}>Start fresh</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+          {notice ? <Text style={[formStyles.hint, { color: colors.muted }]}>{notice}</Text> : null}
           {photo ? (
             <View>
               <Image source={{ uri: photo.uri }} style={styles.photo} contentFit="cover" contentPosition={at(photo)} />
@@ -203,6 +286,13 @@ function Thumb({ photo, index, cover, onMove, onRemove }: { photo: PickedPhoto; 
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
+  offer: { backgroundColor: colors.yellow, borderRadius: 14, padding: 12, marginBottom: 12, gap: 8 },
+  offerText: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.navy },
+  offerRow: { flexDirection: 'row', gap: 8 },
+  offerBtn: { backgroundColor: colors.navy, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
+  offerBtnText: { fontFamily: fonts.bold, fontSize: 13, color: colors.white },
+  offerGhost: { borderWidth: 1.5, borderColor: colors.navy, borderRadius: 999, paddingHorizontal: 16, paddingVertical: 8 },
+  offerGhostText: { fontFamily: fonts.bold, fontSize: 13, color: colors.navy },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 12 },
   topTitle: { fontFamily: fonts.extraBold, fontSize: 22, color: colors.ink },
   closeHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },

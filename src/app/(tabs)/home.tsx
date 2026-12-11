@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { makeViewHandler, useImpressionFocus } from '@/lib/impressions';
 import { AboutYouPrompt } from '@/components/about-you-prompt';
+import { PostDraftCard } from '@/components/post-draft-card';
 import { alertsMuted, useAlertHealth } from '@/components/alert-health';
 
 import { Text, TextInput } from '@/components/text';
@@ -350,6 +351,7 @@ export default function Home() {
         </View>
       </SafeAreaView>
       <AboutYouPrompt />
+      <PostDraftCard />
       <FlatList
         ref={listRef}
         data={shown}
