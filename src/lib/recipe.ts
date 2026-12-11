@@ -27,9 +27,46 @@ export const aligned = (r: Recipe, key: ParallelKey): string[] => r.ingredients.
 
 export const emptyRecipe = (): Recipe => ({ servings: '', minutes: '', ingredients: [''], brands: [''], groups: [''], steps: [''] });
 
+/**
+ * A recipe saved before section titles without a colon were understood has them as plain ingredient rows ("Noodles and vegetables", "Stir-fry sauce").
+ * A row with 2 to 6 words, no amount, no unit, no matched ingredient and no brand, right above a row that has an amount, becomes the section title of that next row.
+ * Only recipes written with amounts (the ingredient search lists) are touched.
+ */
+export function fixSections(r: Recipe): Recipe {
+  if (!r.quantities) return r;
+  const n = r.ingredients.length;
+  const get = (key: ParallelKey, i: number) => (r[key]?.[i] ?? '').trim();
+  const drop = new Set<number>();
+  const title = new Map<number, string>();
+  for (let i = 0; i < n - 1; i++) {
+    const t = r.ingredients[i].trim();
+    const words = t.split(/\s+/).filter(Boolean).length;
+    if (words < 2 || words > 6 || t.length > 50) continue;
+    if (get('quantities', i) || get('unit_ids', i) || get('ingredient_ids', i) || get('brands', i) || get('brand_ids', i) || get('groups', i)) continue;
+    let j = i + 1;
+    while (j < n && !r.ingredients[j].trim()) j++;
+    if (j >= n || !get('quantities', j) || get('groups', j)) continue;
+    drop.add(i);
+    title.set(j, t.replace(/[:：]\s*$/, ''));
+  }
+  if (!drop.size) return r;
+  const out: Recipe = { ...r, ingredients: [], brands: [], groups: [] };
+  for (const k of PARALLEL) if (k !== 'brands' && k !== 'groups' && r[k]) out[k] = [];
+  for (let i = 0; i < n; i++) {
+    if (drop.has(i)) continue;
+    out.ingredients.push(r.ingredients[i]);
+    for (const k of PARALLEL) {
+      const v = k === 'groups' && title.has(i) ? title.get(i)! : r[k]?.[i] ?? '';
+      (out[k] as string[] | undefined)?.push(v);
+    }
+  }
+  return out;
+}
+
 /** Trim everything; a recipe with no ingredients and no steps is no recipe (null). */
-export function cleanRecipe(r: Recipe | null | undefined): Recipe | null {
-  if (!r) return null;
+export function cleanRecipe(input: Recipe | null | undefined): Recipe | null {
+  if (!input) return null;
+  const r = fixSections(input);
   // Every ingredient keeps its own brand, section, ingredient id, amount and unit when blank lines are dropped.
   // A section title belongs to the next ingredient that is kept, so a blank first line never loses it.
   let carry = '';

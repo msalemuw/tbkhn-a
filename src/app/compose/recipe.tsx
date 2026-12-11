@@ -10,7 +10,7 @@ import { Text, TextInput } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { lang } from '@/lib/i18n';
 import { brandName, cleanQuantity, clock, type FoodIndex, ingredientName, ingredientSearchOn, loadFoodIndex, loadRecentIngredients, recentIngredients, rememberIngredients, searchBrands, searchIngredients, unitName, unitsFor } from '@/lib/food';
-import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, peekRecipeResume, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
+import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, fixSections, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, peekRecipeResume, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
 import { itemLine, type NoteItem, noteToRecipe, parseNote, recipeToNote, replaceLine } from '@/lib/ingredient-note';
 import { track } from '@/lib/track';
 import { Pressable } from '@/components/pressable';
@@ -18,8 +18,9 @@ import { Pressable } from '@/components/pressable';
 // The optional recipe on a post: servings and time, ingredients one per line, numbered steps. "Done" hands it back to the post screen.
 export default function ComposeRecipe() {
   const [r, setR] = useState<Recipe>(() => {
-    const d = peekRecipeDraft();
-    if (!d) return emptyRecipe();
+    const d0 = peekRecipeDraft();
+    if (!d0) return emptyRecipe();
+    const d = fixSections(d0);
     // One empty line at the end to type into; every list that lines up with the ingredients gets one more empty slot.
     const next: Recipe = { ...d, ingredients: [...d.ingredients, ''], steps: [...d.steps, ''], brands: [...aligned(d, 'brands'), ''], groups: [...aligned(d, 'groups'), ''] };
     for (const k of PARALLEL) if (k !== 'brands' && k !== 'groups' && d[k]) next[k] = [...aligned(d, k), ''];
@@ -66,7 +67,7 @@ export default function ComposeRecipe() {
         // Finishing a saved post draft: its unfinished recipe opens as it was left, with nothing to confirm.
         if (w && has && peekRecipeResume()) {
           recovered.current = true;
-          setR(w.r);
+          setR(fixSections(w.r));
           setNote(w.note);
           setMode(w.mode);
         } else setRecover(has ? w : null);
@@ -429,7 +430,7 @@ export default function ComposeRecipe() {
             <View style={styles.recover}>
               <Text style={styles.recoverText}>You have an unfinished recipe saved on this phone.</Text>
               <View style={styles.recoverRow}>
-                <Pressable style={styles.recoverBtn} accessibilityRole="button" onPress={() => { recovered.current = true; setR(recover.r); setNote(recover.note); setMode(recover.mode); setRecover(null); }}>
+                <Pressable style={styles.recoverBtn} accessibilityRole="button" onPress={() => { recovered.current = true; setR(fixSections(recover.r)); setNote(recover.note); setMode(recover.mode); setRecover(null); }}>
                   <Text style={styles.recoverBtnText}>Continue it</Text>
                 </Pressable>
                 <Pressable style={styles.recoverBtnOff} accessibilityRole="button" onPress={() => { clearRecipeWip(); setRecover(null); }}>
