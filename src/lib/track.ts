@@ -37,6 +37,7 @@ export type EventName =
   | 'ingredient_selected'
   | 'ingredient_search_miss'
   | 'recipe_note_parsed'
+  | 'tastes_saved'
   | 'ingredient_removed'
   | 'brand_selected'
   | 'error';

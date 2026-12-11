@@ -8,6 +8,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
 import { AboutYouFields } from '@/components/about-you';
+import { FlipIcon } from '@/components/flip-icon';
 import { Chip } from '@/components/chip';
 import { BackHeader, danger, Field, formStyles, PickerSheet, PrimaryButton, SelectField, type SheetItem } from '@/components/form';
 import { Avatar } from '@/components/avatar';
@@ -207,6 +208,10 @@ export default function EditProfile() {
               <Chip label="No" on={!creator} onPress={() => setCreator(false)} />
             </View>
           </Field>
+          <Pressable style={styles.tasteRow} onPress={() => router.push('/food-taste')} accessibilityRole="button" accessibilityLabel="Foods you love">
+            <Text style={styles.tasteText}>Foods you love (optional)</Text>
+            <FlipIcon name="chevron-right" size={22} color={colors.muted} />
+          </Pressable>
           <Text style={styles.aboutTitle}>ABOUT YOU (OPTIONAL)</Text>
           <AboutYouFields value={about} onChange={setAbout} />
           {countries.length > 0 ? (
@@ -309,5 +314,7 @@ const styles = StyleSheet.create({
   removePhoto: { alignSelf: 'center', paddingVertical: 6, marginBottom: 6 },
   removePhotoText: { fontFamily: fonts.bold, fontSize: 14, color: colors.navy },
   photoText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  tasteRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1.5, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 13, marginTop: 6 },
+  tasteText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
   aboutTitle: { fontFamily: fonts.extraBold, fontSize: 12, letterSpacing: 1, color: colors.muted, marginTop: 6 },
 });

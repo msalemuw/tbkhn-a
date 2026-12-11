@@ -23,6 +23,7 @@ export type MyProfile = {
   household_size?: number | null;
   diet?: string[] | null;
   about_done_at?: string | null;
+  tastes_done_at?: string | null;
   lang: 'en' | 'ar';
 };
 
