@@ -85,6 +85,18 @@ export default function ComposeRecipe() {
   const setBrand = (i: number, v: string) => setAt('brands', i, v);
 
   const setLine = (key: 'ingredients' | 'steps', i: number, v: string) => setR((x) => ({ ...x, [key]: x[key].map((s, j) => (j === i ? v : s)) }));
+  // Typing or pasting several lines into one step splits them into steps (a pasted method works at once, Return starts the next step).
+  // A leading "1.", "2)", "Step 3:" or a bullet is dropped because the steps are numbered for you.
+  const setStepText = (i: number, v: string) => {
+    if (!/\r?\n/.test(v)) return setLine('steps', i, v);
+    const parts = v
+      .split(/\r?\n/)
+      .map((l) => l.replace(/^\s*(?:(?:step\s*)?[\d\u0660-\u0669]+\s*[.):\-\u2013\u2014]|[-\u2022*])\s*/i, '').trim().slice(0, 400))
+      .filter(Boolean);
+    if (/\n\s*$/.test(v)) parts.push('');
+    if (!parts.length) return;
+    setR((x) => ({ ...x, steps: [...x.steps.slice(0, i), ...parts, ...x.steps.slice(i + 1)].slice(0, 40) }));
+  };
   const addLine = (key: 'ingredients' | 'steps', section = false) =>
     setR((x) => {
       if (key === 'steps') return { ...x, steps: [...x.steps, ''] };
@@ -560,7 +572,7 @@ export default function ComposeRecipe() {
               <View style={styles.num}>
                 <Text style={styles.numText}>{i + 1}</Text>
               </View>
-              <TextInput value={line} onChangeText={(v) => setLine('steps', i, v)} placeholder="Describe this step" placeholderTextColor={colors.faint} multiline maxLength={400} style={[formStyles.input, styles.lineInput]} accessibilityLabel={`Step ${i + 1}`} />
+              <TextInput value={line} onChangeText={(v) => setStepText(i, v)} placeholder="Describe this step, or paste all your steps here" placeholderTextColor={colors.faint} multiline maxLength={400} style={[formStyles.input, styles.lineInput]} accessibilityLabel={`Step ${i + 1}`} />
               <Pressable hitSlop={8} onPress={() => removeLine('steps', i)} accessibilityLabel="Remove step">
                 <MaterialIcons name="close" size={20} color={colors.muted} />
               </Pressable>
