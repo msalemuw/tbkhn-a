@@ -27,6 +27,8 @@ export default function ComposeRecipe() {
   });
   // Brands other cooks already typed, offered while you type a brand (used when the ingredient search is off).
   const [known, setKnown] = useState<string[]>([]);
+  // Bumped after a big paste so the step boxes are rebuilt (iPhone keeps a pasted box tall otherwise).
+  const [pasteRound, setPasteRound] = useState(0);
   const [brandFocus, setBrandFocus] = useState<number | null>(null);
   // The ingredient search: only when staff have switched it on and the lists are on the phone. Otherwise this screen is exactly as before.
   const [searchOn, setSearchOn] = useState(false);
@@ -109,6 +111,7 @@ export default function ComposeRecipe() {
       .filter(Boolean);
     if (/\n\s*$/.test(v)) parts.push('');
     if (!parts.length) return;
+    if (v.length > 200) setPasteRound((n) => n + 1);
     setR((x) => ({ ...x, steps: [...x.steps.slice(0, i), ...parts, ...x.steps.slice(i + 1)].slice(0, 40) }));
   };
   const addLine = (key: 'ingredients' | 'steps', section = false) =>
@@ -601,7 +604,7 @@ export default function ComposeRecipe() {
 
           <Text style={styles.label}>STEPS</Text>
           {r.steps.map((line, i) => (
-            <View key={i} style={styles.line}>
+            <View key={`${pasteRound}-${i}`} style={styles.line}>
               <View style={styles.num}>
                 <Text style={styles.numText}>{i + 1}</Text>
               </View>
