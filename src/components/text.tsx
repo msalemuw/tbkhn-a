@@ -1,7 +1,6 @@
 import { forwardRef, useRef, type ReactNode } from 'react';
 import { Text as RNText, TextInput as RNTextInput, type TextInputProps, type TextProps } from 'react-native';
 
-import { KEYBOARD_DONE_ID } from '@/lib/keyboard-id';
 import { isRTL, tr } from '@/lib/i18n';
 import { track } from '@/lib/track';
 
@@ -37,7 +36,6 @@ export const TextInput = forwardRef<RNTextInput, TextInputProps>(function TextIn
     <RNTextInput
       ref={ref}
       maxFontSizeMultiplier={MAX_SCALE}
-      inputAccessoryViewID={KEYBOARD_DONE_ID}
       {...rest}
       onFocus={(e) => {
         since.current = Date.now();

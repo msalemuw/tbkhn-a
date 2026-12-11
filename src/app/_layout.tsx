@@ -9,7 +9,6 @@ import { useEffect, useState } from 'react';
 
 import { Alert } from '@/lib/alert';
 import { AppGate } from '@/components/app-gate';
-import { KeyboardDoneBar } from '@/components/keyboard-done';
 import { PositionReporter } from '@/components/position-reporter';
 import { ScreenTracker } from '@/components/screen-tracker';
 import { PushSetup } from '@/components/push-setup';
@@ -76,7 +75,6 @@ export default function RootLayout() {
       <AppGate>
       <LocationProvider>
       <StatusBar style="dark" />
-      <KeyboardDoneBar />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
         <Stack.Screen name="index" />
         <Stack.Screen name="(tabs)" />
