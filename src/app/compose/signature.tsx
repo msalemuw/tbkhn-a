@@ -81,10 +81,16 @@ export default function ComposeSignature() {
     return () => clearTimeout(t);
   }, [ready, offer, busy, leaving, hasContent, photos, caption, recipe, alsoStory]);
 
+  // Closes the screen. It waits for the alert to finish closing first: on iPhone a screen cannot be closed while the alert is
+  // still fading out, which left the window open after tapping Discard or Save draft.
+  function leave() {
+    setTimeout(() => (router.canGoBack() ? router.back() : router.replace('/home')), 350);
+  }
+
   function close() {
     if (offer || !hasContent) return router.back();
     Alert.alert('Save this as a draft?', 'You can finish it later from Home.', [
-      { text: 'Save draft', onPress: () => savePostDraft({ photos, caption, recipe, alsoStory }).then(() => router.back()) },
+      { text: 'Save draft', onPress: () => savePostDraft({ photos, caption, recipe, alsoStory }).then(leave) },
       {
         text: 'Discard',
         style: 'destructive',
@@ -92,8 +98,7 @@ export default function ComposeSignature() {
           setLeaving(true);
           setRecipeDraft(null);
           await Promise.all([clearPostDraft(), clearRecipeWip()]);
-          if (router.canGoBack()) router.back();
-          else router.replace('/home');
+          leave();
         },
       },
       { text: 'Keep editing', style: 'cancel' },
