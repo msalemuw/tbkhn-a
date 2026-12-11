@@ -10,7 +10,7 @@ import { Text, TextInput } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 import { lang } from '@/lib/i18n';
 import { brandName, cleanQuantity, clock, type FoodIndex, ingredientName, ingredientSearchOn, loadFoodIndex, loadRecentIngredients, recentIngredients, rememberIngredients, searchBrands, searchIngredients, unitName, unitsFor } from '@/lib/food';
-import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
+import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, peekRecipeResume, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
 import { itemLine, type NoteItem, noteToRecipe, parseNote, recipeToNote, replaceLine } from '@/lib/ingredient-note';
 import { track } from '@/lib/track';
 import { Pressable } from '@/components/pressable';
@@ -58,7 +58,18 @@ export default function ComposeRecipe() {
     return () => clearTimeout(t);
   }, [r, note, mode, recover, editing]);
   useEffect(() => {
-    if (!peekRecipeDraft()) loadRecipeWip().then((w) => setRecover(w && (recipeHasText(w.r) || w.note.trim()) ? w : null));
+    if (!peekRecipeDraft()) {
+      loadRecipeWip().then((w) => {
+        const has = !!w && (recipeHasText(w.r) || !!w.note.trim());
+        // Finishing a saved post draft: its unfinished recipe opens as it was left, with nothing to confirm.
+        if (w && has && peekRecipeResume()) {
+          recovered.current = true;
+          setR(w.r);
+          setNote(w.note);
+          setMode(w.mode);
+        } else setRecover(has ? w : null);
+      });
+    }
     fetchBrandSuggestions().then(setKnown);
     ingredientSearchOn().then((on) => {
       setSearchOn(on);
@@ -88,6 +99,8 @@ export default function ComposeRecipe() {
   // Typing or pasting several lines into one step splits them into steps (a pasted method works at once, Return starts the next step).
   // A leading "1.", "2)", "Step 3:" or a bullet is dropped because the steps are numbered for you.
   const setStepText = (i: number, v: string) => {
+    // A method pasted as one paragraph ("1. Heat oil 2. Add beef ...") is split at its numbers too.
+    if (!/\r?\n/.test(v) && /(^|\s)1[.)]\s+\S/.test(v) && /\s2[.)]\s+\S/.test(v)) v = v.replace(/\s+(?=\d{1,2}[.)]\s)/g, '\n');
     if (!/\r?\n/.test(v)) return setLine('steps', i, v);
     const parts = v
       .split(/\r?\n/)
@@ -237,6 +250,7 @@ export default function ComposeRecipe() {
   }
 
   // Leaving this screen any other way (swipe back, the phone's back gesture) keeps what is typed too: it goes to the post and its draft.
+  const scroll = useRef<ScrollView>(null);
   const handedOver = useRef(false);
   const latest = useRef<Recipe | null>(null);
   useEffect(() => {
@@ -406,7 +420,7 @@ export default function ComposeRecipe() {
         <View style={styles.closeHit} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        <ScrollView ref={scroll} contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {recover ? (
             <View style={styles.recover}>
               <Text style={styles.recoverText}>You have an unfinished recipe saved on this phone.</Text>
@@ -590,7 +604,7 @@ export default function ComposeRecipe() {
               <View style={styles.num}>
                 <Text style={styles.numText}>{i + 1}</Text>
               </View>
-              <TextInput value={line} onChangeText={(v) => setStepText(i, v)} placeholder="Describe this step, or paste all your steps here" placeholderTextColor={colors.faint} multiline maxLength={400} style={[formStyles.input, styles.lineInput]} accessibilityLabel={`Step ${i + 1}`} />
+              <TextInput value={line} onChangeText={(v) => setStepText(i, v)} onFocus={() => setTimeout(() => scroll.current?.scrollToEnd({ animated: true }), 300)} placeholder="Describe this step, or paste all your steps here" placeholderTextColor={colors.faint} multiline maxLength={400} style={[formStyles.input, styles.lineInput]} accessibilityLabel={`Step ${i + 1}`} />
               <Pressable hitSlop={8} onPress={() => removeLine('steps', i)} accessibilityLabel="Remove step">
                 <MaterialIcons name="close" size={20} color={colors.muted} />
               </Pressable>

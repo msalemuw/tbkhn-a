@@ -16,7 +16,7 @@ import { colors, fonts } from '@/constants/theme';
 import { postSignature } from '@/lib/feed';
 import { shareErrorMessage, uploadPhoto } from '@/lib/posts';
 import { choosePhoto, MAX_POST_PHOTOS, peekPendingPhoto, setPendingPhoto, type PhotoStart, type PickedPhoto } from '@/lib/photo-flow';
-import { clearRecipeWip, peekRecipeDraft, type Recipe, setRecipeDraft } from '@/lib/recipe';
+import { cleanRecipe, clearRecipeWip, loadRecipeWip, peekRecipeDraft, type Recipe, recipeHasText, setRecipeDraft, setRecipeResume } from '@/lib/recipe';
 import { clearPostDraft, draftHasContent, loadPostDraft, type PostDraft, savePostDraft } from '@/lib/post-draft';
 import { useSession } from '@/lib/session';
 import { postStory } from '@/lib/stories';
@@ -37,7 +37,10 @@ export default function ComposeSignature() {
   const [caption, setCaption] = useState('');
   // The optional recipe, written on its own screen and handed back through the draft.
   const [recipe, setRecipe] = useState<Recipe | null>(null);
-  useEffect(() => setRecipeDraft(null), []);
+  useEffect(() => {
+    setRecipeDraft(null);
+    setRecipeResume(false);
+  }, []);
   useFocusEffect(useCallback(() => setRecipe(peekRecipeDraft()), []));
   // Also put the first photo on my story (off by default).
   const [alsoStory, setAlsoStory] = useState(false);
@@ -53,6 +56,17 @@ export default function ComposeSignature() {
   // Set when the post is thrown away, so the auto-save can never write it back after it was cleared.
   const [leaving, setLeaving] = useState(false);
   function restore(d: PostDraft & { lost: number }) {
+    setRecipeResume(true);
+    // A draft saved before the recipe was kept with it: pick the recipe up from the unfinished one saved on the phone.
+    if (!d.recipe) {
+      loadRecipeWip().then((w) => {
+        const c = w && recipeHasText(w.r) ? cleanRecipe(w.r) : null;
+        if (c) {
+          setRecipeDraft(c);
+          setRecipe(c);
+        }
+      });
+    }
     setPhotos(d.photos);
     setCaption(d.caption);
     setRecipeDraft(d.recipe);
