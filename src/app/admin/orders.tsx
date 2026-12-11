@@ -111,7 +111,7 @@ export default function Orders() {
         data={items}
         keyExtractor={(o) => o.id}
         contentContainerStyle={adminStyles.list}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         refreshControl={<RefreshControl {...pull} tintColor={colors.teal} />}
         ListEmptyComponent={loading ? null : <Text style={adminStyles.empty}>No orders match.</Text>}
         renderItem={({ item }) => {

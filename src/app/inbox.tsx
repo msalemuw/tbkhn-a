@@ -87,7 +87,7 @@ export default function Inbox() {
       </View>
 
       {tab === 'messages' ? (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           data={shownConvos}
           keyExtractor={(c) => c.partner.id}
           contentContainerStyle={styles.list}
@@ -116,7 +116,7 @@ export default function Inbox() {
           }
         />
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           data={groups}
           keyExtractor={(g) => g.key}
           contentContainerStyle={styles.list}

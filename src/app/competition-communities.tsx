@@ -64,7 +64,7 @@ export default function CompetitionCommunities() {
           data={list}
           keyExtractor={(c) => c.community_id}
           contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 40 }}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           onEndReached={loadMore}
           onEndReachedThreshold={0.4}
           ListEmptyComponent={<Text style={styles.empty}>{q.trim() ? t('No community matches your search.') : t('No likes yet. Communities appear here as soon as they get a like.')}</Text>}

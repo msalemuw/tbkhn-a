@@ -406,7 +406,7 @@ export default function ProfileStep() {
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <BackHeader
             title={part === 1 ? 'Create your account' : part === 2 ? 'Nearly there' : 'A little more (optional)'}
             onBack={async () => {

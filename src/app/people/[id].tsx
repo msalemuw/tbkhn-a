@@ -79,7 +79,7 @@ export default function PeopleList() {
         <FlatList
           data={shown}
           keyExtractor={(p) => p.id}
-          keyboardShouldPersistTaps="handled"
+          keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 30 }}
           ListEmptyComponent={<Text style={styles.empty}>{needle ? 'No one found.' : mode === 'following' ? 'Not following anyone yet.' : mode === 'followers' ? 'No followers yet.' : mode === 'members' ? 'No members yet.' : 'No cooks yet.'}</Text>}
           renderItem={({ item }) => (

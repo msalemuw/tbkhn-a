@@ -181,7 +181,7 @@ function Thread({ postId, me, onClose, onAdded, onRemoved }: { postId: string; m
               <FlatList
                 data={rows}
                 keyExtractor={(r) => (r.kind === 'comment' ? r.c.id : `more-${r.parent.id}`)}
-                keyboardShouldPersistTaps="handled"
+                keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
                 ListEmptyComponent={<Text style={styles.empty}>No comments yet. Be the first.</Text>}
                 renderItem={({ item: r }) => {
                   if (r.kind === 'toggle') {

@@ -86,7 +86,7 @@ export default function CommunitiesOf() {
       ) : list === null ? (
         <ActivityIndicator color={colors.teal} style={{ marginTop: 20 }} />
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           data={list.filter((c) => !q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase()))}
           keyExtractor={(c) => c.id}
           contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 30, paddingTop: 8 }}

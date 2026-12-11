@@ -57,7 +57,7 @@ export default function ComposeStory() {
         <View style={styles.closeHit} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {photo ? (
             <View style={styles.photoWrap}>
               <Image source={{ uri: photo.uri }} style={styles.photo} contentFit="cover" />

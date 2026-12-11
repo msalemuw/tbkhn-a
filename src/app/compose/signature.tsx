@@ -145,7 +145,7 @@ export default function ComposeSignature() {
         <View style={styles.closeHit} />
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           {offer ? (
             <View style={styles.offer}>
               <Text style={styles.offerText}>You have an unfinished post saved on this phone.</Text>

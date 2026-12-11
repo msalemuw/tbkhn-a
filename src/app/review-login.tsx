@@ -34,7 +34,7 @@ export default function ReviewLogin() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.paper }}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 26 }} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 26 }} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <BackHeader />
           <View style={{ marginTop: 22 }}>
             <Text style={formStyles.title}>App review sign-in</Text>

@@ -170,7 +170,7 @@ export default function PostScreen() {
       {posts === null ? (
         <ActivityIndicator color={colors.teal} style={{ marginTop: 40 }} />
       ) : (
-        <FlatList
+        <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
           ref={list}
           data={posts}
           keyExtractor={(p) => p.id}
