@@ -416,6 +416,11 @@ export default function ProfileStep() {
               router.replace('/');
             }}
           />
+          <View style={styles.stepBar} accessible={false}>
+            {[1, 2, 3].map((n) => (
+              <View key={n} style={[styles.stepSeg, n <= part && styles.stepSegOn]} />
+            ))}
+          </View>
           <Text style={styles.required}>
             Step {part} of 3 · <Text style={{ color: colors.muted }}>*</Text> Required
           </Text>
@@ -757,7 +762,10 @@ export default function ProfileStep() {
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   pad: { paddingHorizontal: 22, paddingBottom: 30 },
-  required: { fontFamily: fonts.bold, fontSize: 12, color: colors.muted, marginTop: 14 },
+  stepBar: { flexDirection: 'row', gap: 6, marginTop: 12 },
+  stepSeg: { flex: 1, height: 5, borderRadius: 3, backgroundColor: colors.line },
+  stepSegOn: { backgroundColor: colors.teal },
+  required: { fontFamily: fonts.bold, fontSize: 12, color: colors.muted, marginTop: 8 },
   photo: { alignItems: 'center', gap: 8, marginTop: 14 },
   photoCircle: { width: 96, height: 96, borderRadius: 48 },
   photoEmpty: { backgroundColor: colors.lightBlue, alignItems: 'center', justifyContent: 'center' },

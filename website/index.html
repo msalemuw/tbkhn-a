@@ -204,6 +204,9 @@
   #social a:hover { background: var(--teal); border-color: var(--teal); }
   #social svg { width: 24px; height: 24px; fill: var(--white); }
   [hidden] { display: none !important; }
+  .stepbar { display: flex; gap: 6px; margin: 10px 0 4px; }
+  .stepbar i { flex: 1; height: 5px; border-radius: 3px; background: #dfe5ea; }
+  .stepbar i.on { background: #00c2a8; }
 </style>
 </head>
 <body>
@@ -244,6 +247,7 @@
     <div class="card" id="stepProfile" hidden>
       <h2 data-t="profileTitle"></h2>
       <p class="sub" id="signedInAs"></p>
+      <div class="stepbar" id="stepBar" aria-hidden="true"><i></i><i></i><i></i></div>
       <p class="hint" id="partNote"></p>
       <form id="form" novalidate>
         <div id="part1">
@@ -767,6 +771,7 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
       $('part1').hidden = part !== 1; $('part2').hidden = part !== 2; $('part3').hidden = part !== 3;
       document.querySelector('#stepProfile h2').textContent = t(part === 1 ? 'profileTitle' : part === 2 ? 'profileTitle2' : 'profileTitle3');
       $('partNote').textContent = t('stepOf')(part);
+      Array.prototype.forEach.call($('stepBar').children, function (el, i) { el.className = i < part ? 'on' : ''; });
       $('submit').textContent = t(part === 3 ? 'save' : part === 2 ? 'submit' : 'next');
       $('skip').hidden = part !== 3; $('back').hidden = part === 1;
       // Card visitors join Shooting Club on this last step, so it can't be skipped past the club.
