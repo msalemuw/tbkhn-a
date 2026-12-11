@@ -90,7 +90,7 @@ export function PhoneEntry({ mode }: { mode: AuthMode }) {
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <BackHeader />
           <View style={{ marginTop: 22 }}>
             <Text style={formStyles.title}>{t.title}</Text>

@@ -69,7 +69,7 @@ export default function Members() {
         data={items ?? []}
         keyExtractor={(m) => m.id}
         contentContainerStyle={adminStyles.list}
-        keyboardShouldPersistTaps="handled"
+        keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         ListHeaderComponent={items && items.length ? <Text style={adminStyles.muted}>Showing {items.length} of {items[0].total}</Text> : null}
         ListEmptyComponent={items === null ? null : <Text style={adminStyles.empty}>No members match.</Text>}
         ListFooterComponent={items && items.length < (items[0]?.total ?? 0) ? <SmallButton label="Show more" onPress={() => search(true)} /> : null}

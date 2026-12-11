@@ -52,7 +52,7 @@ export default function Announce() {
 
   return (
     <AdminScreen title="Send announcement">
-      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         <Text style={styles.label}>WHO GETS IT</Text>
         <View style={styles.chips}>
           <Chip label="Everyone" on={everyone} onPress={() => setEveryone(true)} />

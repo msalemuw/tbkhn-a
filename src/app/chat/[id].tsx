@@ -138,7 +138,7 @@ export default function ChatScreen() {
         {messages === null ? (
           <ActivityIndicator color={colors.teal} style={{ marginTop: 40 }} />
         ) : (
-          <FlatList
+          <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
             ref={list}
             data={shown}
             inverted

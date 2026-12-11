@@ -353,7 +353,7 @@ export default function Home() {
       </SafeAreaView>
       <AboutYouPrompt />
       <PostDraftCard />
-      <FlatList
+      <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
         ref={listRef}
         data={shown}
         keyExtractor={(p) => p.id}

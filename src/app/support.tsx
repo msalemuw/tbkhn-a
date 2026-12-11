@@ -47,7 +47,7 @@ export default function Support() {
       </View>
       {tickets === null && !failed ? <ActivityIndicator style={{ marginTop: 40 }} color={colors.teal} /> : null}
       {failed ? <Text style={[formStyles.error, styles.pad]}>Check your connection and try again.</Text> : null}
-      <ScrollView contentContainerStyle={styles.pad}>
+      <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
         {(tickets ?? []).map((t) => (
           <Pressable key={t.id} style={styles.card} onPress={() => setTicketId(t.id)} accessibilityRole="button">
             <View style={styles.cardTop}>
@@ -98,7 +98,7 @@ function NewMessage({ signedIn, onSent, onCancel }: { signedIn: boolean; onSent:
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <BackHeader title="Help & support" onBack={onCancel} />
           <Text style={[formStyles.sub, { marginBottom: 16 }]}>Tell us what happened and we will answer here{signedIn ? '' : ', on the email or phone you leave'}.</Text>
           <Field label="SUBJECT" required>
@@ -143,7 +143,7 @@ function Thread({ id, subject, onBack }: { id: string; subject?: string; onBack:
   return (
     <SafeAreaView style={styles.screen}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
-        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled">
+        <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <BackHeader title={subject ?? 'Help & support'} onBack={onBack} />
           {messages === null && !error ? <ActivityIndicator style={{ marginTop: 40 }} color={colors.teal} /> : null}
           <View style={{ marginTop: 16, gap: 10 }}>
