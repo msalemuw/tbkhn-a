@@ -1,4 +1,5 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
@@ -6,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BackHeader, PrimaryButton } from '@/components/form';
 import { Text } from '@/components/text';
+import { FOOD_PHOTOS } from '@/constants/food-photos';
 import { colors, fonts } from '@/constants/theme';
 import { Alert } from '@/lib/alert';
 import { useSession } from '@/lib/session';
@@ -79,12 +81,12 @@ export default function FoodTaste() {
               const on = picks.includes(t.key);
               return (
                 <Pressable key={t.key} style={[styles.tile, on && styles.tileOn]} onPress={() => toggle(t.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={t.label}>
+                  {FOOD_PHOTOS[t.key] ? <Image source={FOOD_PHOTOS[t.key]} style={styles.photo} contentFit="cover" accessibilityIgnoresInvertColors /> : <Text verbatim style={styles.emoji}>{t.emoji}</Text>}
                   {on ? (
                     <View style={styles.tick}>
-                      <MaterialIcons name="check" size={14} color={colors.navy} />
+                      <MaterialIcons name="check" size={16} color={colors.navy} />
                     </View>
                   ) : null}
-                  <Text verbatim style={styles.emoji}>{t.emoji}</Text>
                   <Text verbatim style={styles.label} numberOfLines={2}>{t.label}</Text>
                 </Pressable>
               );
@@ -109,11 +111,12 @@ const styles = StyleSheet.create({
   title: { fontFamily: fonts.extraBold, fontSize: 26, color: colors.ink, marginTop: 4 },
   sub: { fontFamily: fonts.semiBold, fontSize: 14, lineHeight: 20, color: colors.muted, marginTop: 6, marginBottom: 14 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  tile: { width: '31%', flexGrow: 1, minWidth: 96, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: colors.white, borderWidth: 1.5, borderColor: colors.line, borderRadius: 16, paddingVertical: 14, paddingHorizontal: 6 },
+  tile: { width: '48%', flexGrow: 1, alignItems: 'center', backgroundColor: colors.white, borderWidth: 2, borderColor: colors.line, borderRadius: 16, overflow: 'hidden' },
   tileOn: { borderColor: colors.teal, backgroundColor: colors.cream },
-  tick: { position: 'absolute', top: 6, right: 6, width: 20, height: 20, borderRadius: 10, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 30 },
-  label: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.ink, textAlign: 'center' },
+  photo: { width: '100%', aspectRatio: 1 },
+  tick: { position: 'absolute', top: 8, right: 8, width: 26, height: 26, borderRadius: 13, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center' },
+  emoji: { fontSize: 40, paddingVertical: 30 },
+  label: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, textAlign: 'center', paddingVertical: 10, paddingHorizontal: 6 },
   footer: { paddingHorizontal: 22, paddingTop: 8, paddingBottom: 10, borderTopWidth: 1, borderTopColor: colors.line, gap: 8 },
   count: { fontFamily: fonts.bold, fontSize: 12.5, color: colors.muted, textAlign: 'center' },
   skip: { alignItems: 'center', paddingVertical: 6 },
