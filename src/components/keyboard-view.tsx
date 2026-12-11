@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { AppState, Keyboard, KeyboardAvoidingView as RNKeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { AppState, Keyboard, KeyboardAvoidingView as RNKeyboardAvoidingView, Platform, StyleSheet, TextInput, View, findNodeHandle, type GestureResponderEvent } from 'react-native';
 
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
@@ -18,6 +18,26 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
   // Distance from the bottom of this view up to the top of the open keyboard (null = keyboard closed).
   const [gap, setGap] = useState<number | null>(null);
   const box = useRef<View>(null);
+  // A tap (not a scroll) anywhere outside the typing box closes the keyboard, same as the Done button.
+  const down = useRef<{ x: number; y: number; focused: number | null } | null>(null);
+  const focusedTag = () => {
+    const f = TextInput.State.currentlyFocusedInput();
+    return f ? findNodeHandle(f as never) : null;
+  };
+  const onTouchStart = (e: GestureResponderEvent) => {
+    down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, focused: focusedTag() };
+  };
+  const onTouchEnd = (e: GestureResponderEvent) => {
+    const d = down.current;
+    down.current = null;
+    if (!d || d.focused === null) return;
+    if (Math.abs(e.nativeEvent.pageX - d.x) > 10 || Math.abs(e.nativeEvent.pageY - d.y) > 10) return;
+    if (Number(e.nativeEvent.target) === d.focused) return;
+    // Tapping another typing box moves the cursor there, so only close if nothing took focus.
+    setTimeout(() => {
+      if (focusedTag() === d.focused) Keyboard.dismiss();
+    }, 80);
+  };
   useEffect(() => {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
@@ -43,7 +63,7 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
     };
   }, []);
   return (
-    <RNKeyboardAvoidingView key={round} {...props}>
+    <RNKeyboardAvoidingView key={round} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} {...props}>
       {children}
       {/* Invisible marker at this view's bottom edge, used to measure where the keyboard starts. */}
       <View ref={box} pointerEvents="none" style={styles.anchor} />
