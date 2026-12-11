@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { TextInput } from '@/components/text';
 
 import { AdminScreen, ErrorLine, useStaffRole } from '@/components/admin-ui';
 import { Chip } from '@/components/chip';
