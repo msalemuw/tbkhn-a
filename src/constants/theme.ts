@@ -18,7 +18,7 @@ export const colors = {
   paper: white,
   cream: lightBlue,
   ink: navy,
-  muted: 'rgba(40,48,58,0.68)',
+  muted: 'rgba(40,48,58,0.78)',
   faint: 'rgba(40,48,58,0.4)',
   line: lightBlue,
   tealSoft: lightBlue,
