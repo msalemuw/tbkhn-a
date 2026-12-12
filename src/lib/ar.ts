@@ -306,6 +306,7 @@ export const ar: Record<string, string> = {
   Delete: 'مسح',
   'Delete this post?': 'تمسح البوست ده؟',
   'Edit caption': 'عدّل الوصف',
+  'Food type': 'نوع الأكل',
   'It will be removed for everyone, with its likes and comments.': 'هيتشال عند الكل، مع اللايكات والتعليقات.',
   'No posts here any more.': 'مفيش بوستات هنا خلاص.',
   'We couldn’t save. Check your connection and try again.': 'معرفناش نحفظ. اتأكد من النت وجرّب تاني.',
