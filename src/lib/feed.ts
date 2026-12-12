@@ -295,6 +295,12 @@ export async function updateCaption(postId: string, caption: string): Promise<vo
 }
 
 /** Add, change or remove (null) the recipe on one of my own posts. */
+export async function updateTaste(postId: string, key: string | null): Promise<void> {
+  const { error } = await supabase.from('posts').update({ taste_key: key }).eq('id', postId);
+  if (error) throw error;
+  dataChanged();
+}
+
 export async function updateRecipe(postId: string, recipe: Recipe | null): Promise<void> {
   const { error } = await supabase.from('posts').update({ recipe }).eq('id', postId);
   if (error) throw error;
