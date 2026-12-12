@@ -24,7 +24,7 @@ import { fetchMemberships } from '@/lib/community';
 import { FadeBg } from '@/components/fade-bg';
 import { StoriesRow } from '@/components/stories-row';
 import { type Watching, WatchingSheet } from '@/components/watching-sheet';
-import { fetchTastes, type Taste } from '@/lib/tastes';
+import { fetchMyTastes, fetchTastes, type Taste } from '@/lib/tastes';
 import { FeedSkeleton } from '@/components/feed-skeleton';
 import { colors, fonts, ui } from '@/constants/theme';
 import { deletePost, type FeedPost, fetchFeed, fetchFollowing, fetchLiveDistances, reportPost, setLiked, setSaved } from '@/lib/feed';
@@ -94,6 +94,12 @@ export default function Home() {
   useEffect(() => {
     fetchTastes().then(setTastes).catch(() => {});
   }, []);
+  // The member's own food picks gently lift posts of those types in the feed.
+  const [myTastes, setMyTastes] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    if (!me) return;
+    fetchMyTastes(me).then((k) => setMyTastes(new Set(k))).catch(() => {});
+  }, [me]);
   const criticIds = useCriticIds();
   const canModerate = useCanModerate(me);
   // Which communities each cook belongs to: a cook shows under a community they live in even when a post was shared publicly.
@@ -213,10 +219,11 @@ export default function Home() {
       useDistance: watching.nearby,
       following: new Set(watching.following ? following : []),
       inCommunity: (p) => p.community_ids.some((c) => watching.communities.includes(c)) || (memberships.get(p.author_id) ?? []).some((c) => watching.communities.includes(c)),
+      tastes: myTastes,
       seen: seenPosts,
       seed,
     });
-  }, [posts, watching, following, me, here, meters, memberships, criticIds, seenPosts, seed]);
+  }, [posts, watching, following, me, here, meters, memberships, criticIds, seenPosts, seed, myTastes]);
   // "Only posts with a recipe" is applied on top of whatever else the filter picked.
   // Only food types that at least one post carries (plus the one picked now), so the filter never offers an empty choice.
   const usedTastes = useMemo(() => {
