@@ -239,7 +239,7 @@ export default function ComposeSignature() {
                     return (
                       <Pressable key={t.key} style={[styles.foodTile, on && styles.foodTileOn]} onPress={() => setTasteKey(on ? null : t.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={t.label}>
                         {FOOD_PHOTOS[t.key] ? <Image source={FOOD_PHOTOS[t.key]} style={styles.foodPhoto} contentFit="cover" accessibilityIgnoresInvertColors /> : <Text verbatim style={styles.foodEmoji}>{t.emoji}</Text>}
-                        <Text verbatim numberOfLines={1} style={styles.foodName}>{t.label}</Text>
+                        <Text verbatim numberOfLines={2} style={styles.foodName}>{t.label}</Text>
                       </Pressable>
                     );
                   })}
@@ -335,11 +335,11 @@ function Thumb({ photo, index, cover, onMove, onRemove }: { photo: PickedPhoto; 
 const styles = StyleSheet.create({
   foodLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 0.6, color: colors.muted, marginBottom: 8 },
   foodRow: { gap: 8, paddingBottom: 4 },
-  foodTile: { width: 84, alignItems: 'center', backgroundColor: colors.white, borderWidth: 2, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' },
+  foodTile: { width: 116, alignItems: 'center', backgroundColor: colors.white, borderWidth: 2, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' },
   foodTileOn: { borderColor: colors.teal, backgroundColor: colors.cream },
-  foodPhoto: { width: '100%', height: 64 },
+  foodPhoto: { width: '100%', height: 78 },
   foodEmoji: { fontSize: 30, height: 64, textAlignVertical: 'center', lineHeight: 64 },
-  foodName: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.ink, paddingVertical: 6, paddingHorizontal: 4 },
+  foodName: { fontFamily: fonts.semiBold, fontSize: 12.5, lineHeight: 16, minHeight: 44, textAlign: 'center', color: colors.ink, paddingVertical: 6, paddingHorizontal: 6 },
   screen: { flex: 1, backgroundColor: colors.paper },
   offer: { backgroundColor: colors.yellow, borderRadius: 14, padding: 12, marginBottom: 12, gap: 8 },
   offerText: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.navy },
