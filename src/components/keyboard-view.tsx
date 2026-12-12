@@ -15,10 +15,18 @@ let rebuild: (() => void) | null = null;
  * the screen's boxes are rebuilt, which makes iOS drop the keyboard for certain.
  */
 export function closeKeyboard() {
+  const before = focusedInputTag();
   Keyboard.dismiss();
   setTimeout(() => {
-    if (Keyboard.isVisible()) rebuild?.();
+    // Only when the keyboard is still up and the typing box is the same one (or none): if someone tapped another box meanwhile, leave it be.
+    if (Keyboard.isVisible() && focusedInputTag() === before) rebuild?.();
   }, 250);
+}
+
+/** The native id of the box that is being typed in (null = none). */
+function focusedInputTag() {
+  const f = TextInput.State.currentlyFocusedInput();
+  return f ? findNodeHandle(f as never) : null;
 }
 
 /**
@@ -37,12 +45,8 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
   const { bottom: homeBar } = useSafeAreaInsets();
   // A tap (not a scroll) anywhere outside the typing box closes the keyboard, same as the Done button.
   const down = useRef<{ x: number; y: number; focused: number | null } | null>(null);
-  const focusedTag = () => {
-    const f = TextInput.State.currentlyFocusedInput();
-    return f ? findNodeHandle(f as never) : null;
-  };
   const onTouchStart = (e: GestureResponderEvent) => {
-    down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, focused: focusedTag() };
+    down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, focused: focusedInputTag() };
   };
   const onTouchEnd = (e: GestureResponderEvent) => {
     const d = down.current;
@@ -52,7 +56,7 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
     if (Number(e.nativeEvent.target) === d.focused) return;
     // Tapping another typing box moves the cursor there, so only close if nothing took focus.
     setTimeout(() => {
-      if (focusedTag() === d.focused) closeKeyboard();
+      if (focusedInputTag() === d.focused) closeKeyboard();
     }, 80);
   };
   useEffect(() => {
