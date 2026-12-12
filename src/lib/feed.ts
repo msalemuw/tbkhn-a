@@ -243,14 +243,16 @@ export async function deleteComment(id: string): Promise<void> {
 }
 
 /** A signature dish: a photo and caption that stay on the cook's profile. */
-export async function postSignature(me: string, caption: string, mediaPath: string, communityId: string | null, morePaths: string[] = [], aspect: number | null = null, recipe: Recipe | null = null, focus: { x: number; y: number }[] = []): Promise<string> {
+export async function postSignature(me: string, caption: string, mediaPath: string, communityId: string | null, morePaths: string[] = [], aspect: number | null = null, recipe: Recipe | null = null, focus: { x: number; y: number }[] = [], tasteKey: string | null = null): Promise<string> {
   const row: Record<string, unknown> = { author_id: me, kind: 'signature', caption: caption.trim() || null, media_path: mediaPath, community_id: communityId };
   const shaped = aspect && Math.abs(aspect - 1) > 0.01;
   const extra: Record<string, unknown> = {};
   if (shaped) extra.media_aspect = Math.min(2, Math.max(0.5, aspect));
   if (focus.length) extra.media_focus = focus;
   if (recipe) extra.recipe = recipe;
-  let res = await supabase.from('posts').insert({ ...row, ...extra }).select('id').single();
+  // The food type (one of the fixed food_tastes keys, supabase 0103). If that column is not there yet the post still goes up without it.
+  let res = await supabase.from('posts').insert({ ...row, ...extra, ...(tasteKey ? { taste_key: tasteKey } : {}) }).select('id').single();
+  if (res.error && tasteKey) res = await supabase.from('posts').insert({ ...row, ...extra }).select('id').single();
   // Before 0073 / 0074 / 0075 are run the columns do not exist: post anyway (square photo, no recipe).
   if (res.error && Object.keys(extra).length) res = await supabase.from('posts').insert(row).select('id').single();
   const { data, error } = res;

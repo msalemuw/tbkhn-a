@@ -4,6 +4,8 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { FOOD_PHOTOS } from '@/constants/food-photos';
+import { fetchTastes, type Taste } from '@/lib/tastes';
 import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { KeyboardAvoidingView } from '@/components/keyboard-view';
@@ -44,6 +46,12 @@ export default function ComposeSignature() {
   useFocusEffect(useCallback(() => setRecipe(peekRecipeDraft()), []));
   // Also put the first photo on my story (off by default).
   const [alsoStory, setAlsoStory] = useState(false);
+  // Optional: what kind of food this is, from the same fixed list as "What do you love to eat?" (kept clean so it can be counted).
+  const [tasteKey, setTasteKey] = useState<string | null>(null);
+  const [tastes, setTastes] = useState<Taste[]>([]);
+  useEffect(() => {
+    fetchTastes().then(setTastes).catch(() => {});
+  }, []);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +80,7 @@ export default function ComposeSignature() {
     setRecipeDraft(d.recipe);
     setRecipe(d.recipe);
     setAlsoStory(d.alsoStory);
+    setTasteKey(d.tasteKey ?? null);
     setNotice(d.lost ? 'Some photos could not be kept on this phone. Add them again.' : null);
   }
   useEffect(() => {
@@ -91,9 +100,9 @@ export default function ComposeSignature() {
   const hasContent = draftHasContent({ photos, caption, recipe });
   useEffect(() => {
     if (!ready || offer || busy || leaving || !hasContent) return;
-    const t = setTimeout(() => savePostDraft({ photos, caption, recipe, alsoStory }), 600);
+    const t = setTimeout(() => savePostDraft({ photos, caption, recipe, alsoStory, tasteKey }), 600);
     return () => clearTimeout(t);
-  }, [ready, offer, busy, leaving, hasContent, photos, caption, recipe, alsoStory]);
+  }, [ready, offer, busy, leaving, hasContent, photos, caption, recipe, alsoStory, tasteKey]);
 
   // Closes the screen. It waits for the alert to finish closing first: on iPhone a screen cannot be closed while the alert is
   // still fading out, which left the window open after tapping Discard or Save draft.
@@ -104,7 +113,7 @@ export default function ComposeSignature() {
   function close() {
     if (offer || !hasContent) return router.back();
     Alert.alert('Save this as a draft?', 'You can finish it later from Home.', [
-      { text: 'Save draft', onPress: () => savePostDraft({ photos, caption, recipe, alsoStory }).then(leave) },
+      { text: 'Save draft', onPress: () => savePostDraft({ photos, caption, recipe, alsoStory, tasteKey }).then(leave) },
       {
         text: 'Discard',
         style: 'destructive',
@@ -145,7 +154,7 @@ export default function ComposeSignature() {
       const path = await uploadPhoto(uid, photo.uri, photo.mimeType ?? 'image/jpeg');
       const morePaths: string[] = [];
       for (const m of photos.slice(1)) morePaths.push(await uploadPhoto(uid, m.uri, m.mimeType ?? 'image/jpeg'));
-      await postSignature(uid, caption, path, null, morePaths, photos[0]?.aspect ?? null, recipe, photos.map((p) => p.focus ?? { x: 0.5, y: 0.5 }));
+      await postSignature(uid, caption, path, null, morePaths, photos[0]?.aspect ?? null, recipe, photos.map((p) => p.focus ?? { x: 0.5, y: 0.5 }), tasteKey);
       clearRecipeWip();
       clearPostDraft();
       // The post is already up; the story reuses its first photo. If the story fails, the post stays.
@@ -221,6 +230,22 @@ export default function ComposeSignature() {
               <TextInput value={caption} onChangeText={setCaption} placeholder="Tell neighbors about this dish" placeholderTextColor={colors.faint} multiline maxLength={500} style={[formStyles.input, { minHeight: 60 }]} accessibilityLabel="Caption" />
               <MentionSuggest text={caption} me={uid ?? null} onChange={setCaption} />
             </Field>
+            {tastes.length ? (
+              <View>
+                <Text style={styles.foodLabel}>FOOD TYPE (OPTIONAL)</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.foodRow} keyboardShouldPersistTaps="handled">
+                  {tastes.map((t) => {
+                    const on = tasteKey === t.key;
+                    return (
+                      <Pressable key={t.key} style={[styles.foodTile, on && styles.foodTileOn]} onPress={() => setTasteKey(on ? null : t.key)} accessibilityRole="button" accessibilityState={{ selected: on }} accessibilityLabel={t.label}>
+                        {FOOD_PHOTOS[t.key] ? <Image source={FOOD_PHOTOS[t.key]} style={styles.foodPhoto} contentFit="cover" accessibilityIgnoresInvertColors /> : <Text verbatim style={styles.foodEmoji}>{t.emoji}</Text>}
+                        <Text verbatim numberOfLines={1} style={styles.foodName}>{t.label}</Text>
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
+            ) : null}
             <Pressable style={styles.recipeRow} onPress={() => router.push('/compose/recipe')} accessibilityRole="button" accessibilityLabel="Add recipe">
               <MaterialIcons name="menu-book" size={22} color={colors.teal} />
               <Text style={styles.recipeText}>{recipe ? `Recipe added · ${recipe.ingredients.length} ${recipe.ingredients.length === 1 ? 'ingredient' : 'ingredients'}, ${recipe.steps.length} ${recipe.steps.length === 1 ? 'step' : 'steps'}` : 'Add recipe (optional)'}</Text>
@@ -308,6 +333,13 @@ function Thumb({ photo, index, cover, onMove, onRemove }: { photo: PickedPhoto; 
 }
 
 const styles = StyleSheet.create({
+  foodLabel: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 0.6, color: colors.muted, marginBottom: 8 },
+  foodRow: { gap: 8, paddingBottom: 4 },
+  foodTile: { width: 84, alignItems: 'center', backgroundColor: colors.white, borderWidth: 2, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' },
+  foodTileOn: { borderColor: colors.teal, backgroundColor: colors.cream },
+  foodPhoto: { width: '100%', height: 64 },
+  foodEmoji: { fontSize: 30, height: 64, textAlignVertical: 'center', lineHeight: 64 },
+  foodName: { fontFamily: fonts.semiBold, fontSize: 12, color: colors.ink, paddingVertical: 6, paddingHorizontal: 4 },
   screen: { flex: 1, backgroundColor: colors.paper },
   offer: { backgroundColor: colors.yellow, borderRadius: 14, padding: 12, marginBottom: 12, gap: 8 },
   offerText: { fontFamily: fonts.bold, fontSize: 13.5, color: colors.navy },
