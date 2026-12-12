@@ -218,6 +218,11 @@ export default function Home() {
     });
   }, [posts, watching, following, me, here, meters, memberships, criticIds, seenPosts, seed]);
   // "Only posts with a recipe" is applied on top of whatever else the filter picked.
+  // Only food types that at least one post carries (plus the one picked now), so the filter never offers an empty choice.
+  const usedTastes = useMemo(() => {
+    const have = new Set(posts.map((p) => p.taste_key).filter((k): k is string => !!k));
+    return tastes.filter((t) => have.has(t.key) || t.key === watching?.taste);
+  }, [tastes, posts, watching?.taste]);
   const recipesOnly = !!watching?.recipesOnly;
   const tasteOnly = watching?.taste ?? null;
   const ranked = useMemo(() => {
@@ -427,7 +432,7 @@ export default function Home() {
             setWatching(w);
           }}
           showCritics={!!criticIds?.size}
-          tastes={tastes}
+          tastes={usedTastes}
           onClose={() => setWatchOpen(false)}
           // "Nearby" follows the live location: if the phone cannot give it (permission refused), say how to turn it on.
           onNearbyOn={() => {
