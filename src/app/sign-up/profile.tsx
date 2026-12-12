@@ -18,7 +18,7 @@ import { aboutColumns, EMPTY_ABOUT, hasAboutAnswers } from '@/lib/about-you';
 import { logFunnel } from '@/lib/funnel';
 import { HEARD, OTHER_DETAIL } from '@/lib/heard';
 import { normalizeSocial } from '@/lib/social';
-import { cleanPhoneInput, DIALS, dialFor, formatPhone, isValidPhone, splitE164, toE164 } from '@/lib/phone';
+import { cleanPhoneInput, DIALS, dialFor, isValidPhone, splitE164, toE164 } from '@/lib/phone';
 import { uploadPhoto } from '@/lib/posts';
 import { nameToUsername } from '@/lib/username';
 import { type Country, fetchCountries, fetchRegions, pinAreasFirst, type Region, SAHEL_GOVERNORATE, topFirst } from '@/lib/regions';
@@ -66,6 +66,8 @@ export default function ProfileStep() {
   // Three steps (founder, 2026-10-25): 1 photo, name and username; 2 the required details (loves, country, governorate,
   // area); 3 the optional extras. Each is saved on its own; someone who stopped after step 1 comes back to step 2.
   const [part, setPart] = useState<1 | 2 | 3>(profile?.username ? 2 : 1);
+  // One question per screen (founder, 2026-12-12): `q` is the position inside the current step.
+  const [q, setQ] = useState(0);
   // Google and Apple share the member's name, so it starts filled in.
   // Optional profile photo (founder, 2026-10-11); the website sign-up has the same circle.
   const [photo, setPhoto] = useState<ImagePicker.ImagePickerAsset | null>(null);
@@ -107,6 +109,11 @@ export default function ProfileStep() {
 
   const phoneDigits = (session?.user.phone ?? '').replace(/^\+?20/, '');
   const needsMobile = !phoneDigits;
+  // The questions of each step, one per screen. The mobile number is only asked when sign-in did not share it.
+  const keys = part === 1 ? ['name', 'username', ...(needsMobile ? ['mobile'] : []), 'photo'] : part === 2 ? ['loves', ...(countries.length > 0 ? ['country'] : []), 'place', 'area'] : ['communities', 'instagram', 'creator', 'about', 'heard'];
+  const qi = Math.min(q, keys.length - 1);
+  const key = keys[qi];
+  const lastQ = qi >= keys.length - 1;
 
   useEffect(() => {
     logFunnel(part === 2 ? 'details_started' : 'profile_started', {}, { userRef: session?.user.id });
@@ -205,12 +212,16 @@ export default function ProfileStep() {
   function problem(): { field: string; msg: string } | null {
     if (part === 1) {
       if (!name.trim()) return { field: 'name', msg: 'Please write your name.' };
+      if (key === 'name') return null;
       if (username.length < 3) return { field: 'username', msg: 'Please choose a username of at least 3 letters or numbers.' };
       if (taken === true) return { field: 'username_taken', msg: 'That username is taken. Tap one of the suggestions or type another.' };
       if (taken === null) return { field: 'username_checking', msg: 'One moment, we are checking that the username is free. Tap Continue again.' };
+      if (key === 'username') return null;
       if (!mobileOk) return { field: 'phone', msg: `Please finish your mobile number (example: ${dialFor(dialCc).example}) or clear it.` };
     } else if (part === 2) {
+      if (key === 'loves' || key === 'country') return null;
       if (!gov?.trim()) return { field: 'governorate', msg: `Please choose your ${typedRegion ? 'region' : 'governorate'}.` };
+      if (key === 'place') return null;
       if (!areaId) return { field: 'area', msg: 'Please choose your area. Can’t find it? Tap Request it at the bottom of the list.' };
     }
     return null;
@@ -224,6 +235,10 @@ export default function ProfileStep() {
       return;
     }
     setError(null);
+    if (!lastQ) {
+      setQ(qi + 1);
+      return;
+    }
     return part === 1 ? onContinue() : part === 2 ? onDetails() : onExtras();
   }
 
@@ -310,6 +325,7 @@ export default function ProfileStep() {
     // The account still has no area, so the app keeps sending this member to step 2 until it is finished.
     await refreshProfile();
     setBusy(false);
+    setQ(0);
     setPart(2);
   }
 
@@ -351,6 +367,7 @@ export default function ProfileStep() {
     logFunnel('extras_started', {}, { userRef: session.user.id });
     await refreshProfile();
     setBusy(false);
+    setQ(0);
     setPart(3);
   }
 
@@ -410,7 +427,13 @@ export default function ProfileStep() {
           <BackHeader
             title={part === 1 ? 'Create your account' : part === 2 ? 'Nearly there' : 'A little more (optional)'}
             onBack={async () => {
-              if (part > 1) return setPart(part === 3 ? 2 : 1);
+              if (qi > 0) return setQ(qi - 1);
+              if (part > 1) {
+                const back = part === 3 ? 2 : 1;
+                setPart(back);
+                // Land on the last question of the step before.
+                return setQ(99);
+              }
               // The welcome screen sends a signed-in account straight back here, so going back means signing out.
               await supabase.auth.signOut();
               router.replace('/');
@@ -422,11 +445,15 @@ export default function ProfileStep() {
             ))}
           </View>
           <Text style={styles.required}>
-            Step {part} of 3 · <Text style={{ color: colors.muted }}>*</Text> Required
+            Step {part} of 3 · Question {qi + 1} of {keys.length} · <Text style={{ color: colors.muted }}>*</Text> Required
           </Text>
 
           {part === 1 ? (
             <>
+          {key === 'photo' ? (
+          <>
+          <Text style={styles.q}>Add a profile photo</Text>
+          <Text style={styles.sectionSub}>Optional. A face helps neighbors recognise you.</Text>
           <Pressable style={styles.photo} onPress={pickPhoto} accessibilityRole="button" accessibilityLabel={photo ? 'Change photo' : 'Add a profile photo'}>
             {photo ? (
               <Image source={{ uri: photo.uri }} style={styles.photoCircle} contentFit="cover" />
@@ -437,8 +464,13 @@ export default function ProfileStep() {
             )}
             <Text style={styles.photoText}>{photo ? 'Change photo' : 'Add a profile photo (optional)'}</Text>
           </Pressable>
+          </>
+          ) : null}
 
           <View style={styles.group}>
+            {key === 'name' ? (<>
+            <Text style={styles.q}>What should we call you?</Text>
+            <Text style={styles.sectionSub}>Your full name. Neighbors will see it.</Text>
             <Field label="FULL NAME" required borderColor={tried && !name.trim() ? danger : undefined}>
               <TextInput
                 value={name}
@@ -455,15 +487,11 @@ export default function ProfileStep() {
                 style={formStyles.input}
               />
             </Field>
-            {phoneDigits ? (
-              <Field label="MOBILE NUMBER" required>
-                <View style={styles.row}>
-                  <Text style={[formStyles.input, { flex: 1 }]}>{formatPhone(phoneDigits)}</Text>
-                  <MaterialIcons name="verified" size={18} color={colors.teal} />
-                </View>
-              </Field>
-            ) : (
+            </>) : null}
+            {key === 'mobile' ? (
               <>
+                <Text style={styles.q}>Add your mobile number</Text>
+                <Text style={styles.sectionSub}>Optional.</Text>
                 {session?.user.email ? (
                   <Field label="EMAIL">
                     <Text style={formStyles.input}>{session.user.email}</Text>
@@ -506,8 +534,11 @@ export default function ProfileStep() {
                   </View>
                 </Field>
               </>
-            )}
+            ) : null}
+            {key === 'username' ? (
             <View>
+              <Text style={styles.q}>Pick your username</Text>
+              <Text style={styles.sectionSub}>This is how people find you.</Text>
               <Field label="USERNAME" required borderColor={username ? (un.ok ? colors.teal : un.icon === 'error' ? danger : undefined) : undefined}>
                 <View style={styles.row}>
                   <Text style={[formStyles.input, { color: colors.muted }]}>@</Text>
@@ -539,26 +570,30 @@ export default function ProfileStep() {
                 </View>
               ) : null}
             </View>
+            ) : null}
           </View>
 
             </>
           ) : part === 2 ? (
             <>
-          <Text style={styles.section}>
-            ABOUT YOU (OPTIONAL)
-          </Text>
+          {key === 'loves' ? (
+          <>
+          <Text style={styles.q}>What do you love to eat?</Text>
+          <Text style={styles.sectionSub}>Optional. Pick one, or skip.</Text>
           <View style={styles.chips}>
             {LOVES.map((l) => (
               <Chip key={l.value} label={l.label} on={loves === l.value} onPress={() => setLoves(loves === l.value ? null : l.value)} />
             ))}
           </View>
+          </>
+          ) : null}
 
-          <Text style={styles.section}>
-            YOUR COMMUNITY <Text style={{ color: colors.muted }}>*</Text>
-          </Text>
+          {key !== 'loves' ? (
+          <>
+          <Text style={styles.q}>{key === 'country' ? 'Which country are you in?' : key === 'place' ? (typedRegion ? 'Which region or city?' : 'Which governorate?') : 'Which area are you in?'}</Text>
           <Text style={styles.sectionSub}>Your area is your first community, a group of neighbors. You’ll see its cooks and posts, and they’ll see yours.</Text>
           <View style={styles.group}>
-            {countries.length > 0 ? (
+            {key === 'country' && countries.length > 0 ? (
               <SelectField
                 label="COUNTRY"
                 required
@@ -580,7 +615,7 @@ export default function ProfileStep() {
                 }
               />
             ) : null}
-            {typedRegion ? (
+            {key === 'place' && typedRegion ? (
               <Field label="REGION OR CITY" required>
                 <TextInput
                   value={gov ?? ''}
@@ -594,7 +629,7 @@ export default function ProfileStep() {
                   style={formStyles.input}
                 />
               </Field>
-            ) : (
+            ) : key === 'place' ? (
               <SelectField
                 label="GOVERNORATE"
                 required
@@ -613,7 +648,8 @@ export default function ProfileStep() {
                   )
                 }
               />
-            )}
+            ) : null}
+            {key === 'area' ? (
             <SelectField
               label="AREA"
               required
@@ -628,12 +664,17 @@ export default function ProfileStep() {
                 })
               }
             />
+            ) : null}
           </View>
-          <Text style={[formStyles.hint, { color: colors.muted }]}>Can’t find your area? Open the list and tap “Request it” at the bottom.</Text>
+          {key === 'area' ? <Text style={[formStyles.hint, { color: colors.muted }]}>Can’t find your area? Open the list and tap “Request it” at the bottom.</Text> : null}
+          </>
+          ) : null}
             </>
           ) : (
             <>
-          <Text style={styles.section}>JOIN MORE COMMUNITIES</Text>
+          {key === 'communities' ? (
+          <>
+          <Text style={styles.q}>Join more communities</Text>
           <Text style={styles.sectionSub}>A community is a group of neighbors: your club, Sahel compound, school or workplace. Join any that fit to see their cooks and posts.</Text>
           <View style={styles.group}>
             {OPTIONAL.map(({ kind, label: heading, noun }) => (
@@ -657,23 +698,40 @@ export default function ProfileStep() {
             <MaterialIcons name="groups" size={19} color={colors.teal} />
             <Text style={styles.noteText}>You can join more communities anytime from your profile or the search tab.</Text>
           </View>
+          </>
+          ) : null}
 
-          <Text style={styles.section}>YOUR INSTAGRAM</Text>
+          {key === 'instagram' ? (
+          <>
+          <Text style={styles.q}>Your Instagram</Text>
           <Field label="INSTAGRAM USERNAME OR LINK (OPTIONAL)">
             <TextInput value={instagram} onChangeText={setInstagram} placeholder="example: @yourname" placeholderTextColor={colors.faint} autoCapitalize="none" autoCorrect={false} maxLength={200} style={formStyles.input} />
           </Field>
           <Text style={[formStyles.hint, { color: colors.muted }]}>Shown on your profile so people who follow you there can find you here too.</Text>
+          </>
+          ) : null}
+          {key === 'creator' ? (
+          <>
+          <Text style={styles.q}>Are you a creator?</Text>
           <Field label="ARE YOU AN INFLUENCER / CREATOR? (OPTIONAL)">
             <View style={{ flexDirection: 'row', gap: 8 }}>
               <Chip label="Yes" on={creator === true} onPress={() => setCreator(creator === true ? null : true)} />
               <Chip label="No" on={creator === false} onPress={() => setCreator(creator === false ? null : false)} />
             </View>
           </Field>
+          </>
+          ) : null}
 
-          <Text style={styles.section}>ABOUT YOU (OPTIONAL)</Text>
+          {key === 'about' ? (
+          <>
+          <Text style={styles.q}>About you</Text>
           <AboutYouFields value={about} onChange={setAbout} />
+          </>
+          ) : null}
 
-          <Text style={styles.section}>HOW DID YOU HEAR ABOUT TABKHEEN A? (OPTIONAL)</Text>
+          {key === 'heard' ? (
+          <>
+          <Text style={styles.q}>How did you hear about tabkheen A?</Text>
           <View style={styles.group}>
             <SelectField
               label="I HEARD FROM"
@@ -718,13 +776,15 @@ export default function ProfileStep() {
               </Field>
             ) : null}
           </View>
+          </>
+          ) : null}
 
             </>
           )}
 
           {error ? <Text style={formStyles.error}>{error}</Text> : null}
           <PrimaryButton
-            label={part === 1 ? 'Continue' : part === 2 ? 'Create my account' : 'Save and finish'}
+            label={!lastQ ? 'Next' : part === 1 ? 'Continue' : part === 2 ? 'Create my account' : 'Save and finish'}
             onPress={onNext}
             busy={busy}
             style={{ marginTop: 22 }}
@@ -775,6 +835,7 @@ const styles = StyleSheet.create({
   dialPick: { flexDirection: 'row', alignItems: 'center' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
   chip: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink, backgroundColor: colors.lightBlue, borderRadius: 999, paddingHorizontal: 12, paddingVertical: 6, overflow: 'hidden' },
+  q: { fontFamily: fonts.extraBold, fontSize: 24, color: colors.ink, marginTop: 26 },
   section: { fontFamily: fonts.extraBold, fontSize: 12, letterSpacing: 0.6, color: colors.ink, marginTop: 28 },
   sectionSub: { fontFamily: fonts.medium, fontSize: 13, color: colors.muted, lineHeight: 19, marginTop: 4 },
   skip: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink, textAlign: 'center', textDecorationLine: 'underline', paddingVertical: 14, marginTop: 6 },

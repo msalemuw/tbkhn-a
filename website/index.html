@@ -147,6 +147,8 @@
   .linkbtn { display: block; margin: 12px auto 0; border: 0; background: none; color: var(--navy); font: 600 14px var(--sans); text-decoration: underline; cursor: pointer; }
   .note { display: flex; gap: 10px; align-items: flex-start; background: rgba(202,231,241,0.45); border-radius: 14px; padding: 12px; font-size: 14px; line-height: 1.5; margin-top: 16px; }
   .note b { font-weight: 700; }
+  h3.q { font-size: 24px; font-weight: 800; letter-spacing: 0; margin: 22px 0 4px; }
+  html[lang="ar"] h3.q { font-size: 24px; }
   h3.sec { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; margin: 26px 0 2px; }
   html[lang="ar"] h3.sec { letter-spacing: 0; font-size: 15px; }
   .secsub { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0; }
@@ -251,14 +253,18 @@
       <p class="hint" id="partNote"></p>
       <form id="form" novalidate>
         <div id="part1">
+        <div data-q="photo"><h3 class="q" data-t="qPhoto"></h3>
         <label class="photo" for="photo">
           <span class="circle" id="photoCircle"><svg width="32" height="32" viewBox="0 0 24 24" fill="#28303a" aria-hidden="true"><path d="M3 4V1h2v3h3v2H5v3H3V6H0V4h3zm3 6V7h3V4h7l1.83 2H21c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H5c-1.1 0-2-.9-2-2V10h3zm7 9c2.76 0 5-2.24 5-5s-2.24-5-5-5-5 2.24-5 5 2.24 5 5 5zm-3.2-5c0 1.77 1.43 3.2 3.2 3.2s3.2-1.43 3.2-3.2-1.43-3.2-3.2-3.2-3.2 1.43-3.2 3.2z"/></svg></span>
           <span id="photoText" data-t="photoAdd"></span>
           <input id="photo" type="file" accept="image/*">
-        </label>
+        </label></div>
 
+        <div data-q="name"><h3 class="q" data-t="qName"></h3><p class="secsub" data-t="qNameSub"></p>
         <label class="f" for="name"><span data-t="fName"></span> <span class="req">*</span></label>
-        <input id="name" type="text" autocomplete="name" maxlength="60">
+        <input id="name" type="text" autocomplete="name" maxlength="60"></div>
+
+        <div data-q="mobile"><h3 class="q" data-t="qMobile"></h3>
 
         <div id="emailBox" hidden>
           <label class="f" data-t="fEmail"></label>
@@ -267,53 +273,56 @@
 
         <label class="f" for="whatsapp" data-t="fWhatsapp"></label>
         <div class="ltr"><select id="dial" class="pre" aria-label="Country code"></select><input id="whatsapp" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="10 1234 5678" maxlength="18"></div>
-        <p class="hint" data-t="whatsappHint"></p>
+        <p class="hint" data-t="whatsappHint"></p></div>
 
+        <div data-q="username"><h3 class="q" data-t="qUsername"></h3><p class="secsub" data-t="qUsernameSub"></p>
         <label class="f" for="username"><span data-t="fUsername"></span> <span class="req">*</span></label>
         <div class="ltr"><span class="pre">@</span><input id="username" type="text" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="20" placeholder="nour.s"></div>
         <p class="hint" id="usernameHint"></p>
-        <div class="chips" id="usernameChips"></div>
+        <div class="chips" id="usernameChips"></div></div>
         </div>
 
         <div id="part2" hidden>
-        <h3 class="sec" data-t="secAbout"></h3>
+        <div data-q="loves"><h3 class="q" data-t="secAbout"></h3>
         <div class="loves" id="loves">
           <button type="button" data-loves="cooking" data-t="lovesCooking"></button>
           <button type="button" data-loves="eating" data-t="lovesEating"></button>
           <button type="button" data-loves="both" data-t="lovesBoth"></button>
-        </div>
+        </div></div>
 
-        <h3 class="sec"><span data-t="secCommunities"></span> <span class="req">*</span></h3>
-        <p class="secsub" data-t="secCommunitiesSub"></p>
+        <div data-q="country gov area"><p class="secsub" data-t="secCommunitiesSub"></p></div>
 
+        <div data-q="country"><h3 class="q" data-t="qCountry"></h3>
         <label class="f" for="country"><span data-t="fCountry"></span> <span class="req">*</span></label>
-        <select id="country"></select>
+        <select id="country"></select></div>
 
+        <div data-q="gov"><h3 class="q" data-t="qGov"></h3>
         <label class="f" for="gov"><span data-t="fGov"></span> <span class="req">*</span></label>
-        <select id="gov"></select>
+        <select id="gov"></select></div>
 
+        <div data-q="area"><h3 class="q" data-t="qArea"></h3>
         <label class="f" for="area"><span data-t="fArea"></span> <span class="req">*</span></label>
         <select id="area"></select>
         <div id="areaTypedBox" hidden>
           <input id="areaTyped" type="text" maxlength="80" style="margin-top:8px">
           <p class="hint" data-t="areaTypedHint"></p>
-        </div>
+        </div></div>
 
         </div>
 
         <div id="part3" hidden>
-        <p class="hint" id="cardClubNote" hidden style="font-weight:600"></p>
+        <div data-q="communities"><p class="hint" id="cardClubNote" hidden style="font-weight:600"></p>
         <div id="optional"></div>
-        <p class="hint" data-t="moreLater"></p>
+        <p class="hint" data-t="moreLater"></p></div>
 
-        <h3 class="sec" data-t="secIg"></h3>
+        <div data-q="instagram"><h3 class="q" data-t="secIg"></h3>
         <label class="f" for="ig" data-t="fIg"></label>
         <div class="ltr"><input id="ig" type="text" autocapitalize="none" autocorrect="off" maxlength="200" placeholder="@yourname"></div>
-        <p class="hint" data-t="igHint"></p>
-        <label class="f" for="creator" data-t="fCreator"></label>
-        <select id="creator"></select>
+        <p class="hint" data-t="igHint"></p></div>
+        <div data-q="creator"><label class="f" for="creator" data-t="fCreator"></label>
+        <select id="creator"></select></div>
 
-        <h3 class="sec" data-t="secAboutYou"></h3>
+        <div data-q="about"><h3 class="q" data-t="secAboutYou"></h3>
         <p class="hint" data-t="aboutShared"></p>
         <label class="f" for="aboutGender" data-t="fGender"></label>
         <select id="aboutGender"></select>
@@ -326,15 +335,14 @@
         <p class="hint" data-t="hReason"></p>
         <label class="f" data-t="fDiet"></label>
         <div class="chips" id="aboutDiet"></div>
-        <p class="hint" data-t="dReason"></p>
+        <p class="hint" data-t="dReason"></p></div>
 
-        <h3 class="sec" data-t="secPaid"></h3>
+        <div data-q="paid"><h3 class="q" data-t="secPaid"></h3>
         <label class="f" for="instapay" data-t="fInstapay"></label>
         <div class="ltr"><input id="instapay" type="text" autocapitalize="none" autocorrect="off" maxlength="60" placeholder="nour@instapay"></div>
-        <p class="hint" data-t="instapayHint"></p>
-        
+        <p class="hint" data-t="instapayHint"></p></div>
 
-        <h3 class="sec" data-t="secHeard"></h3>
+        <div data-q="heard"><h3 class="q" data-t="secHeard"></h3>
         <label class="f" for="heard" data-t="fHeard"></label>
         <select id="heard"></select>
         <div id="heardPickBox" hidden>
@@ -348,7 +356,7 @@
         <div id="inviterBox" hidden>
           <label class="f" for="inviter" data-t="fInviter"></label>
           <input id="inviter" type="text" maxlength="60">
-        </div>
+        </div></div>
 
         </div>
 
@@ -438,6 +446,7 @@
       startNote: '<b>Use your Google or Apple account.</b> On launch day, open the app and tap the same button with the same account.',
       profileTitle: 'Create your account', profileTitle2: 'Nearly there', profileTitle3: 'A little more (optional)', next: 'Continue', save: 'Save and finish', skip: 'Skip for now', back: 'Back',
       stepOf: function (n) { return 'Step ' + n + ' of 3'; },
+      qName: 'What should we call you?', qNameSub: 'Your full name. Neighbors will see it.', qUsername: 'Pick your username', qUsernameSub: 'This is how people find you.', qMobile: 'Add your mobile number', qPhoto: 'Add a profile photo', qCountry: 'Which country are you in?', qGov: 'Which governorate?', qArea: 'Which area are you in?',
       signedInAs: function (p) { return 'Signed in with ' + p + ' as '; },
       photoAdd: 'Add a profile photo (optional)', photoChange: 'Change photo',
       fName: 'FULL NAME', fEmail: 'EMAIL', fUsername: 'USERNAME', fWhatsapp: 'MOBILE NUMBER',
@@ -507,6 +516,7 @@ secAboutYou: 'ABOUT YOU (OPTIONAL)', aboutShared: 'All optional. Used only to ma
       startNote: '<b>استخدم حساب Google أو Apple بتاعك.</b> يوم الإطلاق افتح التطبيق ودوس على نفس الزرار بنفس الحساب.',
       profileTitle: 'اعمل حسابك', profileTitle2: 'قربنا نخلّص', profileTitle3: 'شوية كمان (اختياري)', next: 'كمّل', save: 'احفظ وخلّص', skip: 'تخطّى دلوقتي', back: 'رجوع',
       stepOf: function (n) { return 'الخطوة ' + n + ' من ٣'; },
+      qName: 'نناديك إيه؟', qNameSub: 'اسمك بالكامل. جيرانك هيشوفوه.', qUsername: 'اختار اسم المستخدم', qUsernameSub: 'بيه الناس بتلاقيك.', qMobile: 'ضيف رقم موبايلك', qPhoto: 'ضيف صورة البروفايل', qCountry: 'إنت في أنهي بلد؟', qGov: 'أنهي محافظة؟', qArea: 'إنت في أنهي منطقة؟',
       signedInAs: function (p) { return 'داخل بحساب ' + p + ': '; },
       photoAdd: 'ضيف صورتك (اختياري)', photoChange: 'غيّر الصورة',
       fName: 'الاسم بالكامل', fEmail: 'الإيميل', fUsername: 'اسم المستخدم', fWhatsapp: 'رقم الموبايل',
@@ -716,7 +726,7 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
       }
     };
   })();
-  var state = { country: 'EG', countries: [], allCommunities: [], loves: null, step: 'start', user: null, profile: null, regions: [], communities: [], taken: null, usernameTimer: null, rawNonce: null };
+  var state = { q: 0, country: 'EG', countries: [], allCommunities: [], loves: null, step: 'start', user: null, profile: null, regions: [], communities: [], taken: null, usernameTimer: null, rawNonce: null };
 
   // Sign-up funnel (docs/SIGNUP-FUNNEL.md), same table as the app. Fire and forget.
   // The ad's place and message ride on every event, so started-vs-finished can be read per place.
@@ -770,10 +780,12 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
       var part = state.part === 3 ? 3 : state.part === 2 ? 2 : 1;
       $('part1').hidden = part !== 1; $('part2').hidden = part !== 2; $('part3').hidden = part !== 3;
       document.querySelector('#stepProfile h2').textContent = t(part === 1 ? 'profileTitle' : part === 2 ? 'profileTitle2' : 'profileTitle3');
-      $('partNote').textContent = t('stepOf')(part);
+      var qk = qKeys(), qIdx = Math.min(state.q || 0, qk.length - 1);
+      Array.prototype.forEach.call(document.querySelectorAll('#form [data-q]'), function (el) { el.hidden = (' ' + el.getAttribute('data-q') + ' ').indexOf(' ' + qk[qIdx] + ' ') < 0; });
+      $('partNote').textContent = t('stepOf')(part) + ' · ' + (qIdx + 1) + '/' + qk.length;
       Array.prototype.forEach.call($('stepBar').children, function (el, i) { el.className = i < part ? 'on' : ''; });
-      $('submit').textContent = t(part === 3 ? 'save' : part === 2 ? 'submit' : 'next');
-      $('skip').hidden = part !== 3; $('back').hidden = part === 1;
+      $('submit').textContent = btnLabel();
+      $('skip').hidden = part !== 3; $('back').hidden = part === 1 && qIdx === 0;
       // Card visitors join Shooting Club on this last step, so it can't be skipped past the club.
       $('cardClubNote').hidden = true; if (CARD_SC) $('cardClubNote').textContent = t('cardClubNote');
       fillCountries(); fillGovernorates(); fillAreas(); fillOptional(); fillHeard(); fillCreator(); fillAbout(); renderUsername(); }
@@ -783,6 +795,12 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
       $('doneNote').innerHTML = t('doneNote')(escapeHtml(state.user && state.user.email || ''), providerName());
     }
   }
+  // One question per screen (founder, 2026-12-12), the same questions in the same order as the app.
+  function qKeys() {
+    return state.part === 3 ? ['communities', 'instagram', 'creator', 'about', 'paid', 'heard'] : state.part === 2 ? ['loves', 'country', 'gov', 'area'] : ['name', 'username', 'mobile', 'photo'];
+  }
+  function isLastQ() { return Math.min(state.q || 0, qKeys().length - 1) >= qKeys().length - 1; }
+  function btnLabel() { return t(!isLastQ() ? 'next' : state.part === 3 ? 'save' : state.part === 2 ? 'submit' : 'next'); }
   function escapeHtml(s) { return s.replace(/[&<>"']/g, function (c) { return '&#' + c.charCodeAt(0) + ';'; }); }
   function option(value, label, selected) { var o = document.createElement('option'); o.value = value; o.textContent = label; if (selected) o.selected = true; return o; }
   function fillSelect(sel, items, current) {
@@ -1275,6 +1293,26 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
     e.preventDefault();
     $('err').classList.remove('show');
     var name = $('name').value.trim(), username = $('username').value;
+    // Every question but the last of a step only checks its own answer and moves on.
+    if (!isLastQ()) {
+      var qkey = qKeys()[Math.min(state.q || 0, qKeys().length - 1)];
+      if (state.part === 1) {
+        if (!name) return fail('errName');
+        if (qkey !== 'name') {
+          if (username.length < 3) return fail('errUsername');
+          if (state.taken === true) return fail('errUsernameTaken');
+          if (state.taken !== false) return fail('errUsernameChecking');
+        }
+        if (qkey === 'mobile') { var waQ = $('whatsapp').value.trim(); if (waQ && !normalizePhone(waQ, $('dial').value)) return fail('errPhone'); }
+      } else if (state.part === 2) {
+        if (qkey === 'gov' && !$('gov').value) return fail('errGov');
+      } else if (qkey === 'communities') {
+        var optBad = OPTIONAL.filter(function (k) { return $('opt-' + k).value === OTHER; }).some(function (k) { return $('opt-' + k + '-typed').value.trim().length < 2; });
+        if (optBad) return fail('errOptTyped');
+      }
+      state.q = (state.q || 0) + 1; render(); window.scrollTo(0, 0);
+      return;
+    }
     // Step 1: photo, name and username are saved first, so the account exists even if step 2 is never finished.
     if (state.part !== 2 && state.part !== 3) {
       if (!name) return fail('errName');
@@ -1299,13 +1337,13 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
         if (res.error) throw res.error;
         logFunnel('basics_saved', { photo: !!photoBlob });
         logFunnel('details_started');
-        state.part = 2; render(); window.scrollTo(0, 0);
+        state.part = 2; state.q = 0; render(); window.scrollTo(0, 0);
       }).catch(function (err) {
         fail(err && err.msg ? err.msg : 'errNet');
-      }).then(function () { b1.disabled = false; b1.textContent = t(state.part === 2 ? 'submit' : 'next'); });
+      }).then(function () { b1.disabled = false; b1.textContent = btnLabel(); });
     }
     var uid = state.user.id, btn = $('submit');
-    function reset() { btn.disabled = false; btn.textContent = t(state.part === 3 ? 'save' : state.part === 2 ? 'submit' : 'next'); }
+    function reset() { btn.disabled = false; btn.textContent = btnLabel(); }
     // How they heard: saved with the required step as it stands (a friend, or the inviter from the link), so skipping
     // the optional step loses nothing; step 3 saves any change.
     function heardRow() {
@@ -1362,7 +1400,7 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
         if (window.fbq) window.fbq('track', 'CompleteRegistration');
         return sb.rpc('my_profile');
       }).then(function (res) {
-        state.profile = res.data; state.part = 3; logFunnel('extras_started'); render(); window.scrollTo(0, 0);
+        state.profile = res.data; state.part = 3; state.q = 0; logFunnel('extras_started'); render(); window.scrollTo(0, 0);
       }).catch(function (err) {
         fail(err && err.msg ? err.msg : 'errNet');
       }).then(reset);
@@ -1423,7 +1461,8 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
   });
   $('back').addEventListener('click', function () {
     $('err').classList.remove('show');
-    state.part = state.part === 3 ? 2 : 1; render(); window.scrollTo(0, 0);
+    if ((state.q || 0) > 0) { state.q = Math.min(state.q, qKeys().length - 1) - 1; render(); window.scrollTo(0, 0); return; }
+    state.part = state.part === 3 ? 2 : 1; state.q = 99; render(); window.scrollTo(0, 0);
   });
 
   // ---------- step 3: done ----------
