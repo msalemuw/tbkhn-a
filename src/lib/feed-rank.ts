@@ -45,6 +45,8 @@ export type RankContext = {
   following: Set<string>;
   /** True when the post, or its cook, belongs to a community the member watches. */
   inCommunity: (p: FeedPost) => boolean;
+  /** The food types the member picked on "What do you love to eat?" (a gentle nudge up for posts of those types). */
+  tastes?: Set<string>;
   seen: Set<string>;
   seed: number;
   now?: number;
@@ -59,7 +61,8 @@ export function scorePost(p: FeedPost, c: RankContext): number {
   const fresh = 0.6 * Math.exp(-ageH / 36);
   const liked = 0.15 * (Math.min(p.likes, 20) / 20);
   const seen = c.seen.has(p.id) ? -0.6 : 0;
-  return near + rel + fresh + liked + seen + (jitter(p.id, c.seed) - 0.5) * 0.5;
+  const taste = p.taste_key && c.tastes?.has(p.taste_key) ? 0.25 : 0;
+  return near + rel + fresh + liked + seen + taste + (jitter(p.id, c.seed) - 0.5) * 0.5;
 }
 
 /** Never two posts in a row from the same cook: a cook's next post waits until someone else's has been shown (if only one cook is left, it stays). */

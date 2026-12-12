@@ -31,7 +31,7 @@ export function AboutYouPrompt() {
       </View>
       <View style={{ flex: 1 }}>
         <Text style={styles.title}>Complete your profile</Text>
-        <Text style={styles.sub}>{profile.tastes_done_at ? 'Four optional questions so recipes fit you better.' : 'Pick the foods you love. It takes a few seconds.'}</Text>
+        <Text style={styles.sub}>{profile.tastes_done_at ? 'Four optional questions so your feed fits you better.' : 'Pick the foods you love. It takes a few seconds.'}</Text>
       </View>
       <Pressable style={styles.close} onPress={hide} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close">
         <MaterialIcons name="close" size={20} color={colors.navy} />
