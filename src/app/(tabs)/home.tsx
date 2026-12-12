@@ -24,6 +24,8 @@ import { fetchMemberships } from '@/lib/community';
 import { FadeBg } from '@/components/fade-bg';
 import { StoriesRow } from '@/components/stories-row';
 import { type Watching, WatchingSheet } from '@/components/watching-sheet';
+import { fetchTastes, type Taste } from '@/lib/tastes';
+import { FeedSkeleton } from '@/components/feed-skeleton';
 import { colors, fonts, ui } from '@/constants/theme';
 import { deletePost, type FeedPost, fetchFeed, fetchFollowing, fetchLiveDistances, reportPost, setLiked, setSaved } from '@/lib/feed';
 import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
@@ -87,6 +89,11 @@ export default function Home() {
   const [mine, setMine] = useState<MyCommunity[]>([]);
   const [following, setFollowing] = useState<string[]>([]);
   const [watching, setWatching] = useState<Watching | null>(null);
+  // The food types for the filter (the same fixed list as the food-taste picker).
+  const [tastes, setTastes] = useState<Taste[]>([]);
+  useEffect(() => {
+    fetchTastes().then(setTastes).catch(() => {});
+  }, []);
   const criticIds = useCriticIds();
   const canModerate = useCanModerate(me);
   // Which communities each cook belongs to: a cook shows under a community they live in even when a post was shared publicly.
@@ -179,7 +186,7 @@ export default function Home() {
     }, [me, dataVersion]),
   );
 
-  const all = !watching?.criticsOnly && !watching?.recipesOnly && (!watching || (watching.nearby && watching.following && mine.every((c) => watching.communities.includes(c.id))));
+  const all = !watching?.criticsOnly && !watching?.recipesOnly && !watching?.taste && (!watching || (watching.nearby && watching.following && mine.every((c) => watching.communities.includes(c.id))));
   const rankedAll = useMemo(() => {
     if (!watching) return posts.filter((p) => p.author_id !== me);
     // "Critics near me": only approved critics' posts, closest first (those with no known spot go last).
@@ -211,7 +218,12 @@ export default function Home() {
     });
   }, [posts, watching, following, me, here, meters, memberships, criticIds, seenPosts, seed]);
   // "Only posts with a recipe" is applied on top of whatever else the filter picked.
-  const ranked = useMemo(() => (watching?.recipesOnly ? rankedAll.filter((p) => !!p.recipe) : rankedAll), [rankedAll, watching?.recipesOnly]);
+  const recipesOnly = !!watching?.recipesOnly;
+  const tasteOnly = watching?.taste ?? null;
+  const ranked = useMemo(() => {
+    const r = recipesOnly ? rankedAll.filter((p) => !!p.recipe) : rankedAll;
+    return tasteOnly ? r.filter((p) => p.taste_key === tasteOnly) : r;
+  }, [rankedAll, recipesOnly, tasteOnly]);
   // Search inside the feed: a dish or any word in the caption, or the cook's name (matches the posts already shown).
   // A cook with a live story gets a ring on their post avatar (bright until you have seen it), like Instagram.
   const storyOf = (authorId: string): 'unseen' | 'seen' | null => {
@@ -338,7 +350,7 @@ export default function Home() {
           : watching?.criticsOnly
           ? 'No critic has posted yet. Critics near you will show here, closest first.'
           : posts.length
-          ? q.trim() ? 'No posts match your search.' : 'No posts match your feed filter. Change “Feed filter” to see more.'
+          ? watching?.taste && !q.trim() ? 'No posts of this food type yet. Change “Feed filter” to see more.' : q.trim() ? 'No posts match your search.' : 'No posts match your feed filter. Change “Feed filter” to see more.'
           : 'No posts yet. Share your signature dish from the Post tab, or follow cooks near you.';
 
   return (
@@ -402,7 +414,7 @@ export default function Home() {
             </View>
           </View>
         }
-        ListEmptyComponent={empty ? <Text style={styles.empty}>{empty}</Text> : null}
+        ListEmptyComponent={loading && supabaseConfigured && !failed ? <FeedSkeleton /> : empty ? <Text style={styles.empty}>{empty}</Text> : null}
         contentContainerStyle={{ flexGrow: 1, backgroundColor: ui.page, paddingBottom: 20 }}
       />
       {pager ? <PostPager data={pagerPosts} start={pager.start} renderCard={(p, maxH) => card(p, true, maxH)} onClose={() => setPager(null)} /> : null}
@@ -411,10 +423,11 @@ export default function Home() {
           mine={mine}
           value={watching}
           onChange={(w) => {
-            track('filter_change', { value: w.recipesOnly ? 'recipes' : w.criticsOnly ? 'critics' : 'everything' });
+            track('filter_change', { value: w.taste ? `food_${w.taste}` : w.recipesOnly ? 'recipes' : w.criticsOnly ? 'critics' : 'everything' });
             setWatching(w);
           }}
           showCritics={!!criticIds?.size}
+          tastes={tastes}
           onClose={() => setWatchOpen(false)}
           // "Nearby" follows the live location: if the phone cannot give it (permission refused), say how to turn it on.
           onNearbyOn={() => {

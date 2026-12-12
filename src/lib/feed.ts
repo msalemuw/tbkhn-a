@@ -34,6 +34,8 @@ export type FeedPost = {
   media_focus: { x: number; y: number }[] | null;
   /** The optional recipe (0074_post_recipe.sql). */
   recipe: Recipe | null;
+  /** The optional food type (a food_tastes key, 0103_post_taste_key.sql). */
+  taste_key: string | null;
   /** The author's main area (their profile's area), shown on the winning posts of a competition. Only set where asked for. */
   area?: string | null;
 };
@@ -43,7 +45,7 @@ const POST_SELECT =
   ' author:profiles!author_id(id, username, display_name, avatar_path),' +
   ' community:communities(name), likes(count), comments(count)';
 
-type Row = Omit<FeedPost, 'likes' | 'comments' | 'liked' | 'saved' | 'spot' | 'extra_media' | 'media_aspect' | 'recipe' | 'media_focus'> & {
+type Row = Omit<FeedPost, 'likes' | 'comments' | 'liked' | 'saved' | 'spot' | 'extra_media' | 'media_aspect' | 'recipe' | 'media_focus' | 'taste_key'> & {
   likes: { count: number }[];
   comments: { count: number }[];
 };
@@ -77,7 +79,7 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
   const authors = [...new Set(rows.map((r) => r.author_id))];
-  const [mine, savedMine, spots, media, shapes, focuses, recipes] = await Promise.all([
+  const [mine, savedMine, spots, media, shapes, focuses, recipes, tasteRows] = await Promise.all([
     me ? supabase.from('likes').select('post_id').eq('user_id', me).in('post_id', ids) : Promise.resolve({ data: [] as { post_id: string }[] }),
     me ? supabase.from('saved_posts').select('post_id').eq('user_id', me).in('post_id', ids) : Promise.resolve({ data: [] as { post_id: string }[] }),
     supabase.from('pickup_points').select('owner_id, area_lat, area_lng').in('owner_id', authors),
@@ -89,7 +91,11 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
     supabase.from('posts').select('id, media_focus').in('id', ids),
     // The recipe, also read apart so a missing column never hides the feed.
     supabase.from('posts').select('id, recipe').in('id', ids),
+    // The food type, also read apart.
+    supabase.from('posts').select('id, taste_key').in('id', ids),
   ]);
+  const tasteBy = new Map<string, string>();
+  for (const a of (tasteRows.error ? [] : tasteRows.data ?? []) as { id: string; taste_key: string | null }[]) if (a.taste_key) tasteBy.set(a.id, a.taste_key);
   const focusBy = new Map<string, { x: number; y: number }[]>();
   for (const a of (focuses.error ? [] : focuses.data ?? []) as { id: string; media_focus: unknown }[]) {
     if (!Array.isArray(a.media_focus)) continue;
@@ -124,6 +130,7 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
       media_aspect: aspectBy.get(r.id) ?? null,
       media_focus: focusBy.get(r.id) ?? null,
       recipe: recipeBy.get(r.id) ?? null,
+      taste_key: tasteBy.get(r.id) ?? null,
     };
   });
 }

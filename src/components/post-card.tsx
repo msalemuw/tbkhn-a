@@ -68,6 +68,16 @@ export function PostCard({
   // Double-tap the photo to like, like Instagram: a heart pops up on the photo. It only likes; the heart button below is what unlikes.
   const lastTap = useRef(0);
   const [pop] = useState(() => new Animated.Value(0));
+  // The like heart springs up a little when it turns on.
+  const [heart] = useState(() => new Animated.Value(1));
+  const wasLiked = useRef(post.liked);
+  useEffect(() => {
+    if (post.liked && !wasLiked.current) {
+      heart.setValue(0.7);
+      Animated.spring(heart, { toValue: 1, useNativeDriver: true, friction: 3, tension: 200 }).start();
+    }
+    wasLiked.current = post.liked;
+  }, [post.liked, heart]);
   const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => () => { if (openTimer.current) clearTimeout(openTimer.current); }, []);
   // One tap opens the full-screen pager (the feed shows the photo square); two quick taps like it, as on Instagram.
@@ -216,7 +226,9 @@ export function PostCard({
       <View style={styles.actions}>
         <View style={styles.act}>
           <Pressable onPress={onLike} hitSlop={8} accessibilityRole="button" accessibilityLabel={post.liked ? 'Unlike' : 'Like'}>
-            <Ionicons name={post.liked ? 'heart' : 'heart-outline'} size={27} color={post.liked ? ui.deepTeal : ui.deep} />
+            <Animated.View style={{ transform: [{ scale: heart }] }}>
+              <Ionicons name={post.liked ? 'heart' : 'heart-outline'} size={27} color={post.liked ? ui.deepTeal : ui.deep} />
+            </Animated.View>
           </Pressable>
           <Pressable onPress={onLikes} disabled={post.likes === 0} hitSlop={8} accessibilityRole="button" accessibilityLabel={`${post.likes} likes. See who liked`}>
             <Text style={styles.n}>{post.likes}</Text>

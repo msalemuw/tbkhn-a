@@ -1,4 +1,6 @@
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
+import { Image } from 'expo-image';
+import type { ImageSourcePropType } from 'react-native';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -14,6 +16,8 @@ export type FilterRow = { key: string; icon: React.ComponentProps<typeof Materia
  *  A `dim` section is greyed out and left alone (it does not count for Select all or "tick at least one"); `dim` is the note shown under its label. */
 export type FilterSection = { label: string; rows: FilterRow[]; radio?: boolean; dim?: string };
 /** One-tap choices shown as chips at the top, exactly one picked (like Instagram's or Talabat's quick filters). */
+/** A row of photo tiles (one pick), such as the food type. */
+export type FilterPhotos = { label: string; items: { key: string; label: string; photo?: ImageSourcePropType; emoji: string; on: boolean; onPress: () => void }[] };
 export type FilterChip = { key: string; label: string; icon: React.ComponentProps<typeof MaterialIcons>['name']; on: boolean; onPress: () => void };
 
 /** Checklist sheet used by the Home feed filter and the Menu filter: sections of checkable rows and an Apply button. */
@@ -28,6 +32,7 @@ export function FilterSheet({
   onSelectAll,
   onClearAll,
   applyLabel,
+  photos,
 }: {
   visible: boolean;
   title: string;
@@ -42,6 +47,7 @@ export function FilterSheet({
   onClearAll?: () => void;
   /** The Apply button's words; with a result count it reads like "Show 12 posts". */
   applyLabel?: string;
+  photos?: FilterPhotos;
 }) {
   const { height } = useWindowDimensions();
   const rows = sections.filter((s) => !s.radio && !s.dim).flatMap((s) => s.rows);
@@ -86,6 +92,19 @@ export function FilterSheet({
                 ))}
               </View>
             ))}
+            {photos?.items.length ? (
+              <View>
+                <Text style={styles.label}>{photos.label}</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoRow}>
+                  {photos.items.map((it) => (
+                    <Pressable key={it.key} style={[styles.photoTile, it.on && styles.photoTileOn]} onPress={it.onPress} accessibilityRole="radio" accessibilityLabel={it.label} accessibilityState={{ selected: it.on }}>
+                      {it.photo ? <Image source={it.photo} style={styles.photoImg} contentFit="cover" accessibilityIgnoresInvertColors /> : <Text verbatim style={styles.photoEmoji}>{it.emoji}</Text>}
+                      <Text verbatim numberOfLines={2} style={styles.photoName}>{it.label}</Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
           </ScrollView>
           {noneOn && onSelectAll ? <Text style={styles.hint}>Tick at least one to see posts.</Text> : null}
           <PrimaryButton label={applyLabel ?? 'Apply'} onPress={onClose} disabled={noneOn && !!onSelectAll} style={{ marginTop: 16, marginBottom: 12 }} />
@@ -119,6 +138,12 @@ const styles = StyleSheet.create({
   chipOn: { backgroundColor: colors.yellow },
   chipText: { fontFamily: fonts.bold, fontSize: 14.5, color: colors.white },
   chipTextOn: { color: colors.navy },
+  photoRow: { gap: 8, paddingTop: 8, paddingBottom: 4 },
+  photoTile: { width: 100, alignItems: 'center', backgroundColor: colors.white, borderWidth: 2, borderColor: colors.line, borderRadius: 14, overflow: 'hidden' },
+  photoTileOn: { borderColor: colors.teal, backgroundColor: colors.cream },
+  photoImg: { width: '100%', height: 64 },
+  photoEmoji: { fontSize: 30, height: 64, lineHeight: 64 },
+  photoName: { fontFamily: fonts.semiBold, fontSize: 12.5, lineHeight: 16, minHeight: 40, textAlign: 'center', color: colors.ink, paddingVertical: 6, paddingHorizontal: 6 },
   dimmed: { opacity: 0.4 },
   dimNote: { fontFamily: fonts.regular, fontSize: 12.5, color: colors.muted, marginTop: 4 },
   label: { fontFamily: fonts.extraBold, fontSize: 10.5, letterSpacing: 0.6, color: colors.muted, marginTop: 14 },
