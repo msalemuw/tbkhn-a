@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ComponentProps } from 'react';
-import { AppState, Keyboard, KeyboardAvoidingView as RNKeyboardAvoidingView, Platform, StyleSheet, TextInput, View, findNodeHandle, type GestureResponderEvent } from 'react-native';
+import { AppState, Keyboard, KeyboardAvoidingView as RNKeyboardAvoidingView, Platform, StyleSheet, TextInput, findNodeHandle, type GestureResponderEvent } from 'react-native';
+
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
@@ -13,10 +15,18 @@ let rebuild: (() => void) | null = null;
  * the screen's boxes are rebuilt, which makes iOS drop the keyboard for certain.
  */
 export function closeKeyboard() {
+  const before = focusedInputTag();
   Keyboard.dismiss();
   setTimeout(() => {
-    if (Keyboard.isVisible()) rebuild?.();
+    // Only when the keyboard is still up and the typing box is the same one (or none): if someone tapped another box meanwhile, leave it be.
+    if (Keyboard.isVisible() && focusedInputTag() === before) rebuild?.();
   }, 250);
+}
+
+/** The native id of the box that is being typed in (null = none). */
+function focusedInputTag() {
+  const f = TextInput.State.currentlyFocusedInput();
+  return f ? findNodeHandle(f as never) : null;
 }
 
 /**
@@ -29,21 +39,14 @@ export function closeKeyboard() {
 export function KeyboardAvoidingView({ children, ...props }: ComponentProps<typeof RNKeyboardAvoidingView>) {
   const [round, setRound] = useState(0);
   const hadKeyboard = useRef(false);
-  // Distance from the bottom of this view up to the top of the open keyboard (null = keyboard closed).
-  const [gap, setGap] = useState<number | null>(null);
-  const box = useRef<View>(null);
-  const pill = useRef<View>(null);
-  // Where the keyboard starts on the screen, and how many times the button has been nudged to sit on it.
-  const kbTop = useRef(0);
-  const nudges = useRef(0);
+  // Height of the open keyboard from the bottom of the screen (null = keyboard closed).
+  const [kb, setKb] = useState<number | null>(null);
+  // Screens keep the phone's bottom margin (home bar) below their content, so the keyboard starts that much lower than this view's bottom edge.
+  const { bottom: homeBar } = useSafeAreaInsets();
   // A tap (not a scroll) anywhere outside the typing box closes the keyboard, same as the Done button.
   const down = useRef<{ x: number; y: number; focused: number | null } | null>(null);
-  const focusedTag = () => {
-    const f = TextInput.State.currentlyFocusedInput();
-    return f ? findNodeHandle(f as never) : null;
-  };
   const onTouchStart = (e: GestureResponderEvent) => {
-    down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, focused: focusedTag() };
+    down.current = { x: e.nativeEvent.pageX, y: e.nativeEvent.pageY, focused: focusedInputTag() };
   };
   const onTouchEnd = (e: GestureResponderEvent) => {
     const d = down.current;
@@ -53,7 +56,7 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
     if (Number(e.nativeEvent.target) === d.focused) return;
     // Tapping another typing box moves the cursor there, so only close if nothing took focus.
     setTimeout(() => {
-      if (focusedTag() === d.focused) closeKeyboard();
+      if (focusedInputTag() === d.focused) closeKeyboard();
     }, 80);
   };
   useEffect(() => {
@@ -76,35 +79,18 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
   }, []);
   useEffect(() => {
     const ios = Platform.OS === 'ios';
-    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => {
-      const top = e.endCoordinates.screenY;
-      kbTop.current = top;
-      nudges.current = 0;
-      box.current?.measureInWindow((_x, y, _w, h) => setGap(Math.max(0, y + h - top)));
-    });
-    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setGap(null));
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', (e) => setKb(e.endCoordinates.height));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setKb(null));
     return () => {
       show.remove();
       hide.remove();
     };
   }, []);
-  // Whatever the screen's own margins are, measure where the button really is and move it until its bottom sits 8 points above the keyboard.
-  const fitPill = () => {
-    pill.current?.measureInWindow((_x, y, _w, h) => {
-      const off = y + h - (kbTop.current - 8);
-      if (Math.abs(off) > 2 && nudges.current < 6) {
-        nudges.current += 1;
-        setGap((g) => Math.max(0, (g ?? 0) + off));
-      }
-    });
-  };
   return (
     <RNKeyboardAvoidingView key={round} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} {...props}>
       {children}
-      {/* Invisible marker at this view's bottom edge, used to measure where the keyboard starts. */}
-      <View ref={box} pointerEvents="none" style={styles.anchor} />
-      {gap !== null ? (
-        <Pressable ref={pill} onLayout={fitPill} onPress={closeKeyboard} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close the keyboard" trackAs="keyboard_done" style={[styles.done, { bottom: gap + 8 }]}>
+      {kb !== null ? (
+        <Pressable onPress={closeKeyboard} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close the keyboard" trackAs="keyboard_done" style={[styles.done, { bottom: Math.max(8, kb - (Platform.OS === 'ios' ? homeBar : 0) + 8) }]}>
           <Text style={styles.doneText}>Done</Text>
         </Pressable>
       ) : null}
@@ -113,7 +99,6 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
 }
 
 const styles = StyleSheet.create({
-  anchor: { position: 'absolute', left: 0, bottom: 0, width: 1, height: 1 },
   done: { position: 'absolute', right: 14, backgroundColor: colors.teal, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 9, shadowColor: '#000', shadowOpacity: 0.18, shadowRadius: 6, shadowOffset: { width: 0, height: 2 }, elevation: 4 },
   doneText: { fontFamily: fonts.bold, fontSize: 15, color: colors.navy },
 });
