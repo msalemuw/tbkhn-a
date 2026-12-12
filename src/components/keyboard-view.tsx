@@ -5,6 +5,20 @@ import { Pressable } from '@/components/pressable';
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
 
+// Set by the mounted keyboard view: rebuilds its screen, which always hides a keyboard that refuses to close.
+let rebuild: (() => void) | null = null;
+
+/**
+ * Closes the keyboard. If it is still showing a moment later (iOS sometimes loses track of which box is typing, so a normal close does nothing),
+ * the screen's boxes are rebuilt, which makes iOS drop the keyboard for certain.
+ */
+export function closeKeyboard() {
+  Keyboard.dismiss();
+  setTimeout(() => {
+    if (Keyboard.isVisible()) rebuild?.();
+  }, 250);
+}
+
 /**
  * KeyboardAvoidingView that survives the app going to the background with the keyboard open.
  * iOS can miss the "keyboard hidden" event then, leaving the form squeezed into a blank white screen on return.
@@ -35,7 +49,7 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
     if (Number(e.nativeEvent.target) === d.focused) return;
     // Tapping another typing box moves the cursor there, so only close if nothing took focus.
     setTimeout(() => {
-      if (focusedTag() === d.focused) Keyboard.dismiss();
+      if (focusedTag() === d.focused) closeKeyboard();
     }, 80);
   };
   useEffect(() => {
@@ -49,6 +63,12 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
       }
     });
     return () => sub.remove();
+  }, []);
+  useEffect(() => {
+    rebuild = () => setRound((n) => n + 1);
+    return () => {
+      rebuild = null;
+    };
   }, []);
   useEffect(() => {
     const ios = Platform.OS === 'ios';
@@ -68,7 +88,7 @@ export function KeyboardAvoidingView({ children, ...props }: ComponentProps<type
       {/* Invisible marker at this view's bottom edge, used to measure where the keyboard starts. */}
       <View ref={box} pointerEvents="none" style={styles.anchor} />
       {gap !== null ? (
-        <Pressable onPress={() => Keyboard.dismiss()} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close the keyboard" trackAs="keyboard_done" style={[styles.done, { bottom: gap + 8 }]}>
+        <Pressable onPress={closeKeyboard} hitSlop={10} accessibilityRole="button" accessibilityLabel="Close the keyboard" trackAs="keyboard_done" style={[styles.done, { bottom: gap + 8 }]}>
           <Text style={styles.doneText}>Done</Text>
         </Pressable>
       ) : null}
