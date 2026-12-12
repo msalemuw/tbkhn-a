@@ -9,7 +9,7 @@ import type { Recipe } from '@/lib/recipe';
 const KEY = 'post_draft_v1';
 const KEEP_MS = 14 * 24 * 3600 * 1000;
 
-export type PostDraft = { photos: PickedPhoto[]; caption: string; recipe: Recipe | null; alsoStory: boolean; at: number };
+export type PostDraft = { photos: PickedPhoto[]; caption: string; recipe: Recipe | null; alsoStory: boolean; tasteKey?: string | null; at: number };
 
 export const draftHasContent = (d: { photos: unknown[]; caption: string; recipe: Recipe | null }) => d.photos.length > 0 || d.caption.trim() !== '' || !!d.recipe;
 
@@ -30,7 +30,7 @@ export async function loadPostDraft(): Promise<(PostDraft & { lost: number }) | 
     if (!d || !Array.isArray(d.photos) || typeof d.caption !== 'string' || Date.now() - (d.at ?? 0) > KEEP_MS) return null;
     const ok = await Promise.all(d.photos.map((p) => stillThere(p.uri)));
     const photos = d.photos.filter((_, i) => ok[i]);
-    const draft = { ...d, photos, recipe: d.recipe ?? null, alsoStory: !!d.alsoStory, lost: d.photos.length - photos.length };
+    const draft = { ...d, photos, recipe: d.recipe ?? null, tasteKey: d.tasteKey ?? null, alsoStory: !!d.alsoStory, lost: d.photos.length - photos.length };
     return draftHasContent(draft) ? draft : null;
   } catch {
     return null;

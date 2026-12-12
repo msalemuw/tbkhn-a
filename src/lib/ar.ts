@@ -177,6 +177,7 @@ export const ar: Record<string, string> = {
   'What do you want to share?': 'عايز تشارك إيه؟',
   'Add a photo of your dish.': 'ضيف صورة لأكلتك.',
   CAPTION: 'الوصف',
+  'FOOD TYPE (OPTIONAL)': 'نوع الأكل (اختياري)',
   Caption: 'الوصف',
   Change: 'تغيير',
   Close: 'إغلاق',
