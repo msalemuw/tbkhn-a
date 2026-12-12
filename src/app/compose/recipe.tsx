@@ -14,6 +14,7 @@ import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestion
 import { itemLine, type NoteItem, noteToRecipe, parseNote, recipeToNote, replaceLine } from '@/lib/ingredient-note';
 import { track } from '@/lib/track';
 import { Pressable } from '@/components/pressable';
+import { Alert } from '@/lib/alert';
 
 // The optional recipe on a post: servings and time, ingredients one per line, numbered steps. "Done" hands it back to the post screen.
 export default function ComposeRecipe() {
@@ -132,6 +133,27 @@ export default function ComposeRecipe() {
     });
   // A section title is typed above its first ingredient; ' ' means "title not typed yet" (cleaned away if left empty).
   const setGroup = (i: number, v: string) => setAt('groups', i, v);
+  // The X on a section removes the section and every ingredient under it (after one confirmation).
+  const removeSection = (items: number[]) =>
+    Alert.alert('Remove this section?', 'The section title and every ingredient under it will be removed.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () =>
+          setR((x) => {
+            const gone = new Set(items);
+            if (gone.size >= x.ingredients.length) {
+              const blank: Recipe = { ...x, ingredients: [''] };
+              for (const k of lists) blank[k] = [''];
+              return blank;
+            }
+            const next: Recipe = { ...x, ingredients: x.ingredients.filter((_, j) => !gone.has(j)) };
+            for (const k of lists) next[k] = aligned(x, k).filter((_, j) => !gone.has(j));
+            return next;
+          }),
+      },
+    ]);
   const removeLine = (key: 'ingredients' | 'steps', i: number) => {
     if (key === 'ingredients' && r.ingredient_ids?.[i]) track('ingredient_removed', { id: r.ingredient_ids[i], type: 'ingredient' });
     setR((x) => {
@@ -576,7 +598,7 @@ export default function ComposeRecipe() {
                 <View style={styles.sectionHead}>
                   <MaterialIcons name="segment" size={18} color={colors.teal} />
                   <TextInput value={r.groups[t] === ' ' ? '' : r.groups[t]} onChangeText={(v) => setGroup(t, v === '' ? ' ' : v)} autoFocus={r.groups[t] === ' '} placeholder="Section title, e.g. For the sauce" placeholderTextColor={colors.faint} maxLength={50} style={[formStyles.input, styles.sectionInput]} accessibilityLabel={`Section title for ingredient ${t + 1}`} />
-                  <Pressable hitSlop={8} onPress={() => setGroup(t, '')} accessibilityLabel="Remove section title">
+                  <Pressable hitSlop={8} onPress={() => removeSection(sec.items)} accessibilityLabel="Remove section">
                     <MaterialIcons name="close" size={20} color={colors.muted} />
                   </Pressable>
                 </View>

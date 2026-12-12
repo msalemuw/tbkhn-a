@@ -42,10 +42,18 @@ export function fixSections(r: Recipe): Recipe {
     const t = r.ingredients[i].trim();
     const words = t.split(/\s+/).filter(Boolean).length;
     if (words < 2 || words > 6 || t.length > 50) continue;
-    if (get('quantities', i) || get('unit_ids', i) || get('ingredient_ids', i) || get('brands', i) || get('brand_ids', i) || get('groups', i)) continue;
+    if (get('quantities', i) || get('unit_ids', i) || get('brands', i) || get('brand_ids', i) || get('groups', i)) continue;
+    // A title can share its name with a real ingredient ("Stir-fry sauce"), so a matched row still counts when 2+ rows with amounts follow it.
     let j = i + 1;
     while (j < n && !r.ingredients[j].trim()) j++;
     if (j >= n || !get('quantities', j) || get('groups', j)) continue;
+    let follow = 0;
+    for (let k = j; k < n; k++) {
+      if (!r.ingredients[k].trim()) continue;
+      if (!get('quantities', k)) break;
+      follow += 1;
+    }
+    if (get('ingredient_ids', i) && follow < 2) continue;
     drop.add(i);
     title.set(j, t.replace(/[:：]\s*$/, ''));
   }

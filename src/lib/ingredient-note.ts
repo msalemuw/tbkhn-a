@@ -85,14 +85,20 @@ export function parseNote(note: string, index: FoodIndex): NoteItem[] {
       section = head[1].replace(/[*#]+/g, '').trim().slice(0, 50);
       return;
     }
-    // A short line with no amount, that is not a known ingredient, and sits right above a line that starts with an amount, is a section title even without a ":" ("Noodles and vegetables").
+    // A short line with no amount, right above lines that start with an amount, is a section title even without a ":" ("Noodles and vegetables", "Stir-fry sauce").
+    // A title can also be a real ingredient name ("Stir-fry sauce"), so a known name only counts as a title when it has 2+ words and 2+ amount lines follow it.
     const clean = s.replace(/^[-–—•*·▪#\s]+/, '');
     if (clean && !readQuantity(clean).qty && clean.split(/\s+/).length <= 6 && clean.length <= 50) {
-      const next = all.slice(line + 1).find((l) => l.trim());
-      const nextStarts = next ? readQuantity(next.trim().replace(/^[-–—•*·▪]\s+/, '')).qty : '';
-      if (nextStarts) {
+      let follow = 0;
+      for (const l of all.slice(line + 1)) {
+        if (!l.trim()) continue;
+        if (!readQuantity(l.trim().replace(/^[-–—•*·▪]\s+/, '')).qty) break;
+        follow += 1;
+      }
+      if (follow) {
         const hit = searchIngredients(index, clean, 1)[0];
-        if (!(hit && hit.rank <= 1 && !hit.fuzzy)) {
+        const known = !!hit && hit.rank <= 1 && !hit.fuzzy;
+        if (!known || (clean.split(/\s+/).length >= 2 && follow >= 2)) {
           section = clean.replace(/[*#]+/g, '').trim().slice(0, 50);
           return;
         }

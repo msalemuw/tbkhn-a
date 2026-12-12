@@ -385,6 +385,8 @@ export const ar: Record<string, string> = {
   'You can finish it later from Home.': 'تقدر تكمله بعدين من الرئيسية.',
   'Save draft': 'احفظ كمسودة',
   'Close the keyboard': 'اقفل الكيبورد',
+  'Remove this section?': 'تشيل القسم ده؟',
+  'The section title and every ingredient under it will be removed.': 'هيتشال عنوان القسم وكل المكونات اللي تحته.',
   Discard: 'تجاهل',
   'Keep editing': 'كمّل تعديل',
   'Continue it': 'كمّله',
