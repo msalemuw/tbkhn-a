@@ -292,7 +292,7 @@ const styles = StyleSheet.create({
   nameCol: { flex: 1, minWidth: 0, gap: 0 },
   nameRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   name: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 15, color: ui.deep },
-  meta: { fontFamily: fonts.medium, fontSize: 12.5, color: colors.muted },
+  meta: { fontFamily: fonts.medium, fontSize: 13.5, color: colors.muted },
   areaRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
   areaText: { fontFamily: fonts.bold, fontSize: 13, color: ui.deep },
   cooking: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 2, alignSelf: 'flex-start' },
