@@ -415,7 +415,7 @@ export default function Home() {
             <View style={styles.bar}>
               <View style={styles.searchBox}>
                 <MaterialIcons name="search" size={22} color={SLATE} />
-                <TextInput value={q} onChangeText={setQ} placeholder="Search dishes or cooks" placeholderTextColor={SLATE} style={styles.search} returnKeyType="search" autoCorrect={false} accessibilityLabel="Search the feed" clearButtonMode="while-editing" />
+                <TextInput value={q} onChangeText={setQ} placeholder="Search dishes" placeholderTextColor={SLATE} style={styles.search} returnKeyType="search" autoCorrect={false} accessibilityLabel="Search the feed" clearButtonMode="while-editing" />
               </View>
               <Pressable style={styles.watch} onPress={() => setWatchOpen(true)} accessibilityRole="button" accessibilityLabel="Filter the feed">
                 <MaterialIcons name="tune" size={18} color={colors.white} />
