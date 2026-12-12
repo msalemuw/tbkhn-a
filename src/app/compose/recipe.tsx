@@ -39,6 +39,9 @@ export default function ComposeRecipe() {
   const [amountOpen, setAmountOpen] = useState<number | null>(null);
   // The brand box stays hidden behind a small "+ Brand" pill until it is wanted, so each ingredient is one clean line.
   const [brandOpen, setBrandOpen] = useState<number | null>(null);
+  // The recipe is filled in three short pages, like sign-up: 0 Basics, 1 Ingredients, 2 Steps.
+  const [page, setPage] = useState(0);
+  const scrollRef = useRef<ScrollView>(null);
   const [pasteOpen, setPasteOpen] = useState(false);
   const [pasted, setPasted] = useState('');
   // Write mode: the cook types ingredients like a note and we read them (amount, unit, ingredient, brand); rows mode is the fix-it editor.
@@ -255,6 +258,12 @@ export default function ComposeRecipe() {
   };
 
   // Leaving with words on the screen keeps them: the recipe goes back to the post (and its saved draft) as it stands, never lost.
+  function go(n: number) {
+    closeKeyboard();
+    setPage(n);
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }
+
   function done() {
     // How clean the note was: counts only, never the words (the words are saved with the recipe itself).
     if (writing) {
@@ -447,8 +456,8 @@ export default function ComposeRecipe() {
       </View>
       <KeyboardAvoidingView style={{ flex: 1 }}>
         {/* The page is not resized by the keyboard (that made it jump); iOS lifts the content above the keyboard and scrolls the box you tap into view. */}
-        <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" onScrollEndDrag={closeKeyboard}>
-          {recover ? (
+        <ScrollView ref={scrollRef} automaticallyAdjustKeyboardInsets contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="none" onScrollEndDrag={closeKeyboard}>
+          {recover && page === 0 ? (
             <View style={styles.recover}>
               <Text style={styles.recoverText}>You have an unfinished recipe saved on this phone.</Text>
               <View style={styles.recoverRow}>
@@ -461,7 +470,7 @@ export default function ComposeRecipe() {
               </View>
             </View>
           ) : null}
-          <View style={styles.two}>
+          {page === 0 ? <View style={styles.two}>
             <View style={{ flex: 1 }}>
               <Field label="SERVINGS">
                 <TextInput value={r.servings} onChangeText={(v) => setR((x) => ({ ...x, servings: v }))} placeholder="e.g. 4 people" placeholderTextColor={colors.faint} maxLength={30} style={formStyles.input} accessibilityLabel="Servings" />
@@ -472,8 +481,9 @@ export default function ComposeRecipe() {
                 <TextInput value={r.minutes} onChangeText={(v) => setR((x) => ({ ...x, minutes: v }))} placeholder="e.g. 45 min" placeholderTextColor={colors.faint} maxLength={30} style={formStyles.input} accessibilityLabel="Cooking time" />
               </Field>
             </View>
-          </View>
+           </View> : null}
 
+          {page === 1 ? (<>
           <View style={styles.labelRow}>
             <Text style={[styles.label, { marginTop: 0, marginBottom: 0 }]}>INGREDIENTS</Text>
             {sections[0]?.title === null ? (
@@ -625,6 +635,9 @@ export default function ComposeRecipe() {
             </>
           ) : null}
 
+          </>) : null}
+
+          {page === 2 ? (<>
           <Text style={styles.label}>STEPS</Text>
           {r.steps.map((line, i) => (
             <View key={`${pasteRound}-${i}`} style={styles.line}>
@@ -642,7 +655,18 @@ export default function ComposeRecipe() {
             <Text style={styles.addText}>Add step</Text>
           </Pressable>
 
-          <PrimaryButton label="Done" onPress={done} style={{ marginTop: 22 }} />
+          </>) : null}
+
+          <View style={styles.nav}>
+            {page > 0 ? (
+              <Pressable style={styles.navBack} accessibilityRole="button" onPress={() => go(page - 1)}>
+                <Text style={styles.navBackText}>Back</Text>
+              </Pressable>
+            ) : null}
+            <View style={{ flex: 1 }}>
+              <PrimaryButton label={page < 2 ? 'Next' : 'Done'} onPress={page < 2 ? () => go(page + 1) : done} />
+            </View>
+          </View>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -653,6 +677,9 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.paper },
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 18, paddingTop: 16, paddingBottom: 12 },
   topTitle: { fontFamily: fonts.extraBold, fontSize: 22, color: colors.ink },
+  nav: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 22 },
+  navBack: { height: 52, paddingHorizontal: 22, borderRadius: 14, borderWidth: 1.5, borderColor: colors.line, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.white },
+  navBackText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   closeHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginLeft: -8 },
   pad: { paddingHorizontal: 18, paddingBottom: 30 },
   two: { flexDirection: 'row', gap: 12 },
