@@ -92,6 +92,12 @@ export default function ComposeRecipe() {
           setIndex(ix);
           // A recipe with nothing typed yet starts in Write mode; an existing recipe keeps the rows it was made with.
           if (ix && !recovered.current && !peekRecipeDraft()?.ingredients.some((t) => t.trim())) setMode('write');
+          // An older recipe (plain text lines, nothing read yet) opens as a note so the amounts and units are read for the cook to confirm.
+          const old = peekRecipeDraft();
+          if (ix && !recovered.current && old && old.ingredients.some((t) => t.trim()) && !old.ingredient_ids?.some(Boolean) && !old.quantities?.some(Boolean) && !old.unit_ids?.some(Boolean)) {
+            setNote(recipeToNote(old, ix));
+            setMode('write');
+          }
         });
       }
     });
