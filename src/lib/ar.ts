@@ -66,6 +66,7 @@ export const ar: Record<string, string> = {
   'Filter the feed': 'فلترة الصفحة الرئيسية',
   Location: 'الموقع',
   'No posts match your feed filter. Change “Feed filter” to see more.': 'مفيش بوستات تناسب الفلتر. غيّر «فلتر الصفحة» عشان تشوف أكتر.',
+  'No posts of this food type yet. Change “Feed filter” to see more.': 'مفيش بوستات من نوع الأكل ده لسه. غيّر «فلتر الصفحة» عشان تشوف أكتر.',
   'No posts yet. Share your signature dish from the Post tab, or follow cooks near you.': 'لسه مفيش بوستات. شارك أكلتك المميزة من تبويب «نشر»، أو تابع طباخين قريبين منك.',
   'Our team will take a look.': 'فريقنا هيراجعه.',
   'Report post': 'الإبلاغ عن البوست',

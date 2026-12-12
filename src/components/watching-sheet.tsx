@@ -1,7 +1,9 @@
 import { type FilterChip, type FilterSection, FilterSheet } from '@/components/filter-sheet';
+import { FOOD_PHOTOS } from '@/constants/food-photos';
 import type { MyCommunity } from '@/lib/posts';
+import type { Taste } from '@/lib/tastes';
 
-export type Watching = { communities: string[]; nearby: boolean; following: boolean; /** Show only critics' posts, nearest first. */ criticsOnly?: boolean; /** Show only posts that have a recipe, on top of the communities chosen. */ recipesOnly?: boolean };
+export type Watching = { communities: string[]; /** Show only posts of this food type (food_tastes key). */ taste?: string | null; nearby: boolean; following: boolean; /** Show only critics' posts, nearest first. */ criticsOnly?: boolean; /** Show only posts that have a recipe, on top of the communities chosen. */ recipesOnly?: boolean };
 
 /** Home "Feed filter" from the design: choose which communities, nearby (public) posts and followed cooks fill the feed. */
 export function WatchingSheet({
@@ -13,6 +15,7 @@ export function WatchingSheet({
   onNearbyOn,
   applyLabel,
   showCritics,
+  tastes,
 }: {
   visible: boolean;
   mine: MyCommunity[];
@@ -25,6 +28,8 @@ export function WatchingSheet({
   applyLabel?: string;
   /** The Critics chip only shows once at least one critic is approved. */
   showCritics?: boolean;
+  /** The food types to pick from (one at a time; tap again to clear). */
+  tastes?: Taste[];
 }) {
   // Everything starts ticked and each row is a normal tick box. "Clear all" lets you pick just one or two quickly;
   // Apply waits until something is ticked, and closing with nothing ticked goes back to everything.
@@ -61,5 +66,5 @@ export function WatchingSheet({
       ],
     },
   ];
-  return <FilterSheet visible={visible} title="Feed filter" sub="" chips={chips} chipsLabel="WHAT TO SHOW" sections={sections} onClose={close} onSelectAll={() => onChange(everything)} onClearAll={() => onChange(nothing)} applyLabel={applyLabel} />;
+  return <FilterSheet visible={visible} title="Feed filter" sub="" chips={chips} chipsLabel="WHAT TO SHOW" sections={sections} onClose={close} onSelectAll={() => onChange(everything)} onClearAll={() => onChange(nothing)} photos={tastes?.length ? { label: 'FOOD TYPE (OPTIONAL)', items: tastes.map((t) => ({ key: t.key, label: t.label, emoji: t.emoji, photo: FOOD_PHOTOS[t.key], on: value.taste === t.key, onPress: () => onChange({ ...value, taste: value.taste === t.key ? null : t.key }) })) } : undefined} applyLabel={applyLabel} />;
 }
