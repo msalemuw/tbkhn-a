@@ -18,7 +18,7 @@ import { Pressable } from '@/components/pressable';
 
 // Followers / Following (counts on a profile) or Members / Posting (counts on a community page): people rows
 // like Search, one list, with the people I follow first (marked Following) and everyone else after (Follow).
-const TITLE = { followers: 'Followers', following: 'Following', members: 'Members', cooks: 'Posting' } as const;
+const TITLE = { followers: 'Followers', following: 'Following', members: 'Members', cooks: 'Cooks' } as const;
 type Mode = keyof typeof TITLE;
 
 export default function PeopleList() {
@@ -37,7 +37,9 @@ export default function PeopleList() {
       const list = mode === 'members' || mode === 'cooks' ? await fetchCommunityPeopleList(id, mode) : await fetchPeopleList(id, mode);
       const f = me ? await fetchFollowedAmong(me, list.map((p) => p.id)).catch(() => new Set<string>()) : new Set<string>();
       setFollowed(f);
-      setPeople(list.sort((a, b) => Number(f.has(b.id)) - Number(f.has(a.id)) || personName(a).localeCompare(personName(b))));
+      // A community's cooks are in order of likes; every other list shows the people I follow first.
+      const byLikes = mode === 'cooks' && list.some((p) => p.likes != null);
+      setPeople(list.sort((a, b) => (byLikes ? (b.likes ?? 0) - (a.likes ?? 0) : 0) || Number(f.has(b.id)) - Number(f.has(a.id)) || personName(a).localeCompare(personName(b))));
     })().catch(() => setFailed(true));
   }, [id, mode, me]);
   useFocusEffect(load);
@@ -90,7 +92,7 @@ export default function PeopleList() {
                   <Text style={styles.name} numberOfLines={1}>{personName(item)}</Text>
                   <VerifiedTick id={item.id} size={15} />
                 </View>
-                <Text style={styles.sub} numberOfLines={1}>{[item.username ? `@${item.username}` : null, item.area].filter(Boolean).join(' · ')}</Text>
+                <Text style={styles.sub} numberOfLines={1}>{[item.username ? `@${item.username}` : null, item.likes != null ? `${item.likes} ${item.likes === 1 ? 'like' : 'likes'}` : item.area].filter(Boolean).join(' · ')}</Text>
               </View>
               {item.id !== me ? <Pill label={followed.has(item.id) ? 'Following' : 'Follow'} on={!followed.has(item.id)} onPress={() => toggle(item.id)} /> : null}
             </Pressable>
