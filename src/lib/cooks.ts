@@ -15,7 +15,7 @@ export type CookProfile = Person & {
   tiktok_url: string | null;
 };
 
-export type Signature = { id: string; caption: string | null; media_path: string | null; created_at: string; more?: number };
+export type Signature = { id: string; caption: string | null; media_path: string | null; created_at: string; more?: number; focus?: { x: number; y: number } | null };
 
 export type CookStats = { followers: number; following: number; communities: number };
 
@@ -59,6 +59,18 @@ export async function fetchSignatures(cookId: string): Promise<Signature[]> {
     const count = new Map<string, number>();
     for (const m of (media ?? []) as { post_id: string }[]) count.set(m.post_id, (count.get(m.post_id) ?? 0) + 1);
     for (const r of rows) r.more = count.get(r.id) ?? 0;
+  }
+  // Which part of each photo the square tile shows (the cook's own "move and zoom" choice). A nicety: centred if it cannot be read.
+  if (rows.length) {
+    const { data: f, error: fe } = await supabase.from('posts').select('id, media_focus').in('id', rows.map((r) => r.id));
+    if (!fe) {
+      const by = new Map<string, { x: number; y: number }>();
+      for (const a of (f ?? []) as { id: string; media_focus: unknown }[]) {
+        const first = Array.isArray(a.media_focus) ? ((a.media_focus[0] ?? {}) as { x?: unknown; y?: unknown }) : null;
+        if (first && typeof first.x === 'number' && typeof first.y === 'number') by.set(a.id, { x: Math.min(1, Math.max(0, first.x)), y: Math.min(1, Math.max(0, first.y)) });
+      }
+      for (const r of rows) r.focus = by.get(r.id) ?? null;
+    }
   }
   return rows;
 }

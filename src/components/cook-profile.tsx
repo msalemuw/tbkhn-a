@@ -234,7 +234,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
                 const uri = mediaUrl(p.media_path);
                 return (
                   <Pressable key={p.id} onLayout={seen.itemLayout('grid', 'post', p.id, pi)} style={[styles.cell, { width: tile, height: tile }]} onPress={() => router.push({ pathname: '/post/[id]', params: { id: p.id, by: id } })} accessibilityRole="button" accessibilityLabel={p.caption ?? 'Signature dish'}>
-                    {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" /> : <Text verbatim style={styles.cellText} numberOfLines={5}>{p.caption}</Text>}
+                    {uri ? <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={p.focus ? { left: `${Math.round(p.focus.x * 100)}%`, top: `${Math.round(p.focus.y * 100)}%` } : undefined} /> : <Text verbatim style={styles.cellText} numberOfLines={5}>{p.caption}</Text>}
                     {p.more ? <MaterialIcons name="collections" size={18} color={colors.white} style={styles.stack} /> : null}
                   </Pressable>
                 );
