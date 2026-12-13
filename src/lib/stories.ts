@@ -107,3 +107,12 @@ export async function markSeen(ids: string[]): Promise<void> {
     await AsyncStorage.setItem(SEEN_KEY, JSON.stringify([...now].slice(-300)));
   } catch {}
 }
+
+export type StoryViewer = { viewer_id: string; display_name: string | null; username: string | null; avatar_path: string | null; looks: number; watched_ms: number; liked: boolean; last_seen: string };
+
+/** Who looked at one of your own stories (and who liked it). Empty for anyone else's story. */
+export async function fetchStoryViewers(postId: string): Promise<StoryViewer[]> {
+  const { data, error } = await supabase.rpc('story_insights', { p_post: postId });
+  if (error) throw error;
+  return ((data ?? []) as StoryViewer[]).map((v) => ({ ...v, looks: Number(v.looks), watched_ms: Number(v.watched_ms) }));
+}
