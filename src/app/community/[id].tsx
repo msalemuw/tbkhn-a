@@ -167,7 +167,7 @@ export default function CommunityScreen() {
 
         <View style={styles.stats}>
           <Stat n={members} label="Members" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'members' } })} />
-          <Stat n={data.cookIds.length} label="Posting" onPress={() => router.push({ pathname: '/people/[id]', params: { id, kind: 'cooks' } })} />
+          <Stat n={data.cookIds.length} label="Posting" onPress={() => router.push({ pathname: '/community-posts/[id]', params: { id } })} />
         </View>
 
         <View style={styles.btns}>

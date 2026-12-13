@@ -95,7 +95,7 @@ export async function setFollowing(me: string, cookId: string, follow: boolean):
   dataChanged();
 }
 
-export type FoundCook = Person & { area: string | null };
+export type FoundCook = Person & { area: string | null; /** Likes on their best post in a community (set only on a community's cooks list). */ likes?: number };
 
 /** People search: by name or @handle. With no text: nearest first, then sellers, signature posters, newest members. */
 export async function searchCooks(text: string, me: string | null, here: LatLng | null = null): Promise<FoundCook[]> {

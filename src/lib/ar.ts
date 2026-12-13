@@ -1026,6 +1026,8 @@ export const ar: Record<string, string> = {
   'Create my account': 'اعمل حسابي',
   'Save and finish': 'احفظ وخلّص',
   'Skip for now': 'تخطّى دلوقتي',
+  'Most liked first': 'الأكتر لايكات الأول',
+  'We couldn’t load the posts. Check your connection and try again.': 'معرفناش نحمّل البوستات. اتأكد من النت وجرّب تاني.',
   'Photo position': 'مكان الصورة',
   'Drag the photo to choose what shows in the square.': 'اسحب الصورة تختار اللي يظهر في المربع.',
   'This photo is already a square.': 'الصورة دي مربعة أصلاً.',
