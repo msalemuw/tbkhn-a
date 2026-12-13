@@ -21,7 +21,8 @@ import { useOverlayInsets } from '@/lib/insets';
 import { mediaUrl, personName } from '@/lib/posts';
 import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
 import { useSession } from '@/lib/session';
-import { fetchStories, markSeen, type StoryGroup } from '@/lib/stories';
+import { fetchStories, fetchStoryViewers, markSeen, type StoryGroup, type StoryViewer as StoryViewerRow } from '@/lib/stories';
+import { StoryViewersSheet } from '@/components/story-viewers-sheet';
 import { Pressable } from '@/components/pressable';
 
 const STORY_MS = 5000;
@@ -162,6 +163,18 @@ function Viewer({
   const photo = mediaUrl(item.media_path);
   const [wide, setWide] = useState(false);
   const order = item.kind === 'cooking_today';
+  // Your own story: the viewers list opens from the "views" row and pauses the story, like Instagram.
+  const [viewers, setViewers] = useState<StoryViewerRow[] | null>(null);
+  const [viewersFailed, setViewersFailed] = useState(false);
+  const [viewersOpen, setViewersOpen] = useState(false);
+  useEffect(() => {
+    if (!mine) return;
+    fetchStoryViewers(item.id).then(setViewers, () => setViewersFailed(true));
+  }, [mine, item.id]);
+  const openViewers = () => {
+    setPaused(true);
+    setViewersOpen(true);
+  };
 
   useEffect(() => {
     markSeen([item.id]);
@@ -317,11 +330,13 @@ function Viewer({
       <View style={[styles.bottom, { paddingBottom: keyboard ? keyboard + 8 : insets.bottom + 16 }]} pointerEvents="box-none">
         {item.caption ? <Text verbatim style={[styles.caption, order && { fontSize: 15, marginTop: 2 }]}>{item.caption}</Text> : null}
         {mine ? (
-          <View style={styles.mineRow}>
-            <MaterialIcons name="favorite" size={16} color={colors.white} />
+          <Pressable style={styles.mineRow} onPress={openViewers} accessibilityRole="button" accessibilityLabel="See who viewed your story">
+            <MaterialIcons name="visibility" size={18} color={colors.white} />
+            <Text style={styles.mineText}>{viewers ? viewers.length : '–'} {viewers?.length === 1 ? 'view' : 'views'}</Text>
+            <MaterialIcons name="favorite" size={16} color={colors.white} style={{ marginLeft: 12 }} />
             <Text style={styles.mineText}>{item.likes} {item.likes === 1 ? 'like' : 'likes'}</Text>
-            <Text style={[styles.mineText, { marginLeft: 'auto' }]}>Stays 24 hours</Text>
-          </View>
+            <MaterialIcons name="keyboard-arrow-up" size={22} color={colors.white} style={{ marginLeft: 'auto' }} />
+          </Pressable>
         ) : (
           <View style={styles.replyRow}>
             <TextInput
@@ -353,6 +368,7 @@ function Viewer({
       </View>
       <ActionSheet title={menu?.title ?? null} actions={menu?.actions ?? []} onClose={() => { setMenu(null); setPaused(false); }} />
       <ReportSheet target={report} onClose={() => setReport(null)} />
+      <StoryViewersSheet visible={viewersOpen} viewers={viewers} failed={viewersFailed} likes={item.likes} onClose={() => { setViewersOpen(false); setPaused(false); }} />
     </View>
   );
 }
