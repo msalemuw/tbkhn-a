@@ -203,10 +203,12 @@ export default function Home() {
       return [...list].sort((a, b) => d(a) - d(b));
     }
     // Home is for other cooks' posts; the member's own live on their Profile.
+    // With every filter on, the feed is everyone's posts (ranked below), so it never runs out while other members have posted.
     const list = posts.filter(
       (p) =>
         p.author_id !== me &&
-        (p.community_ids.some((c) => watching.communities.includes(c)) ||
+        (all ||
+          p.community_ids.some((c) => watching.communities.includes(c)) ||
           (memberships.get(p.author_id) ?? []).some((c) => watching.communities.includes(c)) ||
           (!p.community_ids.length && watching.nearby) ||
           (watching.following && following.includes(p.author_id))),
@@ -223,7 +225,7 @@ export default function Home() {
       seen: seenPosts,
       seed,
     });
-  }, [posts, watching, following, me, here, meters, memberships, criticIds, seenPosts, seed, myTastes]);
+  }, [posts, watching, following, me, here, meters, memberships, criticIds, seenPosts, seed, myTastes, all]);
   // "Only posts with a recipe" is applied on top of whatever else the filter picked.
   // Only food types that at least one post carries (plus the one picked now), so the filter never offers an empty choice.
   const usedTastes = useMemo(() => {
