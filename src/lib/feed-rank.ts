@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import type { FeedPost } from '@/lib/feed';
+import { supabase, supabaseConfigured } from '@/lib/supabase';
 
 // Home feed order. Not "newest first with the followed on top": every post gets a score from how close the cook is, whether the
 // member follows them or shares a community, how fresh and liked the post is, and whether the member already saw it. A little
@@ -9,14 +10,27 @@ import type { FeedPost } from '@/lib/feed';
 
 const SEEN_KEY = 'tabkheen.seenPosts';
 const SEEN_CAP = 400;
+const SERVER_CAP = 2000;
 
+// Seen posts come from the server (the same post_view events that feed the data), so a new phone or a reinstall does not start the
+// feed over; the phone keeps a copy that works offline and shows a view at once.
 export async function loadSeenPosts(): Promise<Set<string>> {
+  const out = new Set<string>();
   try {
     const raw = await AsyncStorage.getItem(SEEN_KEY);
-    return new Set(raw ? (JSON.parse(raw) as string[]) : []);
+    for (const id of raw ? (JSON.parse(raw) as string[]) : []) out.add(id);
   } catch {
-    return new Set();
+    // Nothing saved on this phone.
   }
+  if (supabaseConfigured) {
+    try {
+      const { data } = await supabase.rpc('my_seen_posts', { p_limit: SERVER_CAP });
+      for (const r of (data ?? []) as { post_id: string }[]) out.add(r.post_id);
+    } catch {
+      // Offline: the copy on this phone is enough.
+    }
+  }
+  return out;
 }
 
 export async function markPostsSeen(ids: string[]): Promise<void> {
