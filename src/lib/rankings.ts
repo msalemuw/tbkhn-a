@@ -4,7 +4,7 @@ import { supabase } from '@/lib/supabase';
 // (The older 'service' ranking, rating x picked-up orders, stays in the database but is not shown: nothing is sold.)
 export type RankKind = 'likes';
 
-export type Badge = { kind: RankKind; rank: number; communityId: string; community: string; size?: number };
+export type Badge = { kind: RankKind; rank: number; communityId: string; community: string; size?: number; /** True for an area (a place); a place rank outranks a rank in a work, club or school group. */ area?: boolean };
 
 export type TopCook = {
   community_id: string;
@@ -38,7 +38,8 @@ export async function fetchBadges(cookIds: string[], allBest = false): Promise<M
   if (error) throw error;
   const communities = [...new Set((data ?? []).map((r) => r.community_id as string))];
   // Biggest communities (usually areas) come first: members per community, from 0071_community_sizes.sql (empty if not there: name order).
-  const [likes, sizeRes] = await Promise.all([ranking('likes', communities), supabase.rpc('community_sizes')]);
+  const [likes, sizeRes, kindRes] = await Promise.all([ranking('likes', communities), supabase.rpc('community_sizes'), supabase.from('communities').select('id, kind').in('id', communities)]);
+  const areas = new Set(((kindRes.error ? [] : kindRes.data ?? []) as { id: string; kind: string }[]).filter((c) => c.kind === 'area').map((c) => c.id));
   const sizes = new Map(((sizeRes.error ? [] : sizeRes.data ?? []) as { community_id: string; members: number | string }[]).map((r) => [r.community_id, Number(r.members)]));
   const want = new Set(ids);
   const best = new Map<string, Badge[]>();
@@ -46,10 +47,12 @@ export async function fetchBadges(cookIds: string[], allBest = false): Promise<M
     for (const r of rows) {
       if (!want.has(r.cook_id)) continue;
       const key = `${r.cook_id}:${kind}`;
-      const badge: Badge = { kind, rank: r.rank, communityId: r.community_id, community: r.community_name, size: sizes.get(r.community_id) ?? 0 };
+      const badge: Badge = { kind, rank: r.rank, communityId: r.community_id, community: r.community_name, size: sizes.get(r.community_id) ?? 0, area: areas.has(r.community_id) };
+      // A top 3 place in an area (where people live) comes before a rank in a work, club or school group, whatever the number.
+      const weight = (b: Badge) => (b.area ? 0 : 10) + b.rank;
       const cur = best.get(key);
-      if (!cur || r.rank < cur[0].rank) best.set(key, [badge]);
-      else if (r.rank === cur[0].rank) cur.push(badge); // same best rank in another community
+      if (!cur || weight(badge) < weight(cur[0])) best.set(key, [badge]);
+      else if (weight(badge) === weight(cur[0])) cur.push(badge); // same standing in another community
     }
   }
   for (const [key, list] of best) {
