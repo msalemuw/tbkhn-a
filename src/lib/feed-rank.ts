@@ -11,10 +11,9 @@ import { supabase, supabaseConfigured } from '@/lib/supabase';
 const SEEN_KEY = 'tabkheen.seenPosts';
 const SEEN_CAP = 400;
 const SERVER_CAP = 2000;
-const sentThisSession = new Set<string>();
 
-// Seen posts live on the server (post_seen), so a new phone or a reinstall does not start the feed over; the phone keeps a copy
-// that works offline and shows a view at once.
+// Seen posts come from the server (the same post_view events that feed the data), so a new phone or a reinstall does not start the
+// feed over; the phone keeps a copy that works offline and shows a view at once.
 export async function loadSeenPosts(): Promise<Set<string>> {
   const out = new Set<string>();
   try {
@@ -25,7 +24,7 @@ export async function loadSeenPosts(): Promise<Set<string>> {
   }
   if (supabaseConfigured) {
     try {
-      const { data } = await supabase.from('post_seen').select('post_id').order('last_seen_at', { ascending: false }).limit(SERVER_CAP);
+      const { data } = await supabase.rpc('my_seen_posts', { p_limit: SERVER_CAP });
       for (const r of (data ?? []) as { post_id: string }[]) out.add(r.post_id);
     } catch {
       // Offline: the copy on this phone is enough.
@@ -35,10 +34,6 @@ export async function loadSeenPosts(): Promise<Set<string>> {
 }
 
 export async function markPostsSeen(ids: string[]): Promise<void> {
-  // To the server once per post per app session, so scrolling back and forth does not inflate the count.
-  const fresh = ids.filter((id) => !sentThisSession.has(id));
-  fresh.forEach((id) => sentThisSession.add(id));
-  if (supabaseConfigured && fresh.length) void Promise.resolve(supabase.rpc('mark_posts_seen', { p_posts: fresh })).catch(() => {});
   try {
     const raw = await AsyncStorage.getItem(SEEN_KEY);
     const list = raw ? (JSON.parse(raw) as string[]) : [];
