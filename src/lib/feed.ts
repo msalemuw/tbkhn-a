@@ -301,6 +301,15 @@ export async function updateTaste(postId: string, key: string | null): Promise<v
   dataChanged();
 }
 
+/** Which part of the photo the square frame shows (the first photo of the post). Others keep their own position. */
+export async function updateFocus(postId: string, first: { x: number; y: number }, current: { x: number; y: number }[] | null): Promise<void> {
+  const clamp = (n: number) => Math.min(1, Math.max(0, Math.round(n * 100) / 100));
+  const list = [{ x: clamp(first.x), y: clamp(first.y) }, ...(current ?? []).slice(1)];
+  const { error } = await supabase.from('posts').update({ media_focus: list }).eq('id', postId);
+  if (error) throw error;
+  dataChanged();
+}
+
 export async function updateRecipe(postId: string, recipe: Recipe | null): Promise<void> {
   const { error } = await supabase.from('posts').update({ recipe }).eq('id', postId);
   if (error) throw error;

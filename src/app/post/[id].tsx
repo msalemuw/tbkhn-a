@@ -11,11 +11,12 @@ import { FlipIcon } from '@/components/flip-icon';
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
 import { CommentsSheet } from '@/components/comments-sheet';
 import { FoodTypeSheet } from '@/components/food-type-sheet';
+import { PhotoPositionSheet } from '@/components/photo-position-sheet';
 import { LikesSheet } from '@/components/likes-sheet';
 import { useKeyboardHeight } from '@/components/form';
 import { PostCard } from '@/components/post-card';
 import { colors, fonts, ui } from '@/constants/theme';
-import { deletePost, type FeedPost, fetchPostsBy, fetchPostsByIds, fetchSaved, setLiked, setSaved, updateCaption, updateRecipe, updateTaste } from '@/lib/feed';
+import { deletePost, type FeedPost, fetchPostsBy, fetchPostsByIds, fetchSaved, setLiked, setSaved, updateCaption, updateFocus, updateRecipe, updateTaste } from '@/lib/feed';
 import { ReportSheet, type ReportTarget } from '@/components/report-sheet';
 import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
 import { confirmBlock } from '@/lib/blocks';
@@ -45,6 +46,7 @@ export default function PostScreen() {
   const [report, setReport] = useState<ReportTarget | null>(null);
   const [editing, setEditing] = useState<FeedPost | null>(null);
   const [tasteFor, setTasteFor] = useState<FeedPost | null>(null);
+  const [positionFor, setPositionFor] = useState<FeedPost | null>(null);
   const list = useRef<FlatList<FeedPost>>(null);
   const [viewPairs] = useState(() => [{ viewabilityConfig: POST_VIEW, onViewableItemsChanged: onPostView }]);
   useImpressionFocus('pager', 'post_list');
@@ -139,6 +141,7 @@ export default function PostScreen() {
             { label: 'Edit caption', onPress: () => setEditing(p) },
             // Opened after the menu has finished closing, or the phone ignores it.
             { label: 'Food type', onPress: () => setTimeout(() => setTasteFor(p), 400) },
+            ...(p.media_path ? [{ label: 'Photo position', onPress: () => setTimeout(() => setPositionFor(p), 400) }] : []),
             {
               label: p.recipe ? 'Edit recipe' : 'Add recipe',
               onPress: () => {
@@ -195,6 +198,16 @@ export default function PostScreen() {
       <ReportSheet target={report} onClose={() => setReport(null)} onBlocked={back} />
       <LikesSheet postId={likesFor} onClose={() => setLikesFor(null)} />
       <CommentsSheet postId={commentsFor} me={me} onClose={() => setCommentsFor(null)} onAdded={(pid) => patch(pid, (x) => ({ ...x, comments: x.comments + 1 }))} onRemoved={(pid) => patch(pid, (x) => ({ ...x, comments: Math.max(0, x.comments - 1) }))} />
+      <PhotoPositionSheet
+        post={positionFor}
+        onClose={() => setPositionFor(null)}
+        onSave={async (focus) => {
+          if (!positionFor) return;
+          await updateFocus(positionFor.id, focus, positionFor.media_focus);
+          patch(positionFor.id, (x) => ({ ...x, media_focus: [focus, ...(x.media_focus ?? []).slice(1)] }));
+          setPositionFor(null);
+        }}
+      />
       <FoodTypeSheet
         visible={tasteFor !== null}
         current={tasteFor?.taste_key ?? null}
