@@ -100,9 +100,22 @@ export async function restoreEvents() {
   }
 }
 
+// A screen or list sometimes reports the same thing twice in the same millisecond (an effect that runs twice). Identical events
+// (same event, screen, target and details) in the same millisecond are one event, so the counts stay clean.
+let lastAt = 0;
+let lastKeys = new Set<string>();
+
 export function track(event: EventName, d: Detail = {}) {
   if (!supabaseConfigured) return;
-  queue.push({ event, at: Date.now(), session, platform, version, screen: d.screen ?? screen, ...d, eid: `${session}-${++counter}` });
+  const at = Date.now();
+  const key = JSON.stringify([event, d.screen ?? screen, d.type, d.id, d.value, d.ms, d.surface, d.pos, d.slide, d.n, d.props]);
+  if (at !== lastAt) {
+    lastAt = at;
+    lastKeys = new Set();
+  }
+  if (lastKeys.has(key)) return;
+  lastKeys.add(key);
+  queue.push({ event, at, session, platform, version, screen: d.screen ?? screen, ...d, eid: `${session}-${++counter}` });
   if (queue.length > MAX_QUEUE) queue = queue.slice(-MAX_QUEUE);
   save();
   if (queue.length >= 20) void flushEvents();
