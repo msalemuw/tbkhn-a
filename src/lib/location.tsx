@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import { distanceMeters, type LatLng } from '@/lib/format';
 import { useSession } from '@/lib/session';
 import { supabase } from '@/lib/supabase';
+import { track } from '@/lib/track';
 
 /** Where the member is: always the phone's live GPS. Every distance is computed from it. There is no hand-picked location. */
 export type Place = LatLng & { label: string };
@@ -22,10 +23,17 @@ const FOLLOW_METERS = 300;
 
 const PlaceContext = createContext<Ctx>({ place: null, ready: false });
 
+let askedLogged = false;
+
 /** Current GPS position, asking for permission once. Null when denied or unavailable. `prompt: false` only uses a permission already given, so background callers never open a system dialog. */
 export async function getMyLocation({ prompt = true }: { prompt?: boolean } = {}): Promise<LatLng | null> {
   try {
     const { granted } = prompt ? await Location.requestForegroundPermissionsAsync() : await Location.getForegroundPermissionsAsync();
+    // Asking again after a refusal does not open a new dialog, so only a first answer is logged: the answer is recorded once per app start.
+    if (prompt && !askedLogged) {
+      askedLogged = true;
+      track('permission', { value: 'location', props: { result: granted ? 'granted' : 'denied' } });
+    }
     if (!granted) return null;
     const last = await Location.getLastKnownPositionAsync({ maxAge: 5 * 60_000 });
     const pos = last ?? (await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }));

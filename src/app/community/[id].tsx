@@ -9,6 +9,7 @@ import { Text } from '@/components/text';
 import { FlipIcon } from '@/components/flip-icon';
 import { Avatar } from '@/components/avatar';
 import { colors, fonts } from '@/constants/theme';
+import { useLinkOpen } from '@/lib/link-open';
 import { type CommunityOverview, fetchCommunityCover, fetchCommunityOverview, fetchCommunityPeople, KIND_LABEL, setCommunityCover, setCommunityLogo } from '@/lib/community';
 import { setMembership } from '@/lib/cooks';
 import { useLive } from '@/lib/live';
@@ -36,6 +37,7 @@ const KIND_ICON: Record<string, React.ComponentProps<typeof MaterialIcons>['name
 // top cooks, today’s menu. The design has one top list; we have two automatic rankings, so two lists.
 export default function CommunityScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  useLinkOpen('community');
   const { session } = useSession();
   const me = session?.user.id ?? null;
   const [data, setData] = useState<CommunityOverview | null | undefined>(undefined);

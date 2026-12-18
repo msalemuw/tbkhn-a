@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppState } from 'react-native';
 
+import { reportDevice } from '@/lib/device';
 import { reportMyPosition } from '@/lib/location';
 import { useSession } from '@/lib/session';
 
@@ -16,8 +17,12 @@ export function PositionReporter() {
   useEffect(() => {
     if (!signedIn) return;
     reportMyPosition({ prompt: false }).catch(() => {});
+    void reportDevice();
     const sub = AppState.addEventListener('change', (state) => {
-      if (state === 'active') reportMyPosition({ prompt: false }).catch(() => {});
+      if (state === 'active') {
+        reportMyPosition({ prompt: false }).catch(() => {});
+        void reportDevice();
+      }
     });
     return () => sub.remove();
   }, [signedIn]);

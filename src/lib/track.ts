@@ -40,6 +40,11 @@ export type EventName =
   | 'tastes_saved'
   | 'ingredient_removed'
   | 'brand_selected'
+  | 'link_open'
+  | 'push_received'
+  | 'push_open'
+  | 'permission'
+  | 'delete_reason'
   | 'error';
 
 /** Where something was shown (the fixed list the database accepts, see supabase/migrations/0092_attention_tracking.sql). */
