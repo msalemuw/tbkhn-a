@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/text';
 import { GrabHandle } from '@/components/grab-handle';
+import { useLinkOpen } from '@/lib/link-open';
 import { Alert } from '@/lib/alert';
 import { FlipIcon } from '@/components/flip-icon';
 import { ActionSheet, type SheetAction } from '@/components/action-sheet';
@@ -36,6 +37,7 @@ const onPostView = makeViewHandler<FeedPost>('pager', (p) => ({ type: 'post', id
 
 export default function PostScreen() {
   const { id, by, ids } = useLocalSearchParams<{ id: string; by?: string; ids?: string }>();
+  useLinkOpen('post');
   const { session } = useSession();
   const me = session?.user.id ?? null;
   const canModerate = useCanModerate(me);

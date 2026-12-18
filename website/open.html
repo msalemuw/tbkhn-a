@@ -28,8 +28,9 @@
   <h1>Open in tabkheen A</h1>
   <p>اضغط لفتح الصفحة في التطبيق · Tap to open this in the app.</p>
   <a class="btn open" id="open" href="/">Open in the app · افتح في التطبيق</a>
-  <a class="btn join" href="/">Create your account · اعمل حسابك</a>
+  <a class="btn join" id="join" href="/">Create your account · اعمل حسابك</a>
 </main>
+<script src="/config.js"></script>
 <script>
   // /post/ID, /cook/ID and /community/ID open the same screen inside the app (custom link tbkhna://).
   var m = location.pathname.match(/^\/(post|cook|community)\/([A-Za-z0-9-]+)/);
@@ -37,6 +38,27 @@
     var app = 'tbkhna://' + m[1] + '/' + m[2] + location.search;
     document.getElementById('open').href = app;
     if (/iPhone|iPad|Android/i.test(navigator.userAgent)) setTimeout(function () { location.href = app; }, 300);
+    // Who shared it, so a friend who signs up later can be traced to the member who invited them (the tags ride on to the sign-up page).
+    var q = new URLSearchParams(location.search), keep = new URLSearchParams();
+    ['ref', 'utm_source', 'utm_medium', 'utm_campaign'].forEach(function (k) { if (q.get(k)) keep.set(k, q.get(k)); });
+    var join = document.getElementById('join');
+    if (join && keep.toString()) join.href = '/?' + keep.toString();
+    // Count the open (anonymous: no name, no account). Fire and forget.
+    try {
+      var ua = navigator.userAgent || '', C = window.TABKHEEN || {};
+      var ref = (q.get('ref') || '').toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 20);
+      fetch(C.supabaseUrl + '/rest/v1/link_opens', {
+        method: 'POST', keepalive: true,
+        headers: { apikey: C.supabaseKey, Authorization: 'Bearer ' + C.supabaseKey, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({
+          kind: m[1], target_id: m[2].slice(0, 60), ref: ref || null,
+          utm_source: (q.get('utm_source') || '').slice(0, 60) || null, utm_medium: (q.get('utm_medium') || '').slice(0, 60) || null,
+          platform: /iPhone|iPad/.test(ua) ? 'ios' : /Android/.test(ua) ? 'android' : 'desktop',
+          in_app_browser: /Instagram/.test(ua) ? 'instagram' : /FBAN|FBAV|FB_IAB|FB4A|FBIOS/.test(ua) ? 'facebook' : /WhatsApp/i.test(ua) ? 'whatsapp' : null,
+          locale: (navigator.language || '').slice(0, 20) || null
+        })
+      }).catch(function () {});
+    } catch (e) {}
   }
 </script>
 </body>

@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
+import { track } from '@/lib/track';
 
 // Phone alerts (push notifications). The native module only exists in builds made after it was added,
 // so it is loaded defensively: older installs simply skip alerts instead of crashing.
@@ -46,6 +47,12 @@ function isFresh(date: unknown): boolean {
   return Date.now() - ms < 120_000;
 }
 
+/** The type of an alert (message, request, like...) from its data, or 'other'. Only a short word is kept. */
+function alertKind(data: unknown): string {
+  const k = (data as { type?: unknown; kind?: unknown } | null)?.type ?? (data as { kind?: unknown } | null)?.kind;
+  return typeof k === 'string' && /^[a-z_]{1,30}$/.test(k) ? k : 'other';
+}
+
 let wired = false;
 
 /** Asks for permission, registers this phone for the signed-in person and opens the right screen when an alert is tapped. */
@@ -61,8 +68,17 @@ export async function registerForPush(): Promise<void> {
           return { shouldShowBanner: false, shouldShowList: false, shouldPlaySound: true, shouldSetBadge: false };
         },
       });
+      // Alert outcomes for the data: arrived while the app was open, and tapped.
+      N.addNotificationReceivedListener((n) => {
+        try {
+          track('push_received', { props: { kind: alertKind(n.request.content.data) } });
+        } catch {
+          // ignore
+        }
+      });
       N.addNotificationResponseReceivedListener((r) => {
         try {
+          track('push_open', { props: { kind: alertKind(r.notification.request.content.data) } });
           open(r.notification.request.content.data);
         } catch {
           // ignore
@@ -78,7 +94,10 @@ export async function registerForPush(): Promise<void> {
       await N.setNotificationChannelAsync('default', { name: 'Orders and messages', importance: N.AndroidImportance.MAX });
     }
     let { status } = await N.getPermissionsAsync();
-    if (status !== 'granted') status = (await N.requestPermissionsAsync()).status;
+    if (status !== 'granted') {
+      status = (await N.requestPermissionsAsync()).status;
+      track('permission', { value: 'notifications', props: { result: status === 'granted' ? 'granted' : 'denied' } });
+    }
     if (status !== 'granted') return;
     const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
     const { data: token } = await N.getExpoPushTokenAsync({ projectId });

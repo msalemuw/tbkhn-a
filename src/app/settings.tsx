@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ActionSheet } from '@/components/action-sheet';
 import { Text } from '@/components/text';
 import { Alert } from '@/lib/alert';
 import { lang, setLanguage, t } from '@/lib/i18n';
@@ -13,6 +14,7 @@ import { PrimaryButton } from '@/components/form';
 import { colors, fonts } from '@/constants/theme';
 import { deleteMyAccount } from '@/lib/account';
 import { useSession } from '@/lib/session';
+import { flushEvents, track } from '@/lib/track';
 import { supabase } from '@/lib/supabase';
 import { Pressable } from '@/components/pressable';
 
@@ -21,6 +23,16 @@ export default function Settings() {
   const { profile } = useSession();
   const staffRole = useFetchedStaffRole();
   const [deleting, setDeleting] = useState(false);
+  const [asking, setAsking] = useState(false);
+  // Why people leave is data the product needs. One optional question before the confirmation; the answer is kept without the member after deletion.
+  const REASONS: { value: string; label: string }[] = [
+    { value: 'not_using', label: t('I don’t use it enough') },
+    { value: 'few_posts', label: t('Too few posts to see') },
+    { value: 'privacy', label: t('I’m worried about my privacy') },
+    { value: 'other_app', label: t('I found another app') },
+    { value: 'not_working', label: t('Something isn’t working') },
+    { value: 'prefer_not', label: t('Prefer not to say') },
+  ];
 
   // Required by Apple and Google: delete the account from inside the app, after one clear confirmation.
   function confirmDelete() {
@@ -35,6 +47,8 @@ export default function Settings() {
           onPress: async () => {
             if (!profile) return;
             setDeleting(true);
+            // Send the answer before the account goes: events need a signed-in member.
+            await flushEvents();
             const failure = await deleteMyAccount(profile.id);
             setDeleting(false);
             if (failure) return Alert.alert(t('We couldn’t delete your account'), failure);
@@ -67,10 +81,22 @@ export default function Settings() {
             router.replace('/');
           }}
         />
-        <Pressable onPress={confirmDelete} disabled={deleting} style={styles.delete} accessibilityRole="button" accessibilityLabel={t('Delete my account')}>
+        <Pressable onPress={() => setAsking(true)} disabled={deleting} style={styles.delete} accessibilityRole="button" accessibilityLabel={t('Delete my account')}>
           <Text style={styles.deleteText}>{deleting ? t('Deleting…') : t('Delete my account')}</Text>
         </Pressable>
       </ScrollView>
+      <ActionSheet
+        title={asking ? t('Why are you leaving?') : null}
+        showTitle
+        actions={REASONS.map((r) => ({
+          label: r.label,
+          onPress: () => {
+            track('delete_reason', { value: r.value });
+            confirmDelete();
+          },
+        }))}
+        onClose={() => setAsking(false)}
+      />
     </SafeAreaView>
   );
 }
