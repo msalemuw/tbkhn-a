@@ -70,7 +70,7 @@ export const arPatterns: [RegExp, To][] = [
   [/^How was (.+)’s meal\?$/, 'أكل $1 كان عامل إزاي؟'],
   [/^Resend code in (\d+:\d\d)$/, 'ابعت الكود تاني بعد $1'],
   [/^Pay (.+) by InstaPay after (.+) accepts\. Nothing is charged in the app\.$/, 'ادفع لـ $1 بإنستاباي بعد ما $2 يقبل. مفيش أي مبلغ بيتخصم من التطبيق.'],
-  [/^Say hello to (.+)\. Ask about the dish or agree on pickup here\.$/, 'قول أهلاً لـ $1. اسأل عن الأكلة أو اتفق على الاستلام هنا.'],
+  [/^Say hello to (.+)\. Ask about the dish here\.$/, 'قول أهلاً لـ $1. اسأل عن الأكلة هنا.'],
   [/^(?:In (.+)\. )?Our team reviews every request\. You can keep going now, and you join as soon as it is approved\.$/, (_, w) => `${w ? `في ${w}. ` : ''}فريقنا بيراجع كل طلب. تقدر تكمّل دلوقتي، وهتنضم أول ما يتوافق عليه.`],
 
   // Counts
