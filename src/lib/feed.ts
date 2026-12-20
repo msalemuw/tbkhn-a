@@ -1,3 +1,4 @@
+import { done } from '@/lib/haptics';
 import { dataChanged } from '@/lib/live';
 import type { LatLng } from '@/lib/format';
 import { withoutBlocked } from '@/lib/blocks';
@@ -264,6 +265,7 @@ export async function postSignature(me: string, caption: string, mediaPath: stri
   if (res.error && Object.keys(extra).length) res = await supabase.from('posts').insert(row).select('id').single();
   const { data, error } = res;
   if (error) throw error;
+  done();
   track('compose_posted', { value: 'signature', type: 'post', id: data.id });
   if (morePaths.length) {
     const { error: mediaError } = await supabase.from('post_media').insert(morePaths.map((path, i) => ({ post_id: data.id, position: i + 1, path })));
