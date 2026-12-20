@@ -66,7 +66,12 @@ export type RankContext = {
   now?: number;
 };
 
-export function scorePost(p: FeedPost, c: RankContext): number {
+/** Bump when the scoring changes, so old and new feeds can be compared in the data. */
+export const FEED_VERSION = 1;
+
+type Parts = { near: number; rel: number; fresh: number; liked: number; seen: number; taste: number; mix: number };
+
+function scoreParts(p: FeedPost, c: RankContext): Parts {
   const now = c.now ?? Date.now();
   const km = c.distance(p) / 1000;
   const near = c.useDistance ? (Number.isFinite(km) ? 1 / (1 + km / 2) : 0.15) : 0;
@@ -76,7 +81,22 @@ export function scorePost(p: FeedPost, c: RankContext): number {
   const liked = 0.15 * (Math.min(p.likes, 20) / 20);
   const seen = c.seen.has(p.id) ? -0.6 : 0;
   const taste = p.taste_key && c.tastes?.has(p.taste_key) ? 0.25 : 0;
-  return near + rel + fresh + liked + seen + taste + (jitter(p.id, c.seed) - 0.5) * 0.5;
+  return { near, rel, fresh, liked, seen, taste, mix: (jitter(p.id, c.seed) - 0.5) * 0.5 };
+}
+
+export function scorePost(p: FeedPost, c: RankContext): number {
+  const x = scoreParts(p, c);
+  return x.near + x.rel + x.fresh + x.liked + x.seen + x.taste + x.mix;
+}
+
+// What the last ranking gave each post, kept so the attention log can say why a post was where it was.
+const lastParts = new Map<string, { sc: number; pt: string }>();
+const r2 = (n: number) => Math.round(n * 100) / 100;
+
+/** Score and its parts for a post in the current feed (near|follow+community|fresh|likes|seen|taste|shuffle), for the data log. */
+export function feedProps(id: string): { rv: number; sc?: number; pt?: string } {
+  const x = lastParts.get(id);
+  return { rv: FEED_VERSION, sc: x?.sc, pt: x?.pt };
 }
 
 /** Never two posts in a row from the same cook: a cook's next post waits until someone else's has been shown (if only one cook is left, it stays). */
@@ -97,7 +117,16 @@ function spreadAuthors(list: FeedPost[]): FeedPost[] {
  */
 export function rankFeed(list: FeedPost[], c: RankContext): FeedPost[] {
   const now = c.now ?? Date.now();
-  const scored = list.map((p) => ({ p, s: scorePost(p, { ...c, now }) })).sort((a, b) => b.s - a.s).map((x) => x.p);
+  lastParts.clear();
+  const scored = list
+    .map((p) => {
+      const x = scoreParts(p, { ...c, now });
+      const sc = x.near + x.rel + x.fresh + x.liked + x.seen + x.taste + x.mix;
+      lastParts.set(p.id, { sc: r2(sc), pt: [x.near, x.rel, x.fresh, x.liked, x.seen, x.taste, x.mix].map(r2).join('|') });
+      return { p, s: sc };
+    })
+    .sort((a, b) => b.s - a.s)
+    .map((x) => x.p);
   const fresh = scored.filter((p) => !c.seen.has(p.id));
   const old = scored.filter((p) => c.seen.has(p.id));
   return [...spreadAuthors(fresh), ...spreadAuthors(old)];

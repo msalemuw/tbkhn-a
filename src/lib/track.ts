@@ -45,6 +45,7 @@ export type EventName =
   | 'push_open'
   | 'permission'
   | 'delete_reason'
+  | 'feed_served'
   | 'error';
 
 /** Where something was shown (the fixed list the database accepts, see supabase/migrations/0092_attention_tracking.sql). */
