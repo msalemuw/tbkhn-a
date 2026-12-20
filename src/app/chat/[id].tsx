@@ -147,7 +147,7 @@ export default function ChatScreen() {
             renderItem={({ item }) => <Bubble m={item} mine={item.sender_id === me} now={now} onDelete={() => confirmDelete(item)} />}
             ListEmptyComponent={
               <Text style={[styles.empty, { transform: [{ scaleY: -1 }] }]}>
-                Say hello to {name}. Ask about the dish or agree on pickup here.
+                Say hello to {name}. Ask about the dish here.
               </Text>
             }
           />
