@@ -1,3 +1,4 @@
+import { tick } from '@/lib/haptics';
 import { MentionText } from '@/components/mention-text';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MaterialIcons from '@expo/vector-icons/MaterialIcons';
@@ -91,7 +92,10 @@ export function PostCard({
     }
     lastTap.current = 0;
     if (openTimer.current) clearTimeout(openTimer.current);
-    if (!post.liked) onLike();
+    if (!post.liked) {
+      tick();
+      onLike();
+    }
     pop.setValue(0);
     Animated.sequence([
       Animated.spring(pop, { toValue: 1, useNativeDriver: true, friction: 5, tension: 160 }),
@@ -225,7 +229,7 @@ export function PostCard({
       ) : null}
       <View style={styles.actions}>
         <View style={styles.act}>
-          <Pressable onPress={onLike} hitSlop={8} accessibilityRole="button" accessibilityLabel={post.liked ? 'Unlike' : 'Like'}>
+          <Pressable onPress={() => { if (!post.liked) tick(); onLike(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={post.liked ? 'Unlike' : 'Like'}>
             <Animated.View style={{ transform: [{ scale: heart }] }}>
               <Ionicons name={post.liked ? 'heart' : 'heart-outline'} size={27} color={post.liked ? ui.deepTeal : ui.deep} />
             </Animated.View>
@@ -247,7 +251,7 @@ export function PostCard({
             <Text style={styles.recipePillText}>Recipe</Text>
           </Pressable>
         ) : null}
-        <Pressable style={[styles.act, { marginLeft: 'auto' }]} onPress={onSave} hitSlop={8} accessibilityRole="button" accessibilityLabel={post.saved ? 'Unsave post' : 'Save post'}>
+        <Pressable style={[styles.act, { marginLeft: 'auto' }]} onPress={() => { if (!post.saved) tick(); onSave(); }} hitSlop={8} accessibilityRole="button" accessibilityLabel={post.saved ? 'Unsave post' : 'Save post'}>
           <Ionicons name={post.saved ? 'bookmark' : 'bookmark-outline'} size={25} color={post.saved ? ui.deepTeal : ui.deep} />
         </Pressable>
       </View>
