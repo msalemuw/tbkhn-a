@@ -9,7 +9,7 @@ import { type Surface, track } from '@/lib/track';
 // An impression only runs while the screen is in front and the app is open; leaving the screen or the app ends it.
 // Anything shorter than MIN_MS is a fling past, not a look, and is not sent.
 
-type Ctx = { surface: Surface; pos?: number; slide?: number };
+type Ctx = { surface: Surface; pos?: number; slide?: number; props?: Record<string, string | number | boolean | null> };
 type Open = Ctx & { type: string; id: string; since: number; n: number };
 
 const MIN_MS = 200;
@@ -22,7 +22,7 @@ let paused: Open[] = [];
 function emit(o: Open, end: number) {
   const ms = end - o.since;
   if (ms < MIN_MS) return;
-  track('impression', { type: o.type, id: o.id, surface: o.surface, pos: o.pos, slide: o.slide, n: o.n, ms: Math.min(ms, 3_600_000) });
+  track('impression', { type: o.type, id: o.id, surface: o.surface, pos: o.pos, slide: o.slide, n: o.n, ms: Math.min(ms, 3_600_000), props: o.props });
 }
 
 function listen() {
@@ -94,13 +94,13 @@ export function openSlide(type: string, id: string): number | undefined {
  * For a list: while the screen is in front, every row that is on screen counts. Pass the result to the list's
  * onViewableItemsChanged (made once, outside the component) and call useImpressionFocus(surface) in the screen.
  */
-export function makeViewHandler<T>(surface: Surface, info: (item: T) => { type: string; id: string; slide?: number } | null) {
+export function makeViewHandler<T>(surface: Surface, info: (item: T) => { type: string; id: string; slide?: number; props?: Ctx['props'] } | null) {
   return ({ changed }: { changed: ViewToken[] }) => {
     for (const c of changed) {
       const i = info(c.item as T);
       if (!i) continue;
       if (c.isViewable) {
-        impressionStart(i.type, i.id, { surface, pos: c.index ?? undefined, slide: i.slide });
+        impressionStart(i.type, i.id, { surface, pos: c.index ?? undefined, slide: i.slide, props: i.props });
         noteDepth(surface, c.index ?? undefined);
       }
       else impressionEnd(keyOf(surface, i.type, i.id));

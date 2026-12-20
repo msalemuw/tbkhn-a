@@ -32,7 +32,7 @@ import { confirmAdminRemove, useCanModerate } from '@/lib/admin';
 import { refreshCritics, useCriticIds } from '@/lib/critics';
 import { refreshVerified } from '@/lib/verified';
 import { distanceMeters } from '@/lib/format';
-import { loadSeenPosts, markPostsSeen, rankFeed } from '@/lib/feed-rank';
+import { FEED_VERSION, feedProps, loadSeenPosts, markPostsSeen, rankFeed } from '@/lib/feed-rank';
 import { useDataVersion } from '@/lib/live';
 import { getMyLocation, reportMyPosition, useMyLocation } from '@/lib/location';
 import { unreadMessageCount } from '@/lib/chat';
@@ -54,6 +54,8 @@ import { Pressable } from '@/components/pressable';
 // A post counts as seen once it has been on screen for a moment; it then ranks lower the next time Home loads.
 // Module level so the list gets the same function on every render.
 const viewedThisSession = new Set<string>();
+// The feed load already logged (seed and filter), so a re-render does not log it twice.
+let servedKey = '';
 function onViewable({ viewableItems }: { viewableItems: { item: FeedPost }[] }) {
   const ids = viewableItems.map((v) => v.item.id);
   if (ids.length) void markPostsSeen(ids);
@@ -67,7 +69,7 @@ function onViewable({ viewableItems }: { viewableItems: { item: FeedPost }[] }) 
 const VIEW_CONFIG = { itemVisiblePercentThreshold: 60, minimumViewTime: 1000 };
 // Attention tracking (every look at a post, how long and where): a post counts while half of it is on screen.
 const IMPRESSION_CONFIG = { itemVisiblePercentThreshold: 50 };
-const onImpressions = makeViewHandler<FeedPost>('feed', (p) => ({ type: 'post', id: p.id, slide: p.extra_media?.length ? 0 : undefined }));
+const onImpressions = makeViewHandler<FeedPost>('feed', (p) => ({ type: 'post', id: p.id, slide: p.extra_media?.length ? 0 : undefined, props: feedProps(p.id) }));
 
 export default function Home() {
   const { session } = useSession();
@@ -238,6 +240,21 @@ export default function Home() {
     const r = recipesOnly ? rankedAll.filter((p) => !!p.recipe) : rankedAll;
     return tasteOnly ? r.filter((p) => p.taste_key === tasteOnly) : r;
   }, [rankedAll, recipesOnly, tasteOnly]);
+  // One log per feed load (and per filter choice): how many posts were ranked, how many were new to this member, and the score range.
+  // The score and parts of each post that is actually looked at ride on its impression (feed-rank.ts feedProps).
+  const filterLabel = watching?.taste ? `food_${watching.taste}` : watching?.recipesOnly ? 'recipes' : watching?.criticsOnly ? 'critics' : 'everything';
+  useEffect(() => {
+    if (!watching || !rankedAll.length) return;
+    const key = `${seed}:${filterLabel}`;
+    if (servedKey === key) return;
+    servedKey = key;
+    const unseen = rankedAll.filter((p) => !seenPosts.has(p.id)).length;
+    track('feed_served', {
+      value: filterLabel,
+      n: rankedAll.length,
+      props: { rv: FEED_VERSION, unseen, top: feedProps(rankedAll[0].id).sc ?? null, last: feedProps(rankedAll[rankedAll.length - 1].id).sc ?? null, dist: !!watching.nearby, follow: !!watching.following },
+    });
+  }, [watching, rankedAll, seenPosts, seed, filterLabel]);
   // Search inside the feed: a dish or any word in the caption, or the cook's name (matches the posts already shown).
   // A cook with a live story gets a ring on their post avatar (bright until you have seen it), like Instagram.
   const storyOf = (authorId: string): 'unseen' | 'seen' | null => {
