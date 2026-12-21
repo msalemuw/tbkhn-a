@@ -106,8 +106,8 @@ begin
   -- brand-safe export: only creators who said yes, no contact details
   perform public.admin_save_creator((select id from ids where k = 'p1'), '{"share_with_brands":"yes","contact_phone":"+20 100 123 4567"}');
   assert (select share_answer_on from public.admin_creator_pipeline() where id = (select id from ids where k = 'p1')) = current_date, 'consent date';
-  assert (select count(*) from public.admin_export_creator_pipeline(true)) = 1, 'brand-safe export has only yes';
-  assert (select contact_phone from public.admin_export_creator_pipeline(true)) is null, 'no phone in brand-safe export';
+  assert (select count(*) from public.admin_export_creator_pipeline(true) where username like 'cp\_%') = 1, 'brand-safe export has only yes';
+  assert (select contact_phone from public.admin_export_creator_pipeline(true) where username like 'cp\_%') is null, 'no phone in brand-safe export';
   assert (select contact_phone from public.admin_export_creator_pipeline(false) where username = 'cp_creator') = '+201001234567', 'phone cleaned';
 
   perform public.admin_set_creator_archived((select id from ids where k = 'p1'), true);

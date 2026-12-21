@@ -44,6 +44,8 @@ export type EventName =
   | 'ingredient_search_miss'
   | 'recipe_note_parsed'
   | 'tastes_saved'
+  | 'creator_details_opened'
+  | 'creator_details_saved'
   | 'ingredient_removed'
   | 'brand_selected'
   | 'link_open'
