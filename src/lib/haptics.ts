@@ -26,3 +26,15 @@ export function done() {
     // No tap; nothing else changes.
   }
 }
+
+// A slightly firmer tap for the top of a scale (Crave level 5).
+export function bump() {
+  if (!present) return;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const H = require('expo-haptics') as typeof import('expo-haptics');
+    void H.impactAsync(H.ImpactFeedbackStyle.Medium).catch(() => {});
+  } catch {
+    // No tap; nothing else changes.
+  }
+}

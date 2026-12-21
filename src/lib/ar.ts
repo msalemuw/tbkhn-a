@@ -8,6 +8,13 @@ export const ar: Record<string, string> = {
   Search: 'بحث',
   Profile: 'حسابي',
 
+  // Crave (dish rating)
+  Crave: 'اشتهاء',
+  'How much do you crave this?': 'نفسك تجرب الطبق ده قد إيه؟',
+  'Not for me': 'مش ذوقي',
+  'Must try!': 'لازم أجربه!',
+  'Couldn’t save. Try again': 'معرفناش نحفظ. جرّب تاني',
+
   // Settings
   Settings: 'الإعدادات',
   'My orders': 'طلباتي',
