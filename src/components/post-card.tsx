@@ -13,6 +13,7 @@ import { Avatar } from '@/components/avatar';
 import { FollowButton } from '@/components/follow-button';
 import { RankBadge } from '@/components/rank-badge';
 import { ZoomView } from '@/components/zoom-view';
+import { CraveMeter } from '@/components/crave-meter';
 import { RecipeSheet } from '@/components/recipe-sheet';
 import { colors, fonts, ui } from '@/constants/theme';
 import type { FeedPost } from '@/lib/feed';
@@ -255,6 +256,7 @@ export function PostCard({
           <Ionicons name={post.saved ? 'bookmark' : 'bookmark-outline'} size={25} color={post.saved ? ui.deepTeal : ui.deep} />
         </Pressable>
       </View>
+      <CraveMeter post={post} />
       {post.caption ? (
         <Pressable onPress={() => cut && setOpen((o) => !o)} accessibilityRole="button" accessibilityLabel={open ? 'Show less' : 'Show the full description'}>
           {cut && !open ? (

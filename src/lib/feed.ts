@@ -1,3 +1,4 @@
+import { fetchMyCrave } from '@/lib/crave';
 import { done } from '@/lib/haptics';
 import { dataChanged } from '@/lib/live';
 import type { LatLng } from '@/lib/format';
@@ -25,6 +26,8 @@ export type FeedPost = {
   liked: boolean;
   /** Saved by the viewer (private bookmark). */
   saved: boolean;
+  /** The viewer's own Crave rating, 1 to 5 (0109_crave.sql). Null = not rated. */
+  crave: number | null;
   /** One of the cook's pickup points, for the distance line. */
   spot: LatLng | null;
   /** The photos after the first, in order (a carousel post). Empty for a single-photo post. */
@@ -46,7 +49,7 @@ const POST_SELECT =
   ' author:profiles!author_id(id, username, display_name, avatar_path),' +
   ' community:communities(name), likes(count), comments(count)';
 
-type Row = Omit<FeedPost, 'likes' | 'comments' | 'liked' | 'saved' | 'spot' | 'extra_media' | 'media_aspect' | 'recipe' | 'media_focus' | 'taste_key'> & {
+type Row = Omit<FeedPost, 'likes' | 'comments' | 'liked' | 'saved' | 'crave' | 'spot' | 'extra_media' | 'media_aspect' | 'recipe' | 'media_focus' | 'taste_key'> & {
   likes: { count: number }[];
   comments: { count: number }[];
 };
@@ -80,7 +83,7 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
   if (!rows.length) return [];
   const ids = rows.map((r) => r.id);
   const authors = [...new Set(rows.map((r) => r.author_id))];
-  const [mine, savedMine, spots, media, shapes, focuses, recipes, tasteRows] = await Promise.all([
+  const [mine, savedMine, spots, media, shapes, focuses, recipes, tasteRows, craves] = await Promise.all([
     me ? supabase.from('likes').select('post_id').eq('user_id', me).in('post_id', ids) : Promise.resolve({ data: [] as { post_id: string }[] }),
     me ? supabase.from('saved_posts').select('post_id').eq('user_id', me).in('post_id', ids) : Promise.resolve({ data: [] as { post_id: string }[] }),
     supabase.from('pickup_points').select('owner_id, area_lat, area_lng').in('owner_id', authors),
@@ -94,6 +97,8 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
     supabase.from('posts').select('id, recipe').in('id', ids),
     // The food type, also read apart.
     supabase.from('posts').select('id, taste_key').in('id', ids),
+    // The viewer's own Crave ratings (0109), also read apart.
+    fetchMyCrave(me, ids),
   ]);
   const tasteBy = new Map<string, string>();
   for (const a of (tasteRows.error ? [] : tasteRows.data ?? []) as { id: string; taste_key: string | null }[]) if (a.taste_key) tasteBy.set(a.id, a.taste_key);
@@ -126,6 +131,7 @@ async function enrich(rows: Row[], me: string | null): Promise<FeedPost[]> {
       comments: r.comments?.[0]?.count ?? 0,
       liked: likedSet.has(r.id),
       saved: savedSet.has(r.id),
+      crave: craves.get(r.id) ?? null,
       spot: spotBy.get(r.author_id) ?? null,
       extra_media: extraBy.get(r.id) ?? [],
       media_aspect: aspectBy.get(r.id) ?? null,

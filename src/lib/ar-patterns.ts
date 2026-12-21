@@ -26,6 +26,7 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const DAYS_AR = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
 
 export const arPatterns: [RegExp, To][] = [
+  [/^Rated ([1-5])\/5$/, (_, n) => `تم التقييم ${'٠١٢٣٤٥'[Number(n)]}/٥`],
   // Time and distance (format.ts)
   [/^Show (\d+) posts?$/, 'شوف $1 بوست'],
   [/^(\d+) selected$/, '$1 مختارة'],
