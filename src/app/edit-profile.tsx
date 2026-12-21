@@ -209,6 +209,12 @@ export default function EditProfile() {
               <Chip label="No" on={!creator} onPress={() => setCreator(false)} />
             </View>
           </Field>
+          {creator && wasCreator ? (
+            <Pressable style={styles.tasteRow} onPress={() => router.push('/creator-details')} accessibilityRole="button" accessibilityLabel="Your creator details">
+              <Text style={styles.tasteText}>Your creator details (optional)</Text>
+              <FlipIcon name="chevron-right" size={22} color={colors.muted} />
+            </Pressable>
+          ) : null}
           <Pressable style={styles.tasteRow} onPress={() => router.push('/food-taste')} accessibilityRole="button" accessibilityLabel="Foods you love">
             <Text style={styles.tasteText}>Foods you love (optional)</Text>
             <FlipIcon name="chevron-right" size={22} color={colors.muted} />
