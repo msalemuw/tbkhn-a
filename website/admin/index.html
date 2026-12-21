@@ -34,6 +34,11 @@
   input[type=text], textarea, select { font:inherit; color:var(--navy); border:1.5px solid var(--line); border-radius:12px; padding:9px 12px; background:var(--white); }
   textarea { width:100%; min-height:90px; }
   input[type=text] { min-width:300px; }
+  input[type=number], input[type=date], input[type=email], input[type=tel] { font:inherit; color:var(--navy); border:1.5px solid var(--line); border-radius:12px; padding:9px 12px; background:var(--white); }
+  .cpgrid { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:8px 12px; }
+  .cpgrid label { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:700; color:var(--muted); }
+  .cpgrid input, .cpgrid select { min-width:0 !important; width:100%; box-sizing:border-box; }
+  .cpcheck { display:inline-flex; gap:6px; align-items:center; margin:0 12px 6px 0; font-size:14px; }
   .row > h2 { margin:0; }
   button.btn { font:inherit; font-weight:700; border-radius:999px; padding:8px 16px; border:1.5px solid var(--blue); background:var(--white); color:var(--navy); cursor:pointer; }
   button.btn.strong { background:var(--teal); border-color:var(--teal); }
@@ -167,6 +172,56 @@
     <span class="muted grow" id="pickCount"></span>
     <button class="btn" id="pickCancel" type="button">Cancel</button>
     <button class="btn strong" id="pickGo" type="button">Add member</button>
+  </div>
+</dialog>
+
+<dialog id="creator" style="width:min(760px,96vw)">
+  <div class="row"><h3 class="grow" id="cpTitle" dir="auto" style="margin:0"></h3><button class="btn" id="cpClose" type="button">Close</button></div>
+  <p class="muted" id="cpSub" dir="auto" style="margin-top:4px"></p>
+  <div class="cpgrid">
+    <label>Name<input type="text" id="cpName" maxlength="120" dir="auto"></label>
+    <label>Status<select id="cpStatus"></select></label>
+    <label>Area<select id="cpArea"></select></label>
+  </div>
+  <h4 style="margin:14px 0 6px">Platforms and followers</h4>
+  <div class="cpgrid" id="cpPlat" style="grid-template-columns:2fr 1fr"></div>
+  <div class="cpgrid" style="margin-top:8px">
+    <label>Followers checked on<input type="date" id="cpChecked"></label>
+  </div>
+  <h4 style="margin:14px 0 6px">Niche</h4><div id="cpNiches"></div>
+  <h4 style="margin:14px 0 6px">Contact and consent</h4>
+  <div class="cpgrid">
+    <label>Best way to reach<select id="cpChannel"></select></label>
+    <label>Phone / WhatsApp<input type="tel" id="cpPhone" maxlength="20" placeholder="+20…"></label>
+    <label>Email<input type="email" id="cpEmail" maxlength="200"></label>
+    <label>How we found them<select id="cpFound"></select></label>
+    <label>OK to share with brands?<select id="cpShare"></select></label>
+    <label>Next follow-up<input type="date" id="cpNext"></label>
+  </div>
+  <label class="muted" style="display:block;margin-top:8px;font-weight:700">Notes (private)<textarea id="cpNotes" maxlength="1000" dir="auto" style="min-height:60px"></textarea></label>
+  <div class="err" id="cpErr" hidden></div>
+  <div class="row" style="margin-top:10px;justify-content:flex-end">
+    <button class="btn" id="cpArchive" type="button"></button>
+    <button class="btn strong" id="cpSave" type="button">Save</button>
+  </div>
+  <div id="cpMore">
+    <h4 style="margin:16px 0 6px">Past brand work</h4>
+    <div id="cpBrands"></div>
+    <div class="row" style="gap:8px;margin-top:6px">
+      <input type="text" id="cpBrand" list="cpBrandList" placeholder="Brand (pick from the list or type)" maxlength="120" dir="auto" style="min-width:0;flex:2 1 200px"><datalist id="cpBrandList"></datalist>
+      <select id="cpKind"></select>
+      <input type="number" id="cpYear" placeholder="Year" min="2005" max="2100" style="width:90px">
+      <button class="btn" id="cpAddBrand" type="button">Add</button>
+    </div>
+    <h4 style="margin:16px 0 6px">Contact log</h4>
+    <div class="row" style="gap:8px">
+      <input type="date" id="cpOn">
+      <select id="cpVia"></select>
+      <select id="cpDir"><option value="we_reached_out">We reached out</option><option value="they_replied">They replied</option></select>
+      <input type="text" id="cpNote" maxlength="500" placeholder="Short note (optional)" dir="auto" style="min-width:0;flex:1 1 180px">
+      <button class="btn" id="cpAddContact" type="button">Log it</button>
+    </div>
+    <div id="cpContacts"></div>
   </div>
 </dialog>
 
@@ -2163,23 +2218,221 @@
 
   // Referrals: how members heard about us, by week and detail
   var HEARD = { friend: 'A friend', family: 'Family', community: 'My community', social_media: 'Social media', ad: 'An ad', search: 'Search', event: 'An event', media: 'Media', other: 'Other' };
-  // Creators: everyone who answered Yes to "Are you an influencer / creator?" (sign-up step 3 or Edit profile). Filled automatically.
+  // Creators: one pipeline of bloggers and creators, both signed up (they appear on their own when they answer "Yes, I'm
+  // a creator" or sign up with a handle we already have) and reached out to but not joined yet (added here).
+  var CP_STATUS = [['spotted', 'Spotted'], ['contacted', 'Contacted'], ['replied', 'Replied'], ['signed_up', 'Signed up'], ['posting', 'Posting'], ['brand_ready', 'Brand-ready'], ['not_now', 'Not now']];
+  var CP_NICHE = [['egyptian_home', 'Egyptian home food'], ['baking_desserts', 'Baking and desserts'], ['healthy', 'Healthy'], ['family_budget', 'Family and budget'], ['chef', 'Chef'], ['lifestyle', 'Lifestyle'], ['other', 'Other']];
+  var CP_CHANNEL = [['instagram_dm', 'Instagram DM'], ['tiktok_dm', 'TikTok DM'], ['whatsapp', 'WhatsApp'], ['phone', 'Phone call'], ['email', 'Email'], ['agency', 'Through an agency'], ['event', 'At an event']];
+  var CP_FOUND = [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['youtube', 'YouTube'], ['event', 'Event'], ['referral', 'Referral'], ['agency', 'Agency'], ['signed_up_in_app', 'Signed up in the app'], ['other', 'Other']];
+  var CP_SHARE = [['unknown', 'Not asked yet'], ['yes', 'Yes'], ['no', 'No']];
+  var CP_KIND = [['ambassador', 'Brand ambassador'], ['paid_post', 'Paid post'], ['gifted', 'Gifted'], ['event', 'Event'], ['other', 'Other']];
+  var CP_PLAT = [['instagram', 'Instagram', 'https://instagram.com/'], ['tiktok', 'TikTok', 'https://www.tiktok.com/@'], ['facebook', 'Facebook', 'https://facebook.com/'], ['youtube', 'YouTube', 'https://www.youtube.com/@']];
+  function cpLabel(list, v) { for (var i = 0; i < list.length; i++) if (list[i][0] === v) return list[i][1]; return v || ''; }
+  function cpOptions(list, blank) { return (blank ? '<option value="">' + esc(blank) + '</option>' : '') + list.map(function (o) { return '<option value="' + esc(o[0]) + '">' + esc(o[1]) + '</option>'; }).join(''); }
+  function cpShort(n) { return n === null || n === undefined ? '' : n >= 1e6 ? (Math.round(n / 1e5) / 10) + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'K' : String(n); }
+  function cpToday() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Cairo' }); }
+
   function viewCreators(v) {
-    v.innerHTML = '<div class="row"><h2 class="grow">Creators</h2>' + (role === 'owner' ? '<button class="btn" id="exportCreators">Download all (CSV)</button>' : '') + '</div>' +
-      '<div class="card"><div class="muted">Members who said they are an influencer or creator, newest first. This fills in on its own as people sign up or answer in Edit profile.</div></div><div id="cres"><div class="card muted">Loading…</div></div>';
-    var ex = $('exportCreators');
-    if (ex) ex.onclick = function () {
-      ex.disabled = true;
-      rpc('admin_export_creators').then(function (rows) { downloadCsv('tabkheen-creators', rows); }).catch(fail).then(function () { ex.disabled = false; });
+    var rows = [], filter = 'all', q = '', archived = false, opts = null;
+    v.innerHTML = '<div class="row"><h2 class="grow">Creators</h2>' +
+      (canAct() ? '<button class="btn strong" id="cpNew">+ Add creator</button>' : '') +
+      (role === 'owner' ? '<button class="btn" id="cpExportBrand">Download for brands (CSV)</button><button class="btn" id="cpExportAll">Download all (CSV)</button>' : '') + '</div>' +
+      '<div class="card"><div class="muted">Bloggers and creators who signed up and those we reached out to who have not joined yet. Members who say they are a creator appear here on their own, and a reached-out creator moves to "Signed up" on their own when they join with the same Instagram, TikTok or Facebook handle. ' +
+      '"Download for brands" only includes creators who said yes to being shared with brands, without phone numbers, emails or notes. Every change is kept in History.</div>' +
+      '<div class="row" style="margin-top:10px"><input type="text" id="cpq" placeholder="Search name or handle" style="min-width:0;flex:1 1 220px"></div><div id="cpchips" style="margin-top:10px"></div></div>' +
+      '<div id="cpres"><div class="card muted">Loading…</div></div>';
+
+    function exportCsv(brandSafe, btn) {
+      btn.disabled = true;
+      rpc('admin_export_creator_pipeline', { p_brand_safe: brandSafe }).then(function (r) {
+        if (!r.length) { fail({ message: brandSafe ? 'No creator has said yes to being shared with brands yet.' : 'No creators yet.' }); return; }
+        downloadCsv(brandSafe ? 'tabkheen-creators-for-brands' : 'tabkheen-creators-all', r);
+      }).catch(fail).then(function () { btn.disabled = false; });
+    }
+    if ($('cpExportBrand')) { $('cpExportBrand').onclick = function () { exportCsv(true, this); }; $('cpExportAll').onclick = function () { exportCsv(false, this); }; }
+    if ($('cpNew')) $('cpNew').onclick = function () { openCreator(null); };
+    $('cpq').oninput = function () { q = this.value.trim().toLowerCase(); draw(); };
+
+    function due(r) { return r.next_follow_up_on && r.next_follow_up_on <= cpToday(); }
+    function shown() {
+      return rows.filter(function (r) {
+        if (filter === 'due' && !due(r)) return false;
+        if (filter !== 'all' && filter !== 'due' && r.status !== filter) return false;
+        if (!q) return true;
+        return [r.name, r.username, r.instagram_handle, r.tiktok_handle, r.facebook_handle, r.youtube_handle].some(function (x) { return x && String(x).toLowerCase().indexOf(q.replace(/^@/, '')) >= 0; });
+      });
+    }
+    function chips() {
+      var n = {}; rows.forEach(function (r) { n[r.status] = (n[r.status] || 0) + 1; });
+      var dueN = rows.filter(due).length;
+      $('cpchips').innerHTML = '<button class="chip" data-f="all" aria-pressed="' + (filter === 'all' && !archived) + '">All (' + (archived ? '…' : rows.length) + ')</button>' +
+        CP_STATUS.map(function (s) { return '<button class="chip" data-f="' + s[0] + '" aria-pressed="' + (filter === s[0] && !archived) + '">' + esc(s[1]) + ' (' + (n[s[0]] || 0) + ')</button>'; }).join('') +
+        '<button class="chip" data-f="due" aria-pressed="' + (filter === 'due' && !archived) + '">Follow-up due (' + dueN + ')</button>' +
+        '<button class="chip" data-f="archived" aria-pressed="' + archived + '">Archived</button>';
+    }
+    function handles(r) {
+      return CP_PLAT.map(function (p) {
+        var h = r[p[0] + '_handle'], f = r[p[0] + '_followers'];
+        if (!h && f === null) return '';
+        return '<div style="white-space:nowrap">' + esc(p[1]) + ': ' + (h ? '<a href="' + esc(p[2] + h) + '" target="_blank" rel="noopener">@' + esc(h) + '</a>' : '<span class="muted">no handle</span>') + (f !== null ? ' <b>' + cpShort(f) + '</b>' : '') + '</div>';
+      }).join('') || '<span class="muted">none</span>';
+    }
+    function draw() {
+      chips();
+      var list = shown();
+      $('cpres').innerHTML = list.length ? '<div class="card"><div class="muted" style="margin-bottom:8px">' + list.length + ' creator' + (list.length === 1 ? '' : 's') + (canAct() ? ' · click a row to edit' : '') + '</div><div class="tablewrap"><table><tr><th>Creator</th><th>Status</th><th>Platforms and followers</th><th>Range</th><th>Niche</th><th>Area</th><th>Past brands</th><th>Contact</th><th>Brands OK</th></tr>' +
+        list.map(function (r) {
+          var nm = '<b dir="auto">' + esc(r.name || (r.username ? '@' + r.username : '') || '@' + (r.instagram_handle || r.tiktok_handle || r.facebook_handle || r.youtube_handle)) + '</b>' +
+            (r.member_id ? '<div class="muted">@' + esc(r.username || '') + ' · member' + (r.posts !== null ? ' · ' + r.posts + ' posts · ' + r.followers_here + ' followers here' : '') + '</div>' : '<div class="muted">not signed up yet</div>');
+          var contact = (r.last_contact_on ? 'Last: ' + esc(dayLabel(r.last_contact_on)) + ' (' + r.contacts + ')' : '<span class="muted">never</span>') +
+            (r.next_follow_up_on ? '<div' + (due(r) ? ' style="color:var(--bad);font-weight:700"' : '') + '>Next: ' + esc(dayLabel(r.next_follow_up_on)) + '</div>' : '');
+          return '<tr data-id="' + esc(r.id) + '" style="cursor:' + (canAct() ? 'pointer' : 'default') + '"><td>' + nm + '</td><td>' + esc(cpLabel(CP_STATUS, r.status)) + '</td><td>' + handles(r) +
+            (r.followers_checked_on ? '<div class="muted">checked ' + esc(dayLabel(r.followers_checked_on)) + '</div>' : '') + '</td><td>' + esc(r.biggest_range || '') + '</td><td>' +
+            esc((r.niches || []).map(function (x) { return cpLabel(CP_NICHE, x); }).join(', ')) + '</td><td>' + esc([r.area, r.governorate].filter(Boolean).join(', ')) + '</td><td dir="auto">' + esc(r.brand_work || '') + '</td><td>' + contact + '</td><td>' + esc(cpLabel(CP_SHARE, r.share_with_brands)) + '</td></tr>';
+        }).join('') + '</table></div></div>' : '<div class="card muted">' + (rows.length ? 'Nothing matches.' : archived ? 'Nothing archived.' : 'No creators yet. Add one, or they appear as soon as someone answers Yes.') + '</div>';
+    }
+    function load() {
+      return rpc('admin_creator_pipeline', { p_archived: archived }).then(function (r) { rows = r; draw(); }).catch(function (e) {
+        $('cpres').innerHTML = '<div class="card muted">' + (/admin_creator_pipeline/.test(msg(e)) ? 'The creator list appears once the latest database update (0110) is run in Supabase.' : esc(msg(e))) + '</div>';
+      });
+    }
+    $('cpchips').onclick = function (e) {
+      var c = e.target.closest('[data-f]'); if (!c) return;
+      var f = c.getAttribute('data-f');
+      if (f === 'archived') { if (archived) return; archived = true; filter = 'all'; return load(); }
+      filter = f;
+      if (archived) { archived = false; return load(); }
+      draw();
     };
-    return rpc('admin_list_creators').then(function (rows) {
-      $('cres').innerHTML = rows.length ? '<div class="card"><div class="muted" style="margin-bottom:8px">' + rows.length + ' creator' + (rows.length === 1 ? '' : 's') + '</div><div class="tablewrap"><table><tr><th>Member</th><th>Instagram</th><th>Where</th><th>Followers here</th><th>Posts</th><th>Joined</th></tr>' + rows.map(function (c) {
-        var ig = c.instagram_url ? '<a href="' + esc(c.instagram_url) + '" target="_blank" rel="noopener">' + esc(c.instagram_url.replace(/^https?:\/\/(www\.)?instagram\.com\//i, '@').replace(/\/$/, '')) + '</a>' : '<span class="muted">none</span>';
-        return '<tr><td dir="auto"><b>' + esc(who(c.username, c.display_name)) + '</b>' + (c.email ? '<div class="muted">' + esc(c.email) + '</div>' : '') + '</td><td>' + ig + '</td><td>' + esc([c.area, c.governorate].filter(Boolean).join(', ')) + '</td><td>' + c.followers + '</td><td>' + c.posts + '</td><td>' + esc(when(c.joined_at)) + '</td></tr>';
-      }).join('') + '</table></div></div>' : '<div class="card muted">No creators yet. They appear here as soon as someone answers Yes.</div>';
-    }).catch(function (e) {
-      $('cres').innerHTML = '<div class="card muted">' + (/admin_list_creators/.test(msg(e)) ? 'The Creators list appears once the latest database update (0069) is run in Supabase.' : esc(msg(e))) + '</div>';
-    });
+    $('cpres').onclick = function (e) {
+      var tr = e.target.closest('tr[data-id]'); if (!tr || e.target.closest('a') || !canAct()) return;
+      openCreator(rows.filter(function (r) { return r.id === tr.getAttribute('data-id'); })[0]);
+    };
+
+    // ---------- edit dialog ----------
+    var cur = null;
+    function getOpts() {
+      if (opts) return Promise.resolve(opts);
+      return rpc('admin_creator_options').then(function (o) {
+        opts = o;
+        $('cpBrandList').innerHTML = o.brands.map(function (b) { return '<option value="' + esc(b.name) + '">' + esc(b.name_ar || '') + '</option>'; }).join('');
+        var byGov = {}; o.areas.forEach(function (a) { (byGov[a.governorate] = byGov[a.governorate] || []).push(a); });
+        $('cpArea').innerHTML = '<option value="">' + 'Not set' + '</option>' + Object.keys(byGov).map(function (g) {
+          return '<optgroup label="' + esc(g) + '">' + byGov[g].map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + '</option>'; }).join('') + '</optgroup>'; }).join('');
+        return o;
+      });
+    }
+    $('cpStatus').innerHTML = cpOptions(CP_STATUS);
+    $('cpChannel').innerHTML = cpOptions(CP_CHANNEL, 'Not set');
+    $('cpFound').innerHTML = cpOptions(CP_FOUND, 'Not set');
+    $('cpShare').innerHTML = cpOptions(CP_SHARE);
+    $('cpKind').innerHTML = cpOptions(CP_KIND);
+    $('cpVia').innerHTML = cpOptions(CP_CHANNEL);
+    $('cpPlat').innerHTML = CP_PLAT.map(function (p) {
+      return '<label>' + esc(p[1]) + ' handle or link<input type="text" id="cp_' + p[0] + '_h" maxlength="200" placeholder="@name"></label>' +
+        '<label>' + esc(p[1]) + ' followers<input type="number" id="cp_' + p[0] + '_f" min="0" step="1" placeholder="e.g. 125000"></label>';
+    }).join('');
+    $('cpNiches').innerHTML = CP_NICHE.map(function (n) { return '<label class="cpcheck"><input type="checkbox" value="' + esc(n[0]) + '">' + esc(n[1]) + '</label>'; }).join('');
+    $('cpClose').onclick = function () { $('creator').close(); };
+
+    function fill(r) {
+      cur = r;
+      showErr($('cpErr'), '');
+      $('cpTitle').textContent = r ? (r.name || (r.username ? '@' + r.username : 'Creator')) : 'Add a creator';
+      $('cpSub').textContent = r ? (r.member_id ? 'Member @' + (r.username || '') + (r.email ? ' · ' + r.email : '') + '. Their own name, area and links come from their profile when left empty here.' : 'Not signed up yet. They join this row on their own if they sign up with the same handle.') :
+        'Add someone you found or reached out to. Paste their profile link or @handle; the same handle cannot be added twice.';
+      $('cpName').value = r && r.name || '';
+      $('cpStatus').value = r ? r.status : 'spotted';
+      $('cpArea').value = r && r.area_id || '';
+      CP_PLAT.forEach(function (p) {
+        $('cp_' + p[0] + '_h').value = r && r[p[0] + '_handle'] ? '@' + r[p[0] + '_handle'] : '';
+        var f = r ? r[p[0] + '_followers'] : null; $('cp_' + p[0] + '_f').value = f === null || f === undefined ? '' : f;
+      });
+      $('cpChecked').value = r && r.followers_checked_on || '';
+      Array.prototype.forEach.call($('cpNiches').querySelectorAll('input'), function (c) { c.checked = !!(r && (r.niches || []).indexOf(c.value) >= 0); });
+      $('cpChannel').value = r && r.best_channel || '';
+      $('cpPhone').value = r && r.contact_phone || '';
+      $('cpEmail').value = r && r.contact_email || '';
+      $('cpFound').value = r && r.found_via || '';
+      $('cpShare').value = r ? r.share_with_brands : 'unknown';
+      $('cpNext').value = r && r.next_follow_up_on || '';
+      $('cpNotes').value = r && r.notes || '';
+      $('cpArchive').hidden = !r;
+      $('cpArchive').textContent = r && r.archived_at ? 'Restore' : 'Archive';
+      $('cpMore').hidden = !r;
+      $('cpOn').value = cpToday(); $('cpOn').max = cpToday(); $('cpNote').value = ''; $('cpBrand').value = ''; $('cpYear').value = '';
+      if (r) loadDetail();
+    }
+    function loadDetail() {
+      $('cpBrands').innerHTML = $('cpContacts').innerHTML = '<p class="muted">Loading…</p>';
+      return rpc('admin_creator_detail', { p_id: cur.id }).then(function (d) {
+        $('cpBrands').innerHTML = d.brands.length ? d.brands.map(function (b) {
+          return '<div class="row" style="gap:8px;padding:3px 0"><span class="grow" dir="auto"><b>' + esc(b.brand) + '</b> · ' + esc(cpLabel(CP_KIND, b.kind)) + (b.year ? ' · ' + b.year : '') +
+            (b.brand_id ? '' : ' <span class="muted">(not in the brand list yet)</span>') + '</span><button class="btn" data-unbrand="' + esc(b.id) + '" style="padding:2px 10px">Remove</button></div>';
+        }).join('') : '<p class="muted" style="margin:0">None yet.</p>';
+        $('cpContacts').innerHTML = d.contacts.length ? '<div class="tablewrap"><table><tr><th>Date</th><th>How</th><th></th><th>Note</th><th>By</th></tr>' + d.contacts.map(function (k) {
+          return '<tr><td>' + esc(dayLabel(k.on)) + '</td><td>' + esc(cpLabel(CP_CHANNEL, k.channel)) + '</td><td>' + (k.direction === 'they_replied' ? 'They replied' : 'We reached out') + '</td><td dir="auto">' + esc(k.note || '') + '</td><td>' + esc(k.by || '') + '</td></tr>';
+        }).join('') + '</table></div>' : '<p class="muted" style="margin:6px 0 0">No contact logged yet.</p>';
+      }).catch(function (e) { showErr($('cpErr'), msg(e)); });
+    }
+    function openCreator(r) {
+      getOpts().then(function () { fill(r); $('creator').showModal(); }).catch(fail);
+    }
+    function refreshCur(id) {
+      return load().then(function () {
+        var r = rows.filter(function (x) { return x.id === id; })[0];
+        if (r) fill(r);
+      });
+    }
+    $('cpSave').onclick = function () {
+      var b = this, p = {
+        display_name: $('cpName').value, status: $('cpStatus').value, area_id: $('cpArea').value,
+        followers_checked_on: $('cpChecked').value,
+        niches: Array.prototype.filter.call($('cpNiches').querySelectorAll('input'), function (c) { return c.checked; }).map(function (c) { return c.value; }),
+        best_channel: $('cpChannel').value, contact_phone: $('cpPhone').value, contact_email: $('cpEmail').value, found_via: $('cpFound').value,
+        share_with_brands: $('cpShare').value, next_follow_up_on: $('cpNext').value, notes: $('cpNotes').value
+      };
+      var followersChanged = false;
+      CP_PLAT.forEach(function (x) {
+        p[x[0] + '_handle'] = $('cp_' + x[0] + '_h').value;
+        var f = $('cp_' + x[0] + '_f').value.replace(/[,\s]/g, '');
+        p[x[0] + '_followers'] = f;
+        var before = cur ? cur[x[0] + '_followers'] : null;
+        if (String(before === null || before === undefined ? '' : before) !== f) followersChanged = true;
+      });
+      // A changed number gets today's date unless the date was changed by hand.
+      if (followersChanged && $('cpChecked').value === (cur && cur.followers_checked_on || '')) delete p.followers_checked_on;
+      // For members, an untouched name or area keeps following their own profile instead of being copied here.
+      if (cur && cur.member_id && p.display_name === (cur.name || '')) delete p.display_name;
+      if (cur && cur.member_id && p.area_id === (cur.area_id || '')) delete p.area_id;
+      b.disabled = true; showErr($('cpErr'), '');
+      rpc('admin_save_creator', { p_id: cur ? cur.id : null, p: p }).then(function (id) {
+        return refreshCur(id).then(function () { if (!cur || cur.id !== id) $('creator').close(); });
+      }).catch(function (e) { showErr($('cpErr'), msg(e)); }).then(function () { b.disabled = false; });
+    };
+    $('cpArchive').onclick = function () {
+      if (!cur) return;
+      var b = this; b.disabled = true;
+      rpc('admin_set_creator_archived', { p_id: cur.id, p_archived: !cur.archived_at, p_reason: null }).then(function () { $('creator').close(); return load(); })
+        .catch(function (e) { showErr($('cpErr'), msg(e)); }).then(function () { b.disabled = false; });
+    };
+    $('cpAddContact').onclick = function () {
+      var b = this; b.disabled = true; showErr($('cpErr'), '');
+      rpc('admin_add_creator_contact', { p_id: cur.id, p_channel: $('cpVia').value, p_direction: $('cpDir').value, p_on: $('cpOn').value || null, p_note: $('cpNote').value })
+        .then(function () { return refreshCur(cur.id); }).catch(function (e) { showErr($('cpErr'), msg(e)); }).then(function () { b.disabled = false; });
+    };
+    $('cpAddBrand').onclick = function () {
+      var t = $('cpBrand').value.trim(), picked = (opts.brands.filter(function (x) { return x.name === t; })[0] || {}).id || null;
+      var b = this; b.disabled = true; showErr($('cpErr'), '');
+      rpc('admin_add_creator_brand', { p_id: cur.id, p_brand_text: t, p_kind: $('cpKind').value, p_year: $('cpYear').value ? Number($('cpYear').value) : null, p_brand_id: picked })
+        .then(function () { return refreshCur(cur.id); }).catch(function (e) { showErr($('cpErr'), msg(e)); }).then(function () { b.disabled = false; });
+    };
+    $('cpBrands').onclick = function (e) {
+      var x = e.target.closest('[data-unbrand]'); if (!x) return;
+      x.disabled = true;
+      rpc('admin_archive_creator_brand', { p_work_id: x.getAttribute('data-unbrand') }).then(function () { return refreshCur(cur.id); }).catch(function (e2) { showErr($('cpErr'), msg(e2)); });
+    };
+    return load();
   }
 
   function viewReferrals(v) {
@@ -2235,7 +2488,7 @@
   }
 
   // Action log
-  var ACTION_LABEL = { community_approved: 'Approved community', community_rejected: 'Rejected community', community_joined_existing: 'Added requester to existing community', community_resolved: 'Added requester to communities', community_created: 'Created community', community_edited: 'Edited community', community_hidden: 'Hid community', community_shown: 'Showed community again', community_merged: 'Merged communities', post_removed: 'Removed post', reports_dismissed: 'Dismissed reports', member_suspended: 'Suspended member', member_unsuspended: 'Lifted suspension', staff_role_set: 'Changed staff role', announcement_posted: 'Sent announcement', control_changed: 'Changed a control', member_verified: 'Verified member', member_note_added: 'Added a note on a member', order_note_added: 'Added a note on an order', order_status_forced: 'Changed an order status', member_warned: 'Warned a member', member_banned: 'Banned member', member_unbanned: 'Lifted a ban', member_deleted: 'Deleted member account', member_unverified: 'Removed verified mark', member_critic_on: 'Made a member a critic', member_critic_off: 'Removed critic status', data_exported: 'Downloaded data', data_browsed: 'Opened a table in the data browser', verification_saved: 'Saved a verification checklist', support_replied: 'Replied to a support message', support_note_added: 'Added a note on a support message', support_status_set: 'Changed a support message status', ranking_excluded: 'Kept a member out of the rankings', ranking_restored: 'Put a member back in the rankings' };
+  var ACTION_LABEL = { community_approved: 'Approved community', community_rejected: 'Rejected community', community_joined_existing: 'Added requester to existing community', community_resolved: 'Added requester to communities', community_created: 'Created community', community_edited: 'Edited community', community_hidden: 'Hid community', community_shown: 'Showed community again', community_merged: 'Merged communities', post_removed: 'Removed post', reports_dismissed: 'Dismissed reports', member_suspended: 'Suspended member', member_unsuspended: 'Lifted suspension', staff_role_set: 'Changed staff role', announcement_posted: 'Sent announcement', control_changed: 'Changed a control', member_verified: 'Verified member', member_note_added: 'Added a note on a member', order_note_added: 'Added a note on an order', order_status_forced: 'Changed an order status', member_warned: 'Warned a member', member_banned: 'Banned member', member_unbanned: 'Lifted a ban', member_deleted: 'Deleted member account', member_unverified: 'Removed verified mark', member_critic_on: 'Made a member a critic', member_critic_off: 'Removed critic status', data_exported: 'Downloaded data', data_browsed: 'Opened a table in the data browser', verification_saved: 'Saved a verification checklist', support_replied: 'Replied to a support message', support_note_added: 'Added a note on a support message', support_status_set: 'Changed a support message status', ranking_excluded: 'Kept a member out of the rankings', ranking_restored: 'Put a member back in the rankings', creator_added: 'Added a creator', creator_updated: 'Edited a creator', creator_archived: 'Archived a creator', creator_restored: 'Restored a creator' };
   function viewLog(v) {
     return rpc('admin_recent_actions', { p_limit: 200 }).then(function (rows) {
       v.innerHTML = '<h2>Action log</h2><div class="card"><div class="tablewrap"><table><tr><th>When</th><th>Who</th><th>What</th><th>Why</th></tr>' + rows.map(function (a) {
@@ -2248,7 +2501,7 @@
   // History: every change members made, with the value before and after, oldest-to-newest per record (from 0052).
   // Nothing a member deletes disappears from here: deleted messages keep their original text.
   function viewHistory(v) {
-    var TABLES = [['', 'Everything'], ['messages', 'Messages'], ['deleted_messages', 'Deleted messages'], ['posts', 'Dishes and posts'], ['comments', 'Comments'], ['profiles', 'Profiles'], ['pickup_points', 'Pickup spots'], ['reservations', 'Orders'], ['reviews', 'Reviews'], ['likes', 'Likes'], ['follows', 'Follows'], ['blocks', 'Blocks'], ['community_members', 'Community members'], ['communities', 'Communities'], ['reports', 'Reports']];
+    var TABLES = [['', 'Everything'], ['messages', 'Messages'], ['deleted_messages', 'Deleted messages'], ['posts', 'Dishes and posts'], ['comments', 'Comments'], ['profiles', 'Profiles'], ['pickup_points', 'Pickup spots'], ['reservations', 'Orders'], ['reviews', 'Reviews'], ['likes', 'Likes'], ['follows', 'Follows'], ['blocks', 'Blocks'], ['community_members', 'Community members'], ['communities', 'Communities'], ['reports', 'Reports'], ['creator_pipeline', 'Creators'], ['creator_contacts', 'Creator contacts'], ['creator_brand_work', 'Creator brand work']];
     var table = '', rowId = '', actor = '', items = [];
     var HIDE = { updated_at: 1, last_lat: 1, last_lng: 1 };
     function fields(o) { return Object.keys(o || {}).filter(function (k) { return !HIDE[k]; }); }
