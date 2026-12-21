@@ -116,3 +116,10 @@ begin
 end $$;
 reset role;
 select 'creator pipeline ok';
+do $$
+begin
+  assert public.creator_handle('https://www.facebook.com/share/14V8cQ3AGG5/') is null, 'facebook share link is not a handle';
+  assert public.creator_handle('https://www.facebook.com/eman.emmy.kitchen?mibextid=x') = 'eman.emmy.kitchen', 'facebook page handle';
+  assert public.creator_handle('https://www.facebook.com/groups/12345') is null, 'group link is not a handle';
+end $$;
+select 'creator handles ok';

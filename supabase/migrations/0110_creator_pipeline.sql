@@ -24,10 +24,13 @@ begin
   fb := substring(s from 'profile\.php\?id=([0-9]+)');
   if fb is not null then return fb; end if;
   s := regexp_replace(s, '[?#].*$', '');
+  -- Facebook share links (facebook.com/share/...) and other non-profile paths carry no username: not a handle.
+  if s ~ '^(https?://)?([a-z]+\.)?(facebook\.com|fb\.com)/(share|sharer|watch|reel|reels|groups|pages|people|p|story\.php|permalink\.php|photo|photos|videos|events|marketplace|login)(/|$)' then return null; end if;
   s := regexp_replace(s, '^(https?://)?([a-z]+\.)?(instagram\.com|tiktok\.com|facebook\.com|fb\.com|youtube\.com|youtu\.be)/', '');
   s := regexp_replace(s, '^(channel|c|user)/', '');
   s := split_part(s, '/', 1);
   s := ltrim(s, '@');
+  if s in ('share', 'sharer', 'watch', 'reel', 'reels', 'groups', 'pages', 'people', 'p', 'explore', 'accounts', 'login') then return null; end if;
   if s !~ '^[a-z0-9._-]{1,100}$' then return null; end if;
   return s;
 end;
