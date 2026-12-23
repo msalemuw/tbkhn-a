@@ -1,6 +1,6 @@
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, View } from 'react-native';
 import { KeyboardAvoidingView } from '@/components/keyboard-view';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -10,8 +10,20 @@ import { colors, fonts } from '@/constants/theme';
 import { useSession } from '@/lib/session';
 import { fetchMySupportTickets, fetchSupportThread, sendSupport, type SupportMessage, type SupportTicket } from '@/lib/support';
 import { Pressable } from '@/components/pressable';
+import { WHATSAPP_DISPLAY, WHATSAPP_URL } from '@/lib/contact';
 
 const STATUS: Record<SupportTicket['status'], string> = { open: 'We’re looking at it', pending: 'We replied', closed: 'Closed' };
+
+// The fastest way to reach us: opens WhatsApp (or its web page) with our Business number. Messages only, no calls.
+function WhatsAppCard() {
+  return (
+    <Pressable style={styles.wa} onPress={() => Linking.openURL(WHATSAPP_URL).catch(() => null)} accessibilityRole="link" accessibilityLabel="Chat with us on WhatsApp">
+      <Text style={styles.waTitle}>Chat with us on WhatsApp</Text>
+      <Text style={styles.waSub}>{`\u2066${WHATSAPP_DISPLAY}\u2069`}</Text>
+      <Text style={styles.waNote}>Messages only, no calls</Text>
+    </Pressable>
+  );
+}
 
 function dateLabel(iso: string) {
   return new Date(iso).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -44,6 +56,7 @@ export default function Support() {
     <SafeAreaView style={styles.screen}>
       <View style={styles.pad}>
         <BackHeader title="Help & support" />
+        <WhatsAppCard />
       </View>
       {tickets === null && !failed ? <ActivityIndicator style={{ marginTop: 40 }} color={colors.teal} /> : null}
       {failed ? <Text style={[formStyles.error, styles.pad]}>Check your connection and try again.</Text> : null}
@@ -100,6 +113,7 @@ function NewMessage({ signedIn, onSent, onCancel }: { signedIn: boolean; onSent:
       <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
         <ScrollView contentContainerStyle={styles.pad} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
           <BackHeader title="Help & support" onBack={onCancel} />
+          <WhatsAppCard />
           <Text style={[formStyles.sub, { marginBottom: 16 }]}>Tell us what happened and we will answer here{signedIn ? '' : ', on the email or phone you leave'}.</Text>
           <Field label="SUBJECT" required>
             <TextInput value={subject} onChangeText={setSubject} maxLength={100} placeholder="For example: I can’t sign in" placeholderTextColor={colors.faint} style={formStyles.input} accessibilityLabel="Subject" />
@@ -166,6 +180,10 @@ function Thread({ id, subject, onBack }: { id: string; subject?: string; onBack:
 }
 
 const styles = StyleSheet.create({
+  wa: { backgroundColor: colors.navy, borderRadius: 14, padding: 16, marginBottom: 16, alignItems: 'center' },
+  waTitle: { fontFamily: fonts.bold, fontSize: 16, color: colors.yellow },
+  waSub: { fontFamily: fonts.semiBold, fontSize: 15, color: colors.white, marginTop: 4 },
+  waNote: { fontFamily: fonts.regular, fontSize: 12, color: colors.lightBlue, marginTop: 2 },
   screen: { flex: 1, backgroundColor: colors.paper },
   pad: { padding: 22, paddingTop: 0 },
   multi: { minHeight: 110, textAlignVertical: 'top' },

@@ -72,7 +72,7 @@
   fetch(CFG.supabaseUrl + '/rest/v1/app_pages?slug=eq.' + slug + '&select=title_en,title_ar,body_en,body_ar', { headers: { apikey: CFG.supabaseKey } })
     .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
     .then(function (rows) { if (!rows.length) return Promise.reject(); data = rows[0]; render(); })
-    .catch(function () { document.getElementById('page').textContent = 'We couldn’t load this page. Please try again, or write to ' + CFG.contactEmail + '.'; });
+    .catch(function () { document.getElementById('page').textContent = 'We couldn’t load this page. Please try again, or message us on WhatsApp ' + ((CFG.contactWhatsapp || {}).display || '+20 112 607 0112') + '.'; });
 })();
 </script>
 </body>

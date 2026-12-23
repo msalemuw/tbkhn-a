@@ -25,7 +25,7 @@ export async function deleteMyAccount(userId: string): Promise<string | null> {
   if (error) {
     if (error.message.includes('open orders')) return 'You still have an open order. Finish or cancel it first, then try again.';
     if (error.message.includes('last owner')) return 'You are the only owner of the admin panel. Add another owner first, then try again.';
-    return 'Check your connection and try again. If it keeps failing, write to help@tabkheen-a.com.';
+    return 'Check your connection and try again. If it keeps failing, message us on WhatsApp +20 112 607 0112.';
   }
   await supabase.auth.signOut();
   return null;
