@@ -50,6 +50,12 @@
   .popback { position:fixed; inset:0; z-index:59; }
   .pop { position:fixed; z-index:60; width:280px; max-height:72vh; overflow:hidden; display:flex; flex-direction:column; background:var(--white); border:1.5px solid var(--blue); border-radius:14px; padding:12px; box-shadow:0 10px 30px rgba(40,48,58,.25); }
   table.mt td { white-space:nowrap; }
+  /* The tick box and the name stay in view while the rest of the row scrolls sideways. */
+  table.mt .stkc, table.mt .stkn { position:sticky; background:var(--white); z-index:2; }
+  table.mt .stkc { left:0; width:38px; min-width:38px; }
+  table.mt .stkn { left:0; box-shadow:2px 0 0 var(--line); max-width:220px; overflow:hidden; text-overflow:ellipsis; }
+  table.mt.hasck .stkn { left:38px; }
+  table.mt th.stkc, table.mt th.stkn { z-index:3; }
   .poplist { overflow:auto; max-height:260px; margin-top:4px; }
   .popitem { display:flex; gap:8px; align-items:center; padding:3px 2px; cursor:pointer; }
   .popitem span:nth-child(2) { flex:1; word-break:break-all; }
@@ -1347,7 +1353,7 @@
   var STAGE_HELP = ['signed in with Google or Apple but did not save a username', 'photo, name and username saved, required details not yet', 'required details saved (the account is complete), optional extras not yet', 'optional extras saved or skipped'];
   // Members: everyone who signed up (newest first), search, verify, suspend, download
   function viewMembers(v) {
-    var PAGE = 50, items = [], q = '', all = [], total = 0, listErr = '', stages = null, testers = {}, critics = {}, picked = {}, fil = { who: 'all' };
+    var PAGE = 50, items = [], q = '', all = [], total = 0, listErr = '', stages = null, testers = {}, critics = {}, creatorOf = {}, picked = {}, fil = { who: 'all' };
     v.innerHTML = '<div class="row"><h2 class="grow">Members</h2>' + (role === 'owner' ? '<button class="btn" id="exportMembers">Download all members (CSV)</button>' : '') + '</div>' +
       '<div class="card"><div class="row"><input type="text" id="mq" placeholder="Username, name, phone or email" autocomplete="off"><button class="btn strong" id="mgo">Search</button></div><div id="mres"></div></div>';
     // Excel-style filters: every column header opens a list of its values to tick, with sort. They work on the full list,
@@ -1368,6 +1374,7 @@
       ['ver', 'Verified', function (m) { return m.verified_at ? 'Yes' : 'No'; }],
       ['acct', 'Account', function (m) { return m.banned_at ? 'Banned' : m.suspended_at ? 'Suspended' : 'Active'; }],
       ['tester', 'Tester', function (m) { return testers[m.id] ? 'Tester' : 'Real'; }],
+      ['creator', 'Creator', function (m) { return creatorOf[m.id] ? 'Creator' : 'No'; }],
       ['posts', 'Posts', function (m) { return String(m.posts || 0); }],
       ['orders', 'Orders', function (m) { return String(m.orders || 0); }],
       ['reports', 'Open reports', function (m) { return String(m.open_reports || 0); }]
@@ -1437,8 +1444,8 @@
     }
     function cells(m, i, list) {
       var phone = m.whatsapp || m.phone || '';
-      return '<td dir="auto"><b>' + esc((m.display_name || '').trim() || '') + (!(m.display_name || '').trim() ? '<span class="muted">No name yet</span>' : '') + '</b>' +
-          (m.warnings ? ' <span class="tag">' + m.warnings + ' WARNING' + (m.warnings === 1 ? '' : 'S') + '</span>' : '') + (m.staff_role ? ' <span class="tag">' + esc(m.staff_role.toUpperCase()) + '</span>' : '') + '</td>' +
+      return '<td class="stkn" dir="auto"><b>' + esc((m.display_name || '').trim() || '') + (!(m.display_name || '').trim() ? '<span class="muted">No name yet</span>' : '') + '</b>' +
+          (m.warnings ? ' <span class="tag">' + m.warnings + ' WARNING' + (m.warnings === 1 ? '' : 'S') + '</span>' : '') + (m.staff_role ? ' <span class="tag">' + esc(m.staff_role.toUpperCase()) + '</span>' : '') + (creatorOf[m.id] ? ' <span class="tag" title="In the Creators list">CREATOR</span>' : '') + '</td>' +
         '<td dir="auto">' + esc(m.username ? '@' + m.username : '') + '</td>' +
         '<td><span class="tag" title="' + esc(STAGE_HELP[stageOf(m)] || '') + '">' + esc((STAGES[stageOf(m)] || '').toUpperCase()) + '</span></td>' +
         '<td>' + esc(m.email || '') + '</td>' +
@@ -1448,9 +1455,10 @@
         '<td>' + (m.verified_at ? '<span class="tag">VERIFIED</span>' : '') + (critics[m.id] ? ' <span class="tag" title="Approved food critic">CRITIC</span>' : '') + '</td>' +
         '<td>' + (m.banned_at ? '<span class="tag">BANNED</span>' : m.suspended_at ? '<span class="tag">SUSPENDED</span>' : 'Active') + '</td>' +
         '<td>' + (testers[m.id] ? '<span class="tag" title="Left out of ad and sign-up reports">TESTER</span>' : '') + '</td>' +
+        '<td>' + (creatorOf[m.id] ? '<span class="tag" title="In the Creators list">CREATOR</span>' : '') + '</td>' +
         '<td>' + (m.posts || 0) + '</td><td>' + (m.orders || 0) + '</td><td>' + (m.open_reports || 0) + '</td>' +
         '<td>' + (m.id === me ? '' : '<button class="btn" data-verify="' + i + '">' + (m.verified_at ? 'Remove tick' : 'Verify') + '</button> ' + (canAct() ? '<button class="btn" data-critic="' + i + '">' + (critics[m.id] ? 'Remove critic' : 'Make critic') + '</button> ' : '') +
-          (canAct() ? '<button class="btn" data-addcreator="' + i + '">Add as creator</button> ' : '') +
+          (canAct() ? '<button class="btn" data-addcreator="' + i + '">' + (creatorOf[m.id] ? 'Open creator' : 'Add as creator') + '</button> ' : '') +
           (canAct() && !m.staff_role && !m.banned_at ? (m.suspended_at ? '<button class="btn" data-lift="' + i + '">Lift suspension</button>' : '<button class="btn danger" data-susp="' + i + '">Suspend…</button>') : '')) +
           ' <button class="btn" data-manage="' + i + '">Manage…' + (m.notes ? ' (' + m.notes + ' note' + (m.notes === 1 ? '' : 's') + ')' : '') + '</button></td>';
     }
@@ -1466,11 +1474,11 @@
         '<button class="btn" id="mtest"' + (nPicked ? '' : ' disabled') + '>Mark ' + nPicked + ' as testers</button><button class="btn" id="muntest"' + (nPicked ? '' : ' disabled') + '>Remove tester mark</button></div>' : '';
       var th = COLS.map(function (c) {
         var on = !!colf[c[0]], sorted = sortKey === c[0];
-        return '<th><button class="hbtn' + (on ? ' on' : '') + '" data-h="' + c[0] + '" title="Filter or sort ' + esc(c[1].toLowerCase()) + '">' + esc(c[1]) + (sorted ? (sortDir === 'desc' ? ' ▼' : ' ▲') : '') + ' <span aria-hidden="true">' + (on ? '⧩' : '▾') + '</span></button></th>';
+        return '<th' + (c[0] === 'name' ? ' class="stkn"' : '') + '><button class="hbtn' + (on ? ' on' : '') + '" data-h="' + c[0] + '" title="Filter or sort ' + esc(c[1].toLowerCase()) + '">' + esc(c[1]) + (sorted ? (sortDir === 'desc' ? ' ▼' : ' ▲') : '') + ' <span aria-hidden="true">' + (on ? '⧩' : '▾') + '</span></button></th>';
       }).join('');
       $('mres').innerHTML = head + tools + (!list.length ? (q || local() ? '<p class="muted">No members match.</p>' : '') :
-        '<div class="tablewrap"><table class="mt"><tr>' + (canAct() ? '<th><input type="checkbox" id="mall" aria-label="Tick everyone shown"' + (list.length && list.every(function (m) { return picked[m.id]; }) ? ' checked' : '') + '></th>' : '') + th + '<th></th></tr>' + list.map(function (m, i) {
-          return '<tr>' + (canAct() ? '<td><input type="checkbox" data-pick="' + i + '" aria-label="Tick"' + (picked[m.id] ? ' checked' : '') + '></td>' : '') + cells(m, i, list) + '</tr>';
+        '<div class="tablewrap"><table class="mt' + (canAct() ? ' hasck' : '') + '"><tr>' + (canAct() ? '<th class="stkc"><input type="checkbox" id="mall" aria-label="Tick everyone shown"' + (list.length && list.every(function (m) { return picked[m.id]; }) ? ' checked' : '') + '></th>' : '') + th + '<th></th></tr>' + list.map(function (m, i) {
+          return '<tr>' + (canAct() ? '<td class="stkc"><input type="checkbox" data-pick="' + i + '" aria-label="Tick"' + (picked[m.id] ? ' checked' : '') + '></td>' : '') + cells(m, i, list) + '</tr>';
         }).join('') + '</table></div>') +
         (!q && !local() && all.length < total ? '<div class="row" style="margin-top:10px"><button class="btn" id="mmore">Show more</button></div>' : '') + popHtml();
     }
@@ -1493,10 +1501,15 @@
     }
     $('mgo').onclick = search;
     $('mq').onkeydown = function (e) { if (e.key === 'Enter') search(); };
+    function loadCreators() {
+      // Which members are already in the Creators list (owner and moderators; without it the mark is simply not shown).
+      if (!canAct()) return Promise.resolve();
+      return rpc('admin_creator_pipeline', { p_archived: false }).then(function (r) { creatorOf = {}; r.forEach(function (x) { if (x.member_id) creatorOf[x.member_id] = x.id; }); draw(); }).catch(function () {});
+    }
     function loadCritics() {
       return rpc('admin_critic_ids').then(function (r) { critics = {}; r.forEach(function (x) { critics[x && x.admin_critic_ids ? x.admin_critic_ids : x] = true; }); draw(); }).catch(function () {});
     }
-    draw(); loadList(0).then(loadTesters).then(loadCritics);
+    draw(); loadList(0).then(loadTesters).then(loadCritics).then(loadCreators);
     var ex = $('exportMembers');
     if (ex) ex.onclick = function () {
       ex.disabled = true;
