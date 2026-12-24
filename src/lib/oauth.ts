@@ -26,7 +26,10 @@ const FAILED = t('We couldn’t sign you in. Check your connection and try again
 // Logged on the same step as the tap, with the same `result` prop as the server check below, so counts of taps with no result can be split.
 function logStopped(method: OAuthMethod, started: number, result: 'cancelled' | 'error', stage: string, e?: unknown) {
   const code = (e as { code?: unknown } | undefined)?.code;
-  logFunnel('signup_method_chosen', { method, result, stage }, { latencyMs: Date.now() - started, errorCode: result === 'error' ? String(code ?? 'unknown') : undefined });
+  // The words of the native error (cut short, no personal data) so a failure code can be told apart from a config problem.
+  const raw = (e as { message?: unknown } | undefined)?.message;
+  const detail = result === 'error' && typeof raw === 'string' ? raw.slice(0, 200) : undefined;
+  logFunnel('signup_method_chosen', { method, result, stage, ...(detail ? { detail } : {}) }, { latencyMs: Date.now() - started, errorCode: result === 'error' ? String(code ?? 'unknown') : undefined });
 }
 
 async function finish(method: OAuthMethod, started: number, token: string, nonce?: string, fullName?: string): Promise<OAuthResult> {
