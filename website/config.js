@@ -13,6 +13,8 @@ window.TABKHEEN = {
   metaPixelId: '4494722924136714',
   // Shown at the bottom of the page. Use the domain address once Cloudflare Email Routing forwards it.
   contactEmail: 'help@tabkheen-a.com',
+  // WhatsApp Business number, messages only (no calls). Shown first wherever we say how to reach us.
+  contactWhatsapp: { display: '+20 112 607 0112', link: 'https://wa.me/201126070112' },
   // Social media links shown at the bottom of the page (full https:// links). Empty ones are hidden.
   social: {
     instagram: 'https://www.instagram.com/tabkheen.a',

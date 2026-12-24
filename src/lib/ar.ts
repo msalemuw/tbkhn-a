@@ -752,7 +752,9 @@ export const ar: Record<string, string> = {
   'Want to cook?': 'عايز تطبخ؟',
 
   // Messages from the app's own logic (sign-up, orders, chat, blocking, posting, notifications)
-  'Check your connection and try again. If it keeps failing, write to help@tabkheen-a.com.': 'اتأكد من النت وجرّب تاني. لو المشكلة فضلت، اكتبلنا على help@tabkheen-a.com.',
+  'Check your connection and try again. If it keeps failing, message us on WhatsApp +20 112 607 0112.': 'اتأكد من النت وجرّب تاني. لو المشكلة فضلت، ابعتلنا واتساب على \u2066+20 112 607 0112\u2069.',
+  'Chat with us on WhatsApp': 'كلمنا على واتساب',
+  'Messages only, no calls': 'رسائل بس، من غير مكالمات',
   'You are the only owner of the admin panel. Add another owner first, then try again.': 'إنت المالك الوحيد للوحة الإدارة. ضيف مالك تاني الأول وبعدين جرّب تاني.',
   'You still have an open order. Finish or cancel it first, then try again.': 'لسه عندك طلب مفتوح. خلّصه أو الغيه الأول وبعدين جرّب تاني.',
   'Back soon': 'راجعين قريب',

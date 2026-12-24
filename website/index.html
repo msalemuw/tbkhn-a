@@ -411,7 +411,7 @@
 </div>
 <footer>
   <div id="social" hidden><p data-t="follow"></p><div class="icons" id="socialIcons"></div></div>
-  <a href="privacy.html" id="privacyLink" data-t="privacy"></a> · <span data-t="contact"></span> <a id="contactEmail"></a>
+  <a href="privacy.html" id="privacyLink" data-t="privacy"></a> · <span data-t="contact"></span> <a id="contactWhatsapp" target="_blank" rel="noopener"></a> · <a id="contactEmail"></a>
 </footer>
 
 <script>
@@ -577,6 +577,11 @@ secAboutYou: 'عنك (اختياري)', aboutShared: 'كل ده اختياري. 
 
   // Footer: contact email and the social links filled in config.js (empty ones are left out).
   var email = CFG.contactEmail || 'help@tabkheen-a.com';
+  var wa = CFG.contactWhatsapp || { display: '+20 112 607 0112', link: 'https://wa.me/201126070112' };
+  var waEl = document.getElementById('contactWhatsapp');
+  waEl.href = wa.link;
+  waEl.textContent = 'WhatsApp ' + wa.display;
+  waEl.setAttribute('dir', 'ltr');
   document.getElementById('contactEmail').href = 'mailto:' + email;
   document.getElementById('contactEmail').textContent = email;
   // Social media buttons: an icon per account filled in config.js (empty ones are left out).
