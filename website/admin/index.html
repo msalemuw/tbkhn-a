@@ -1353,7 +1353,7 @@
   var STAGE_HELP = ['signed in with Google or Apple but did not save a username', 'photo, name and username saved, required details not yet', 'required details saved (the account is complete), optional extras not yet', 'optional extras saved or skipped'];
   // Members: everyone who signed up (newest first), search, verify, suspend, download
   function viewMembers(v) {
-    var PAGE = 50, items = [], q = '', all = [], total = 0, listErr = '', stages = null, testers = {}, critics = {}, creatorOf = {}, picked = {}, fil = { who: 'all' };
+    var PAGE = 50, items = [], q = '', all = [], total = 0, listErr = '', stages = null, testers = {}, critics = {}, creatorOf = {}, addNote = '', picked = {}, fil = { who: 'all' };
     v.innerHTML = '<div class="row"><h2 class="grow">Members</h2>' + (role === 'owner' ? '<button class="btn" id="exportMembers">Download all members (CSV)</button>' : '') + '</div>' +
       '<div class="card"><div class="row"><input type="text" id="mq" placeholder="Username, name, phone or email" autocomplete="off"><button class="btn strong" id="mgo">Search</button></div><div id="mres"></div></div>';
     // Excel-style filters: every column header opens a list of its values to tick, with sort. They work on the full list,
@@ -1471,7 +1471,8 @@
         (stages ? '<p class="muted" style="margin-top:-6px">' + STAGES.map(function (n, k) { return '<span title="' + esc(STAGE_HELP[k]) + '"><b>' + (stages[k] || 0) + '</b> ' + esc(n.toLowerCase()) + '</span>'; }).join(' · ') + '</p>' : '');
       var nPicked = pickedIds().length, nTesters = Object.keys(testers).length;
       var tools = canAct() ? '<div class="row" style="margin:6px 0 10px;gap:8px"><span class="muted grow"><b>' + nTesters + '</b> marked as testers (left out of ad and sign-up reports). Tick people in the table, then:</span>' +
-        '<button class="btn" id="mtest"' + (nPicked ? '' : ' disabled') + '>Mark ' + nPicked + ' as testers</button><button class="btn" id="muntest"' + (nPicked ? '' : ' disabled') + '>Remove tester mark</button></div>' : '';
+        '<button class="btn" id="mtest"' + (nPicked ? '' : ' disabled') + '>Mark ' + nPicked + ' as testers</button><button class="btn" id="muntest"' + (nPicked ? '' : ' disabled') + '>Remove tester mark</button>' +
+        '<button class="btn strong" id="mcreators"' + (nPicked ? '' : ' disabled') + '>Add ' + nPicked + ' as creators</button></div>' + (addNote ? '<p class="muted" style="margin:-4px 0 8px"><b>' + esc(addNote) + '</b></p>' : '') : '';
       var th = COLS.map(function (c) {
         var on = !!colf[c[0]], sorted = sortKey === c[0];
         return '<th' + (c[0] === 'name' ? ' class="stkn"' : '') + '><button class="hbtn' + (on ? ' on' : '') + '" data-h="' + c[0] + '" title="Filter or sort ' + esc(c[1].toLowerCase()) + '">' + esc(c[1]) + (sorted ? (sortDir === 'desc' ? ' ▼' : ' ▲') : '') + ' <span aria-hidden="true">' + (on ? '⧩' : '▾') + '</span></button></th>';
@@ -1515,6 +1516,17 @@
       ex.disabled = true;
       rpc('admin_export_members').then(function (rows) { downloadCsv('tabkheen-members', rows); }).catch(fail).then(function () { ex.disabled = false; });
     };
+    // Tick members in the table, then add them all to Creators in one go; the list stays where it is.
+    function addPickedAsCreators() {
+      var ids = pickedIds().filter(function (id) { return !creatorOf[id]; }), done = 0, skipped = pickedIds().length - ids.length;
+      if (!ids.length) { addNote = 'They are all in Creators already.'; draw(); return; }
+      var b = $('mcreators'); if (b) b.disabled = true;
+      ids.reduce(function (chain, id) {
+        return chain.then(function () { return rpc('admin_add_member_as_creator', { p_member: id }).then(function (cid) { creatorOf[id] = cid; done++; }); });
+      }, Promise.resolve()).then(function () {
+        picked = {}; addNote = done + ' added to Creators' + (skipped ? ' (' + skipped + ' already in)' : '') + '.'; draw();
+      }).catch(function (er) { picked = {}; addNote = done + ' added before an error.'; draw(); fail(er); });
+    }
     function setTesters(value) {
       var ids = pickedIds();
       if (!ids.length) return;
@@ -1556,11 +1568,19 @@
       if (e.target.closest('#mpclear')) { delete colf[pop]; applyFilters(); return; }
       if (e.target.closest('#mclear')) { colf = {}; sortKey = ''; pop = ''; applyFilters(); return; }
       if (e.target.closest('#mreal')) { colf.tester = { Real: true }; applyFilters(); return; }
+      if (e.target.closest('#mcreators')) { addPickedAsCreators(); return; }
       if (e.target.closest('#mtest')) { setTesters(true); return; }
       if (e.target.closest('#muntest')) { setTesters(false); return; }
       if (e.target.closest('#mmore')) { loadList(all.length); return; }
       var ac = e.target.closest('[data-addcreator]');
-      if (ac) { var mm = list[ac.getAttribute('data-addcreator')]; ac.disabled = true; rpc('admin_add_member_as_creator', { p_member: mm.id }).then(function (id) { cpOpenId = id; open('creators'); }).catch(function (er) { ac.disabled = false; fail(er); }); return; }
+      if (ac) {
+        var mm = list[ac.getAttribute('data-addcreator')];
+        // Already a creator: this button is the optional shortcut to their creator details. Otherwise add them right here and stay on the list.
+        if (creatorOf[mm.id]) { cpOpenId = creatorOf[mm.id]; open('creators'); return; }
+        ac.disabled = true;
+        rpc('admin_add_member_as_creator', { p_member: mm.id }).then(function (id) { creatorOf[mm.id] = id; addNote = who(mm.username, mm.display_name) + ' added to Creators.'; draw(); }).catch(function (er) { ac.disabled = false; fail(er); });
+        return;
+      }
       var cr = e.target.closest('[data-critic]');
       if (cr) { var mc = list[cr.getAttribute('data-critic')]; rpc('admin_set_critic', { p_user_id: mc.id, p_critic: !critics[mc.id] }).then(loadCritics).then(search).catch(fail); return; }
       var vf = e.target.closest('[data-verify]'), li = e.target.closest('[data-lift]'), su = e.target.closest('[data-susp]'), mg = e.target.closest('[data-manage]');
@@ -2276,13 +2296,13 @@
     if ($('cpExportBrand')) { $('cpExportBrand').onclick = function () { exportCsv(true, this); }; $('cpExportAll').onclick = function () { exportCsv(false, this); }; }
     if ($('cpNew')) $('cpNew').onclick = function () { openCreator(null); };
     // Add from members: search everyone who has signed up, one click adds them with their profile links filled in.
-    var pickTimer = null, pickList = [];
+    var pickTimer = null, pickList = [], pickDirty = false;
     function drawPick(list) {
       $('cpPickRes').innerHTML = list.length ? '<div class="tablewrap"><table><tr><th>Member</th><th>Area</th><th>Links</th><th>Posts</th><th></th></tr>' + list.map(function (m, i) {
         var links = [m.instagram_url ? 'Instagram' : '', m.tiktok_url ? 'TikTok' : '', m.facebook_url ? 'Facebook' : ''].filter(Boolean).join(', ');
         return '<tr><td dir="auto"><b>@' + esc(m.username) + '</b>' + (m.display_name ? ' · ' + esc(m.display_name) : '') + (m.is_creator ? ' <span class="muted">(said creator)</span>' : '') + '</td>' +
           '<td dir="auto">' + esc(m.area || '') + '</td><td>' + esc(links || 'none') + '</td><td>' + m.posts + '</td>' +
-          '<td>' + (m.in_list ? '<button class="btn" data-pickopen="' + i + '">In the list · open</button>' : '<button class="btn strong" data-pickadd="' + i + '">Add</button>') + '</td></tr>';
+          '<td>' + (m.in_list ? '<span class="tag">IN THE LIST</span> <button class="btn" data-pickopen="' + i + '">Open</button>' : '<button class="btn strong" data-pickadd="' + i + '">Add</button>') + '</td></tr>';
       }).join('') + '</table></div>' : '<p class="muted">No member matches.</p>';
     }
     function runPick() {
@@ -2291,6 +2311,7 @@
     }
     if ($('cpFromMembers')) $('cpFromMembers').onclick = function () { $('cpPickQ').value = ''; showErr($('cpPickErr'), ''); $('cpPickRes').innerHTML = '<p class="muted">Loading…</p>'; $('cpPick').showModal(); runPick(); $('cpPickQ').focus(); };
     $('cpPickClose').onclick = function () { $('cpPick').close(); };
+    $('cpPick').addEventListener('close', function () { if (pickDirty) { pickDirty = false; load(); } });
     $('cpPickQ').oninput = function () { clearTimeout(pickTimer); pickTimer = setTimeout(runPick, 250); };
     $('cpPickRes').onclick = function (e) {
       var a = e.target.closest('[data-pickadd]'), o = e.target.closest('[data-pickopen]');
@@ -2300,8 +2321,8 @@
       if (o) { $('cpPick').close(); openCreator(rows.filter(function (r) { return r.id === m.creator_id; })[0]); return; }
       a.disabled = true; showErr($('cpPickErr'), '');
       rpc('admin_add_member_as_creator', { p_member: m.id }).then(function (id) {
-        $('cpPick').close();
-        return load().then(function () { openCreator(rows.filter(function (r) { return r.id === id; })[0]); });
+        // Stay in the picker so several members can be added in a row; the list behind refreshes when it closes.
+        m.in_list = true; m.creator_id = id; pickDirty = true; drawPick(pickList);
       }).catch(function (er) { showErr($('cpPickErr'), msg(er)); a.disabled = false; });
     };
     $('cpq').oninput = function () { q = this.value.trim().toLowerCase(); draw(); };
