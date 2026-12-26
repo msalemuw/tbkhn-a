@@ -30,7 +30,7 @@ export const ar: Record<string, string> = {
   'Delete my account': 'مسح حسابي',
   'Deleting…': 'جاري المسح…',
   'Delete your account?': 'تمسح حسابك؟',
-  'This permanently removes your profile, photos, posts, comments, messages and orders. You can’t undo it.': 'ده هيمسح بروفايلك وصورك وبوستاتك وتعليقاتك ورسايلك وطلباتك نهائيًا. مش هتقدر ترجّعهم.',
+  'Your profile, photos, posts, comments and messages leave the app right away. We erase your personal details within 90 days. You can’t undo it.': 'بروفايلك وصورك وبوستاتك وتعليقاتك ورسايلك هيختفوا من التطبيق على طول. وبنمسح بياناتك الشخصية خلال 90 يوم. مش هتقدر ترجّعهم.',
   'Keep my account': 'خلّي حسابي',
   'We couldn’t delete your account': 'معرفناش نمسح حسابك',
   Back: 'رجوع',
