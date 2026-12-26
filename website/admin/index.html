@@ -16,11 +16,20 @@
   header img { height:30px; }
   header h1 { font-size:17px; margin:0; font-weight:700; flex:1; }
   header .who { font-size:13px; color:var(--blue); }
-  main { max-width:1180px; margin:0 auto; padding:22px; }
-  nav { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:20px; }
-  nav button { border:1.5px solid var(--blue); background:var(--white); color:var(--navy); border-radius:999px; padding:8px 16px; font:inherit; font-weight:700; cursor:pointer; }
-  nav button[aria-selected="true"] { background:var(--navy); color:var(--white); border-color:var(--navy); }
-  nav .count { background:var(--yellow); color:var(--navy); border-radius:999px; padding:0 7px; font-size:12px; margin-left:6px; }
+  main { max-width:1500px; margin:0 auto; padding:22px; display:grid; grid-template-columns:200px minmax(0,1fr); gap:24px; align-items:start; }
+  nav { position:sticky; top:16px; max-height:calc(100vh - 32px); overflow-y:auto; }
+  nav .grp { font-size:11.5px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); margin:14px 0 4px; padding:0 12px; }
+  nav .grp:first-child { margin-top:0; }
+  nav button { display:flex; align-items:center; width:100%; border:0; background:none; color:var(--navy); border-radius:10px; padding:6px 12px; font:inherit; font-weight:600; text-align:left; cursor:pointer; }
+  nav button:hover { background:var(--blue); }
+  nav button[aria-current="page"] { background:var(--navy); color:var(--white); }
+  nav .count, #menuBtn .count { background:var(--yellow); color:var(--navy); border-radius:999px; padding:0 7px; font-size:12px; margin-left:auto; }
+  #menuBtn { display:none; }
+  .bulkbar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--blue); border-radius:14px; padding:10px 12px; margin:6px 0 10px; }
+  @media (max-width:900px) { .bulkbar { position:static; } }
+  :focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
+  #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:80; display:flex; gap:12px; align-items:center; width:max-content; max-width:min(640px,92vw); background:var(--white); border:2px solid var(--bad); border-radius:14px; padding:12px 14px; box-shadow:0 10px 30px rgba(40,48,58,.25); }
+  #toast .err { margin:0; }
   h2 { font-size:18px; margin:0 0 12px; }
   h3 { font-size:15px; margin:0 0 10px; }
   .card { background:var(--white); border:1.5px solid var(--line); border-radius:16px; padding:16px; margin-bottom:16px; }
@@ -49,11 +58,12 @@
   .hbtn:hover, .hbtn.on { background:var(--blue); color:var(--navy); }
   .popback { position:fixed; inset:0; z-index:59; }
   .pop { position:fixed; z-index:60; width:280px; max-height:72vh; overflow:hidden; display:flex; flex-direction:column; background:var(--white); border:1.5px solid var(--blue); border-radius:14px; padding:12px; box-shadow:0 10px 30px rgba(40,48,58,.25); }
+  .pop input[type=text] { min-width:0; }
   table.mt td { white-space:nowrap; }
   /* The tick box and the name stay in view while the rest of the row scrolls sideways. */
   table.mt .stkc, table.mt .stkn { position:sticky; background:var(--white); z-index:2; }
   table.mt .stkc { left:0; width:38px; min-width:38px; }
-  table.mt .stkn { left:0; box-shadow:2px 0 0 var(--line); max-width:220px; overflow:hidden; text-overflow:ellipsis; }
+  table.mt .stkn { left:0; box-shadow:2px 0 0 var(--line); max-width:320px; overflow:hidden; text-overflow:ellipsis; }
   table.mt.hasck .stkn { left:38px; }
   table.mt th.stkc, table.mt th.stkn { z-index:3; }
   .poplist { overflow:auto; max-height:260px; margin-top:4px; }
@@ -80,7 +90,14 @@
   .steps li { padding:4px 0 4px 18px; position:relative; }
   .steps li::before { content:""; position:absolute; left:0; top:11px; width:9px; height:9px; border-radius:50%; background:var(--teal); }
   [hidden] { display:none !important; }
-  @media (max-width:640px) { .barrow { grid-template-columns:110px 1fr 40px; } main { padding:14px; } }
+  @media (max-width:640px) { table.mt .stkn { max-width:190px; } .barrow { grid-template-columns:110px 1fr 40px; } input[type=text] { min-width:0; max-width:100%; } header h1 { font-size:15px; } header { padding:8px 14px; gap:10px; } header img { height:24px; } header .who { display:none; } }
+  @media (max-width:900px) {
+    main { display:block; padding:14px; }
+    #menuBtn { display:flex; align-items:center; gap:8px; width:100%; margin-bottom:12px; font:inherit; font-weight:700; background:var(--white); color:var(--navy); border:1.5px solid var(--blue); border-radius:12px; padding:11px 14px; cursor:pointer; }
+    nav { display:none; position:static; max-height:none; background:var(--white); border:1.5px solid var(--line); border-radius:14px; padding:12px; margin-bottom:14px; }
+    nav.open { display:block; }
+    nav button { padding:11px 12px; }
+  }
 </style>
 </head>
 <body>
@@ -99,10 +116,13 @@
 </div>
 
 <main id="app" hidden>
-  <nav id="tabs" role="tablist"></nav>
-  <div class="err" id="globalErr" hidden></div>
+  <div>
+    <button id="menuBtn" type="button" aria-expanded="false" aria-controls="tabs"></button>
+    <nav id="tabs" aria-label="Admin sections"></nav>
+  </div>
   <section id="view"></section>
 </main>
+<div id="toast" role="alert" hidden><div class="err" id="globalErr"></div><button class="btn" id="toastX" type="button">Close</button></div>
 
 <dialog id="ask">
   <h3 id="askTitle"></h3>
@@ -136,6 +156,20 @@
   <h4 style="margin:14px 0 6px">Staff notes <span class="muted" style="font-weight:400">(private, the member never sees them)</span></h4>
   <div class="row" style="gap:8px"><input type="text" id="mmNote" maxlength="1000" placeholder="Add a note" style="min-width:0;flex:1 1 220px"><button class="btn strong" id="mmAdd" type="button">Add note</button></div>
   <div id="mmNotes"></div>
+</dialog>
+
+<dialog id="bulk" style="width:min(560px,94vw)">
+  <h3 id="bkTitle"></h3>
+  <p class="muted" id="bkSub" style="margin-top:0"></p>
+  <div id="bkWho" dir="auto" style="max-height:180px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px"></div>
+  <div id="bkPlace" class="row" style="margin-top:10px"></div>
+  <textarea id="bkText" maxlength="500" style="margin-top:10px"></textarea>
+  <label id="bkSureBox" class="muted" style="display:block;margin-top:10px">Type DELETE to confirm<input type="text" id="bkSure" autocomplete="off" style="display:block;min-width:0;width:100%;margin-top:4px"></label>
+  <div class="err" id="bkErr" hidden></div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button class="btn" id="bkCancel" type="button">Cancel</button>
+    <button class="btn danger" id="bkGo" type="button"></button>
+  </div>
 </dialog>
 
 <dialog id="edit" style="width:min(520px,94vw)">
@@ -253,12 +287,12 @@
   }
   function when(iso) {
     if (!iso) return '';
-    return new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    return new Date(iso).toLocaleString('en-GB', { timeZone: 'Africa/Cairo', day: 'numeric', month: 'short', year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : 'numeric', hour: '2-digit', minute: '2-digit' });
   }
   function dayLabel(d) { var p = d.split('-'); return Number(p[2]) + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(p[1]) - 1]; }
   function who(u, n) { return u ? '@' + u : (n || 'No name yet'); }
   function canAct() { return role === 'owner' || role === 'moderator'; }
-  function showErr(el, msg) { el.textContent = msg || ''; el.hidden = !msg; }
+  function showErr(el, msg) { el.textContent = msg || ''; el.hidden = !msg; if (el.id === 'globalErr') $('toast').hidden = !msg; }
   function msg(e) { return e && (e.message || e.msg || e.error_description) || 'Something went wrong'; }
 
   // ---------- CSV (opens in Excel with Arabic names intact) ----------
@@ -282,7 +316,7 @@
 
   // ---------- a small Supabase client (same one the sign-up page uses) ----------
   var sb = (function () {
-    var KEY = 'tabkheen.admin.session', session = null;
+    var KEY = 'tabkheen.admin.session', session = null, renewing = null;
     try { session = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { session = null; }
     function save(s) { session = s; try { if (s) localStorage.setItem(KEY, JSON.stringify(s)); else localStorage.removeItem(KEY); } catch (e) { /* private mode */ } }
     function call(path, opts) {
@@ -293,13 +327,13 @@
         .then(function (r) {
           return r.text().then(function (txt) {
             var json = null; try { json = txt ? JSON.parse(txt) : null; } catch (e) { json = null; }
-            return r.ok ? { data: json, error: null } : { data: null, error: json || { message: 'http ' + r.status } };
+            return r.ok ? { data: json, error: null } : { data: null, status: r.status, error: json || { message: 'The server did not answer properly (' + r.status + '). Try again.' } };
           });
-        }, function (e) { return { data: null, error: { message: String(e) } }; });
+        }, function () { return { data: null, error: { offline: true, message: 'No connection. Check your internet and try again.' } }; });
     }
     function tokenGrant(grant, body) {
       return call('/auth/v1/token?grant_type=' + grant, { method: 'POST', body: body }).then(function (res) {
-        if (res.error || !res.data || !res.data.access_token) return { data: null, error: res.error || { message: 'no session' } };
+        if (res.error || !res.data || !res.data.access_token) return { data: null, status: res.status, error: res.error || { message: 'no session' } };
         var s = res.data; s.expires_at = s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600);
         save(s);
         return { data: s, error: null };
@@ -308,10 +342,16 @@
     function fresh() {
       if (!session) return Promise.resolve(false);
       if (session.expires_at - 60 > Date.now() / 1000) return Promise.resolve(true);
-      return tokenGrant('refresh_token', { refresh_token: session.refresh_token }).then(function (res) {
-        if (res.error) { save(null); return false; }
-        return true;
+      // Another admin window may have renewed the sign-in already: use its copy.
+      try { var other = JSON.parse(localStorage.getItem(KEY) || 'null'); if (other && other.expires_at - 60 > Date.now() / 1000) { session = other; return Promise.resolve(true); } } catch (e) { /* private mode */ }
+      // One renewal at a time, shared by every request that needs it. Only a real refusal signs you out, never a dropped connection.
+      if (!renewing) renewing = tokenGrant('refresh_token', { refresh_token: session.refresh_token }).then(function (res) {
+        renewing = null;
+        if (!res.error) return true;
+        if (res.error.offline || res.status >= 500 || res.status === 429) throw new Error(msg(res.error));
+        save(null); return false;
       });
+      return renewing;
     }
     return {
       hasSession: function () { return !!session; },
@@ -331,10 +371,10 @@
             .then(function (r) { if (!r.ok) throw new Error('The picture could not be uploaded (' + r.status + '). Try again.'); return path; });
         });
       },
-      rpc: function (fn, args) {
+      rpc: function (fn, args, page) {
         return fresh().then(function (ok) {
           if (!ok) return Promise.reject(new Error('Your sign-in expired. Please sign in again.'));
-          return call('/rest/v1/rpc/' + fn, { method: 'POST', body: args || {} });
+          return call('/rest/v1/rpc/' + fn + (page || ''), { method: 'POST', body: args || {} });
         }).then(function (res) { if (res.error) throw new Error(msg(res.error)); return res.data; });
       },
       // An Edge Function (for example the place lookup).
@@ -346,7 +386,49 @@
       }
     };
   })();
-  var rpc = sb.rpc;
+
+  // Every section asks the server through rpc(). Three rules keep sections from tripping over each other:
+  // 1. an answer that arrives after you moved to another section is dropped, so it can never draw over the new one;
+  // 2. a change already being saved is not sent twice (a double click on "Send reply" sends one reply);
+  // 3. saves are counted, so leaving a section waits until they are done (see open()).
+  var WRITES = /^admin_(add|archive|cancel|case_open|case_resolve|confirm|create_|delete|dismiss|food_approve|food_import|food_resolve|force|ledger_(adjust|record|reverse)|merge|post_|ranking_exclude$|ranking_restore|record|reject|remove|resolve|review_|save|set_|support_(note|reply|set)|update|verification_(complete|save)|warn)/;
+  var section = 0, saving = 0, inFlight = {};
+  function rpc(fn, args) {
+    var mine = section, write = WRITES.test(fn), key = fn + JSON.stringify(args || {});
+    if (write && inFlight[key]) return inFlight[key];
+    var raw = sb.rpc(fn, args), p = raw.then(function (d) {
+      if (mine !== section) return new Promise(function () {});
+      if (write) keepText();
+      return d;
+    }, function (e) {
+      if (mine !== section) return new Promise(function () {});
+      if (!sb.hasSession()) { showSignin('Your sign-in expired. Please sign in again.'); return new Promise(function () {}); }
+      throw e;
+    });
+    if (write) {
+      saving++; inFlight[key] = p;
+      var end = function () { saving--; delete inFlight[key]; };
+      raw.then(end, end);
+    }
+    return p;
+  }
+  // Downloads: the server hands out at most 1,000 rows at a time, so ask again until everything is here.
+  function rpcAll(fn, args) {
+    var out = [];
+    return rpc(fn, args).then(function next(rows) {
+      out = out.concat(rows || []);
+      if (!rows || !rows.length || rows.length % 1000) return out;
+      return sb.rpc(fn, args, '?limit=1000&offset=' + out.length).then(next);
+    });
+  }
+
+  // ---------- text you typed but did not save ----------
+  var drafts = {};
+  function eachText(f) { Array.prototype.forEach.call(document.querySelectorAll('#view textarea'), f); }
+  function keepText() { eachText(function (t) { if (t._was !== undefined) t._was = t.value; }); }
+  function unsaved() { var n = 0; eachText(function (t) { if (t._was !== undefined && t.value !== t._was && t.value.trim() && !t.hasAttribute('data-draft')) n++; }); return n > 0; }
+  document.addEventListener('focusin', function (e) { if (e.target.tagName === 'TEXTAREA' && e.target._was === undefined) e.target._was = e.target.value; });
+  window.addEventListener('beforeunload', function (e) { if (saving || unsaved() || Object.keys(drafts).length) { e.preventDefault(); e.returnValue = ''; } });
 
   // ---------- charts (plain SVG, no library) ----------
   var COLORS = { signups: '#00C2A8', orders: '#28303A', posts: '#FFC107', menu_posts: '#28303A', picked_up: '#00C2A8', cancelled: '#b3261e' };
@@ -527,40 +609,74 @@
     communities: { label: 'Communities', render: viewCommunities },
     reports: { label: 'Reports', render: viewReports },
     members: { label: 'Members', render: viewMembers },
-    areas: { label: 'Area review', render: viewAreaReview },
-    food: { label: 'Food data', render: viewFood },
+    areas: { label: 'Area review', render: viewAreaReview, only: 'act' },
+    food: { label: 'Food data', render: viewFood, only: 'act' },
     verification: { label: 'Verification', render: viewVerification },
     rankings: { label: 'Rankings', render: viewRankings },
     support: { label: 'Support', render: viewSupport },
     referrals: { label: 'Referrals', render: viewReferrals },
-    creators: { label: 'Creators', render: viewCreators },
+    creators: { label: 'Creators', render: viewCreators, only: 'act' },
     funnel: { label: 'Sign-up funnel', render: viewFunnel },
-    announce: { label: 'Announcements', render: viewAnnounce },
-    controls: { label: 'Controls', render: viewControls },
+    announce: { label: 'Announcements', render: viewAnnounce, only: 'act' },
+    controls: { label: 'Controls', render: viewControls, only: 'act' },
     legal: { label: 'Legal pages', render: viewLegal },
     staff: { label: 'Staff', render: viewStaff, only: 'owner' },
     finance: { label: 'Finance', render: viewFinance, only: 'owner' },
     data: { label: 'Data', render: viewData, only: 'owner' },
     brand: { label: 'Brand insights', render: viewBrand, only: 'owner' },
     log: { label: 'Action log', render: viewLog },
-    history: { label: 'History', render: viewHistory }
+    history: { label: 'History', render: viewHistory, only: 'act' }
   };
-  var current = 'overview', counts = {};
+  var GROUPS = [['', ['overview']], ['To do', ['communities', 'reports', 'support', 'areas', 'verification']], ['People', ['members', 'creators', 'referrals', 'rankings']],
+    ['Insights', ['funnel', 'food', 'brand', 'data']], ['Run the app', ['announce', 'controls', 'legal', 'finance', 'staff']], ['Records', ['log', 'history']]];
+  var current = 'overview', counts = {}, wanted = null;
+  function allowed(k) { var o = views[k] && views[k].only; return !!views[k] && (!o || o === role || (o === 'act' && canAct())); }
 
   function renderTabs() {
-    $('tabs').innerHTML = Object.keys(views).filter(function (k) { return !views[k].only || views[k].only === role; }).map(function (k) {
-      var n = counts[k] ? '<span class="count">' + counts[k] + '</span>' : '';
-      return '<button role="tab" data-tab="' + k + '" aria-selected="' + (k === current) + '">' + esc(views[k].label) + n + '</button>';
+    var focused = document.activeElement && document.activeElement.getAttribute('data-tab');
+    var badge = function (n) { return n ? '<span class="count">' + n + '</span>' : ''; };
+    $('tabs').innerHTML = GROUPS.map(function (g) {
+      var ks = g[1].filter(allowed); if (!ks.length) return '';
+      return (g[0] ? '<div class="grp">' + g[0] + '</div>' : '') + ks.map(function (k) {
+        return '<button type="button" data-tab="' + k + '"' + (k === current ? ' aria-current="page"' : '') + '>' + esc(views[k].label) + badge(counts[k]) + '</button>';
+      }).join('');
     }).join('');
+    var others = Object.keys(counts).reduce(function (n, k) { return n + (k !== current && allowed(k) ? Number(counts[k]) || 0 : 0); }, 0);
+    $('menuBtn').innerHTML = '<span aria-hidden="true">☰</span> ' + esc(views[current].label) + badge(others);
+    if (focused) { var f = $('tabs').querySelector('[data-tab="' + focused + '"]'); if (f) f.focus(); }
   }
+  function menu(on) { $('tabs').classList.toggle('open', on); $('menuBtn').setAttribute('aria-expanded', String(on)); }
+  $('menuBtn').onclick = function () { menu(!$('tabs').classList.contains('open')); };
+  $('toastX').onclick = function () { showErr($('globalErr'), ''); };
   $('tabs').addEventListener('click', function (e) {
     var b = e.target.closest('button[data-tab]'); if (!b) return;
     open(b.getAttribute('data-tab'));
   });
+  function hashTab() { var h = location.hash.slice(1); return allowed(h) ? h : ''; }
+  // Each section has its own address (#members), so reload, Back and bookmarks work.
+  window.addEventListener('hashchange', function () { if (role && !$('app').hidden && (hashTab() || 'overview') !== current) open(hashTab() || 'overview'); });
   function open(name) {
-    current = name; renderTabs(); showErr($('globalErr'), '');
-    var v = $('view'); v.innerHTML = '<p class="muted">Loading…</p>';
-    Promise.resolve().then(function () { return views[name].render(v); }).catch(function (e) { v.innerHTML = ''; showErr($('globalErr'), msg(e)); });
+    if (!allowed(name)) name = 'overview';
+    // A save is still on its way: let it finish, then go to the section asked for last.
+    if (saving) {
+      var first = !wanted; wanted = name;
+      if (first) (function wait() { setTimeout(function () { if (saving) return wait(); var w = wanted; wanted = null; open(w); }, 60); })();
+      return;
+    }
+    if (unsaved() && !confirm('You typed something that is not saved. Leave without saving it?')) { history.replaceState(null, '', '#' + current); return; }
+    section++; current = name; renderTabs(); menu(false); showErr($('globalErr'), '');
+    if (location.hash.slice(1) !== name) location.hash = name;
+    document.title = views[name].label + ' · tabkheen A admin';
+    Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'), function (d) { d.close(); });
+    // A brand-new box for every section, so nothing from the last one stays attached.
+    var old = $('view'), v = document.createElement('section');
+    v.id = 'view'; v.innerHTML = '<p class="muted">Loading…</p>';
+    old.parentNode.replaceChild(v, old); window.scrollTo(0, 0);
+    Promise.resolve().then(function () { return views[name].render(v); }).catch(function (e) {
+      if (!v.isConnected) return;
+      v.innerHTML = '<div class="card"><p>This section could not load.</p><button class="btn strong" id="again">Try again</button></div>';
+      $('again').onclick = function () { open(name); }; fail(e);
+    });
   }
   function fail(e) { showErr($('globalErr'), msg(e)); }
 
@@ -646,7 +762,7 @@
         var sorted = areas.slice().sort(function (a, b) { return (b.governorate === r.governorate) - (a.governorate === r.governorate) || a.name.localeCompare(b.name); });
         return '<div class="card"><div class="row"><b class="grow" dir="auto">@' + esc(r.username || '') + '</b><span class="muted">joined ' + esc(when(r.joined_at)) + '</span></div>' +
           '<div class="muted" dir="auto">Wrote: “' + esc(r.area_text) + '”' + (r.governorate ? ' · ' + esc(r.governorate) : '') + '</div>' +
-          '<div class="row" style="margin-top:8px;gap:8px"><select id="ars' + i + '" style="flex:1 1 220px;min-width:0"><option value="">Choose the area…</option>' +
+          '<div class="row" style="margin-top:8px;gap:8px"><select aria-label="Area" id="ars' + i + '" style="flex:1 1 220px;min-width:0"><option value="">Choose the area…</option>' +
           sorted.map(function (a) { return '<option value="' + esc(a.id) + '"' + (a.id === first ? ' selected' : '') + '>' + esc(a.name) + ' · ' + esc(a.governorate || '') + '</option>'; }).join('') + '</select>' +
           (canAct() ? '<button class="btn strong" data-set="' + i + '">Set area</button>' : '') + '</div></div>';
       }).join('') : '<p class="muted">Nobody needs review. Every member with an area has an area ID.</p>';
@@ -797,7 +913,7 @@
   function viewCommunities(v) {
     var reqs = [], dir = [], filter = '';
     v.innerHTML = (canAct() ? '<h2>New community</h2><div class="card"><div class="row" style="gap:8px"><input type="text" id="ncName" placeholder="Name" maxlength="80" style="min-width:0;flex:2 1 200px">' +
-      '<select id="ncKind">' + Object.keys(KIND).map(function (k) { return '<option value="' + k + '">' + esc(KIND[k]) + '</option>'; }).join('') + '</select>' +
+      '<select id="ncKind" aria-label="Kind of community">' + Object.keys(KIND).map(function (k) { return '<option value="' + k + '">' + esc(KIND[k]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="ncGov" placeholder="Governorate" list="govList" style="min-width:0;flex:1 1 140px"><datalist id="govList"></datalist>' +
       '<input type="text" id="ncArea" placeholder="Area (optional)" style="min-width:0;flex:1 1 140px"><button class="btn strong" id="ncGo">Create</button></div>' +
       '<div id="ncDup"></div><div class="err" id="ncErr" hidden></div><p class="muted" style="margin:8px 0 0">Creates an approved community right away. Type the name and any similar community shows here first, to avoid a duplicate.</p></div>' : '') +
@@ -934,7 +1050,7 @@
         pauseRow('posting_enabled', 'Posting', 'When paused, nobody can add a new post, story or “today’s menu”.', mod) +
         '<div class="card"><div class="row"><div class="grow"><b>Maintenance mode</b> <span class="tag">' + (ctl.maintenance === true ? 'ON' : 'OFF') + '</span><div class="muted">When on, the app shows the message below instead of opening. Use for a short fix or migration.</div></div>' +
         (owner ? '<button class="btn ' + (ctl.maintenance === true ? 'strong' : 'danger') + '" data-maint="1">' + (ctl.maintenance === true ? 'Turn off' : 'Turn on…') + '</button>' : '') + '</div>' +
-        '<div style="margin-top:10px"><textarea id="ctlMsg" maxlength="300" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + ' dir="auto"></textarea>' +
+        '<div style="margin-top:10px"><textarea id="ctlMsg" aria-label="Maintenance message" maxlength="300" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + ' dir="auto"></textarea>' +
         (owner ? '<div class="row" style="margin-top:8px"><button class="btn" id="ctlMsgSave">Save message</button></div>' : '') + '</div></div>' +
         '<div class="card"><b>Minimum app version</b><div class="muted">Anyone on an older version sees “please update” instead of the app. Leave empty to allow every version. The version is the one in Profile > Settings, such as 1.0.2.</div>' +
         '<div class="row" style="margin-top:8px"><input type="text" id="ctlVer" placeholder="e.g. 1.0.2" ' + (owner ? '' : 'disabled') + '>' + (owner ? '<button class="btn strong" id="ctlVerSave">Save</button>' : '') + '</div></div>' +
@@ -1161,10 +1277,10 @@
       v.innerHTML = '<h2>Legal pages</h2><p class="muted">What members read under Profile > Settings and on the Welcome screen. Changes show in the app straight away, no new version needed. Use “## ” for a heading, “- ” for a bullet, and a blank line between paragraphs. The text starts as a draft: have the lawyer review it before the stores open. Every change is written to the action log with the previous text.</p>' +
         pages.map(function (p, i) {
           return '<div class="card"><b>' + esc(NAME[p.slug] || p.slug) + '</b> <span class="muted">last changed ' + esc(when(p.updated_at)) + '</span>' +
-            '<div style="margin-top:8px"><label class="muted">Title (English)</label><input type="text" id="lgTitleEn' + i + '" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + '></div>' +
-            '<div style="margin-top:8px"><label class="muted">Text (English)</label><textarea id="lgBodyEn' + i + '" rows="14" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + '></textarea></div>' +
-            '<div style="margin-top:8px"><label class="muted">Title (Arabic)</label><input type="text" id="lgTitleAr' + i + '" dir="rtl" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + '></div>' +
-            '<div style="margin-top:8px"><label class="muted">Text (Arabic)</label><textarea id="lgBodyAr' + i + '" rows="14" dir="rtl" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + '></textarea></div>' +
+            '<div style="margin-top:8px"><label class="muted">Title (English)</label><input type="text" id="lgTitleEn' + i + '" aria-label="English title" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + '></div>' +
+            '<div style="margin-top:8px"><label class="muted">Text (English)</label><textarea id="lgBodyEn' + i + '" aria-label="English text" rows="14" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + '></textarea></div>' +
+            '<div style="margin-top:8px"><label class="muted">Title (Arabic)</label><input type="text" id="lgTitleAr' + i + '" aria-label="Arabic title" dir="rtl" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + '></div>' +
+            '<div style="margin-top:8px"><label class="muted">Text (Arabic)</label><textarea id="lgBodyAr' + i + '" aria-label="Arabic text" rows="14" dir="rtl" style="width:100%;box-sizing:border-box" ' + (owner ? '' : 'disabled') + '></textarea></div>' +
             (owner ? '<div class="row" style="margin-top:10px"><button class="btn strong" data-save="' + i + '">Save ' + esc(NAME[p.slug] || p.slug) + '</button></div>' : '') + '</div>';
         }).join('') + '<div class="err" id="lgErr" hidden></div>';
       pages.forEach(function (p, i) {
@@ -1189,7 +1305,7 @@
     function draw() {
       v.innerHTML = '<h2>Staff</h2><div class="card"><div class="tablewrap"><table><tr><th>Member</th><th>Email</th><th>Role</th><th>Added by</th><th></th></tr>' + staff.map(function (s, i) {
         return '<tr><td dir="auto"><b>' + esc(s.display_name || who(s.username)) + '</b><br><span class="muted">' + esc(s.username ? '@' + s.username : '') + '</span></td><td>' + esc(s.email || '') + '</td>' +
-          '<td>' + (s.role === 'owner' ? '<span class="tag">OWNER</span>' : '<select data-role="' + i + '">' + roleOpts(s.role) + '</select>') + '</td>' +
+          '<td>' + (s.role === 'owner' ? '<span class="tag">OWNER</span>' : '<select data-role="' + i + '" aria-label="Role">' + roleOpts(s.role) + '</select>') + '</td>' +
           '<td>' + esc(s.added_by_username ? '@' + s.added_by_username : '') + '<br><span class="muted">' + esc(when(s.created_at)) + '</span></td>' +
           '<td>' + (s.role === 'owner' ? '' : '<button class="btn danger" data-rm="' + i + '">Remove…</button>') + '</td></tr>';
       }).join('') + '</table></div></div>' +
@@ -1201,7 +1317,7 @@
       var el = $('stres'); if (!el) return;
       el.innerHTML = found.length ? '<div class="tablewrap"><table>' + found.filter(function (m) { return !m.staff_role; }).map(function (m) {
         return '<tr><td dir="auto"><b>' + esc(m.display_name || who(m.username)) + '</b> <span class="muted">' + esc(m.username ? '@' + m.username : '') + ' · ' + esc(m.email || '') + '</span></td>' +
-          '<td><select id="newrole' + esc(m.id) + '">' + roleOpts('support') + '</select></td><td><button class="btn strong" data-add="' + esc(m.id) + '">Add as staff</button></td></tr>';
+          '<td><select id="newrole' + esc(m.id) + '" aria-label="Role">' + roleOpts('support') + '</select></td><td><button class="btn strong" data-add="' + esc(m.id) + '">Add as staff</button></td></tr>';
       }).join('') + '</table></div>' : '';
     }
     function load() { return rpc('admin_list_staff').then(function (r) { staff = r; found = []; draw(); }); }
@@ -1211,12 +1327,18 @@
       if (rm) { var s = staff[rm.getAttribute('data-rm')]; if (confirm('Remove ' + who(s.username, s.display_name) + ' from staff? They lose access to this admin.')) setRole(s.user_id, null); }
       if (ad) { var id = ad.getAttribute('data-add'); setRole(id, $('newrole' + id).value); }
       if (e.target.id === 'stgo') {
-        rpc('admin_find_members', { p_query: $('stq').value.trim() }).then(function (r) { found = r; drawFound(); }).catch(function (er) { showErr($('stErr'), msg(er)); });
+        var sq = $('stq').value.trim();
+        if (!sq) return;
+        rpc('admin_find_members', { p_query: sq }).then(function (r) {
+          found = r; drawFound();
+          if (!r.some(function (m) { return !m.staff_role; })) $('stres').innerHTML = '<p class="muted">' + (r.length ? 'Already on the staff list.' : 'Nobody found. They need a tabkheen A account first.') + '</p>';
+        }).catch(function (er) { showErr($('stErr'), msg(er)); });
       }
     };
+    v.onkeydown = function (e) { if (e.key === 'Enter' && e.target.id === 'stq') $('stgo').click(); };
     v.onchange = function (e) {
       var r = e.target.getAttribute('data-role');
-      if (r !== null) { var s = staff[r]; setRole(s.user_id, e.target.value); }
+      if (r !== null) { var s = staff[r]; if (confirm('Change ' + who(s.username, s.display_name) + ' to ' + ROLE[e.target.value] + '?')) setRole(s.user_id, e.target.value); else e.target.value = s.role; }
     };
     return load();
   }
@@ -1241,7 +1363,7 @@
     }
     v.onclick = function (e) {
       var d = e.target.closest('[data-dismiss]'), r = e.target.closest('[data-remove]'), s = e.target.closest('[data-suspend]');
-      if (d) { var g = groups[d.getAttribute('data-dismiss')]; rpc('admin_dismiss_reports', { p_post_id: g.post_id, p_profile_id: g.profile_id, p_note: null }).then(load).catch(fail); }
+      if (d) { var g = groups[d.getAttribute('data-dismiss')]; ask('Dismiss ' + (g.reports === 1 ? 'this report' : 'these ' + g.reports + ' reports') + '? Nothing happens to the member or the post.', { action: 'Dismiss', optional: true }).then(function (why) { if (why !== null) return rpc('admin_dismiss_reports', { p_post_id: g.post_id, p_profile_id: g.profile_id, p_note: why || null }).then(load); }).catch(fail); }
       if (r) { var g2 = groups[r.getAttribute('data-remove')]; ask('Remove this post?', { action: 'Remove' }).then(function (why) { if (why) return rpc('admin_remove_post', { p_post_id: g2.post_id, p_reason: why }).then(load); }).catch(fail); }
       if (s) { var g3 = groups[s.getAttribute('data-suspend')]; ask('Suspend ' + who(g3.owner_username, g3.owner_name) + '?', { action: 'Suspend' }).then(function (why) { if (why) return rpc('admin_set_suspended', { p_user_id: g3.owner_id, p_suspended: true, p_reason: why }).then(load); }).catch(fail); }
     };
@@ -1302,14 +1424,14 @@
         return '<div class="card" style="margin:6px 0"><div dir="auto">' + esc(n.body) + '</div><div class="muted">' + esc(when(n.created_at)) + (n.author ? ' · by @' + esc(n.author) : '') + '</div></div>'; }).join('') : '<p class="muted">No notes yet.</p>';
     }
     function load() { return Promise.all([rpc('admin_member_history', { p_id: m.id }), rpc('admin_member_communities', { p_id: m.id }), rpc('admin_communities')]).then(function (r) { hist = r[0]; places = r[1] || []; dir = r[2] || []; draw(); }).catch(function (e) { showErr($('mmErr'), msg(e)); }); }
-    function run(fn) { showErr($('mmErr'), ''); return fn().then(function () { return refresh && refresh(); }).catch(function (e) { showErr($('mmErr'), msg(e)); }); }
-    function reload() { return rpc('admin_find_members', { p_query: m.username || m.email }).then(function (r) { var f = r.filter(function (x) { return x.id === m.id; })[0]; if (f) m = f; }); }
+    function run(fn) { showErr($('mmErr'), ''); return fn().then(function () { if (refresh) refresh(); return true; }).catch(function (e) { showErr($('mmErr'), msg(e)); return false; }); }
+    function reload() { if (!m.username && !m.email) return Promise.resolve(); return rpc('admin_find_members', { p_query: m.username || m.email }).then(function (r) { var f = r.filter(function (x) { return x.id === m.id; })[0]; if (f) m = f; }).catch(function () {}); }
     function done() { $('mmPlaces').onclick = null; $('mmPlaces').oninput = null; $('mmAdd').onclick = null; $('mmClose').onclick = null; $('mmActions').onclick = null; dlg.onclose = null; if (dlg.open) dlg.close(); }
     $('mmClose').onclick = done; dlg.onclose = done;
     $('mmNote').value = ''; showErr($('mmErr'), '');
     $('mmAdd').onclick = function () {
       var t = $('mmNote').value.trim(); if (!t) return;
-      run(function () { return rpc('admin_add_member_note', { p_id: m.id, p_body: t }); }).then(function () { $('mmNote').value = ''; return reload().then(load); });
+      run(function () { return rpc('admin_add_member_note', { p_id: m.id, p_body: t }); }).then(function (ok) { if (!ok) return; $('mmNote').value = ''; return reload().then(load); });
     };
     $('mmPlaces').oninput = function (e) {
       var f = e.target.getAttribute && e.target.getAttribute('data-flt'); if (!f) return;
@@ -1341,9 +1463,9 @@
         if (t) return run(function () { return rpc('admin_warn_member', { p_id: m.id, p_message: t }); }).then(function () { return reload().then(load); }); });
       if (a === 'ban') ask('Ban ' + name + '? They cannot sign in or act any more. You can lift the ban later.', { action: 'Ban' }).then(function (t) {
         if (t) return run(function () { return rpc('admin_set_banned', { p_id: m.id, p_banned: true, p_reason: t }); }).then(function () { return reload().then(load); }); });
-      if (a === 'unban') run(function () { return rpc('admin_set_banned', { p_id: m.id, p_banned: false, p_reason: null }); }).then(function () { return reload().then(load); });
+      if (a === 'unban' && confirm('Lift the ban on ' + name + '?')) run(function () { return rpc('admin_set_banned', { p_id: m.id, p_banned: false, p_reason: null }); }).then(function () { return reload().then(load); });
       if (a === 'delete') ask('Delete the account of ' + name + ' for good? Their profile, posts, messages and orders are removed. This cannot be undone.', { action: 'Delete account' }).then(function (t) {
-        if (t && window.confirm('Delete ' + name + ' permanently?')) return run(function () { return rpc('admin_delete_member', { p_id: m.id, p_reason: t }); }).then(function () { if (!$('mmErr').textContent) done(); }); });
+        if (t && window.confirm('Delete ' + name + ' permanently?')) return run(function () { return rpc('admin_delete_member', { p_id: m.id, p_reason: t }); }).then(function (ok) { if (ok) done(); }); });
     };
     draw(); dlg.showModal(); load();
   }
@@ -1353,7 +1475,7 @@
   var STAGE_HELP = ['signed in with Google or Apple but did not save a username', 'photo, name and username saved, required details not yet', 'required details saved (the account is complete), optional extras not yet', 'optional extras saved or skipped'];
   // Members: everyone who signed up (newest first), search, verify, suspend, download
   function viewMembers(v) {
-    var PAGE = 50, items = [], q = '', all = [], total = 0, listErr = '', stages = null, testers = {}, critics = {}, creatorOf = {}, addNote = '', picked = {}, fil = { who: 'all' };
+    var PAGE = 50, items = [], q = '', all = [], total = 0, listErr = '', stages = null, testers = {}, critics = {}, creatorOf = {}, addNote = '', picked = {}, busy = false, fil = { who: 'all' };
     v.innerHTML = '<div class="row"><h2 class="grow">Members</h2>' + (role === 'owner' ? '<button class="btn" id="exportMembers">Download all members (CSV)</button>' : '') + '</div>' +
       '<div class="card"><div class="row"><input type="text" id="mq" placeholder="Username, name, phone or email" autocomplete="off"><button class="btn strong" id="mgo">Search</button></div><div id="mres"></div></div>';
     // Excel-style filters: every column header opens a list of its values to tick, with sort. They work on the full list,
@@ -1379,7 +1501,12 @@
       ['orders', 'Orders', function (m) { return String(m.orders || 0); }],
       ['reports', 'Open reports', function (m) { return String(m.open_reports || 0); }]
     ];
-    var colf = {}, sortKey = '', sortDir = 'asc', pop = '', popQ = '', popPos = null, popAll = [];
+    var BULK_MENU = [['Tell', [['warn', 'Send a warning…'], ['note', 'Add a private note…']]], ['Place', [['join', 'Add to a community…'], ['move', 'Move to an area…']]],
+      ['Mark', [['testers', 'Mark as testers'], ['untesters', 'Remove tester mark']]],
+      ['Account', [['ban', 'Ban…'], ['lift', 'Lift suspension or ban…']]]];
+    // Names, emails and phones leave the admin with the owner only, like the full export.
+    if (role === 'owner') BULK_MENU.splice(3, 0, ['Take out', [['csv', 'Download (CSV)'], ['emails', 'Copy emails'], ['phones', 'Copy phone numbers']]]);
+    var colf = {}, sortKey = '', sortDir = 'asc', pop = '', popQ = '', popPos = null, popAll = [], tableX = 0;
     function col(k) { return COLS.filter(function (c) { return c[0] === k; })[0]; }
     function filtersOn() { return Object.keys(colf).length > 0; }
     function local() { return filtersOn() || !!sortKey; }
@@ -1411,7 +1538,7 @@
       return rpc('admin_list_signups', { p_limit: 200, p_offset: all.length }).then(function (r) { if (!r.length) return; all = all.concat(r); return loadAll(); });
     }
     function applyFilters() {
-      if (local()) { $('mres').innerHTML = '<p class="muted">Loading everyone…</p>'; return loadAll().then(draw).catch(fail); }
+      if (local()) { return loadAll().then(draw).catch(fail); }
       if (q) return search();
       draw();
     }
@@ -1471,17 +1598,36 @@
           (canAct() && !m.staff_role && !m.banned_at ? (m.suspended_at ? '<button class="btn" data-lift="' + i + '">Lift suspension</button>' : '<button class="btn danger" data-susp="' + i + '">Suspend…</button>') : '')) +
           ' <button class="btn" data-manage="' + i + '">Manage…' + (m.notes ? ' (' + m.notes + ' note' + (m.notes === 1 ? '' : 's') + ')' : '') + '</button></td>';
     }
+    // Redrawing keeps your place: sideways scroll, the open filter list and the box you were typing in.
     function draw() {
+      var tw = $('mres').querySelector('.tablewrap'), pl = $('mplist'), act = document.activeElement, sx = tw ? tw.scrollLeft : 0, sy = pl ? pl.scrollTop : 0, sel = '', caret = null;
+      if (act && $('mres').contains(act)) {
+        sel = act.id ? '#' + act.id : ['data-pick', 'data-pv', 'data-h'].reduce(function (s, a) { return s || (act.hasAttribute(a) ? '[' + a + '="' + act.getAttribute(a) + '"]' : ''); }, '');
+        if (act.type === 'text') caret = act.selectionStart;
+      }
+      paint();
+      tw = $('mres').querySelector('.tablewrap'); if (tw) { tw.scrollLeft = sx; tableX = tw.scrollLeft; }
+      if ($('mplist')) $('mplist').scrollTop = sy;
+      var back = sel && $('mres').querySelector(sel);
+      if (back) { back.focus({ preventScroll: true }); if (caret !== null) back.setSelectionRange(caret, caret); }
+    }
+    function paint() {
       var list = rows(), head = '';
       if (filtersOn() || sortKey) head = '<div class="row" style="margin:0 0 6px;gap:8px"><span class="muted grow"><b>' + list.length + '</b> of ' + total + ' members' + (filtersOn() ? ' match the filters' : '') + '. Click a column title to filter or sort it.</span>' +
         '<button class="btn" id="mreal">Real members only</button><button class="btn" id="mclear">Clear all filters</button></div>';
       else if (!q) head = listErr ? '<p class="muted">' + esc(listErr) + '</p>' :
         '<p class="muted">Everyone who signed up, newest first: ' + total + ' in all' + (all.length < total ? ', showing ' + all.length : '') + '. Click a column title to filter or sort it, or search for one person.</p>' +
         (stages ? '<p class="muted" style="margin-top:-6px">' + STAGES.map(function (n, k) { return '<span title="' + esc(STAGE_HELP[k]) + '"><b>' + (stages[k] || 0) + '</b> ' + esc(n.toLowerCase()) + '</span>'; }).join(' · ') + '</p>' : '');
-      var nPicked = pickedIds().length, nTesters = Object.keys(testers).length;
-      var tools = canAct() ? '<div class="row" style="margin:6px 0 10px;gap:8px"><span class="muted grow"><b>' + nTesters + '</b> marked as testers (left out of ad and sign-up reports). Tick people in the table, then:</span>' +
-        '<button class="btn" id="mtest"' + (nPicked ? '' : ' disabled') + '>Mark ' + nPicked + ' as testers</button><button class="btn" id="muntest"' + (nPicked ? '' : ' disabled') + '>Remove tester mark</button>' +
-        '<button class="btn strong" id="mcreators"' + (nPicked ? '' : ' disabled') + '>Add ' + nPicked + ' as creators</button></div>' + (addNote ? '<p class="muted" style="margin:-4px 0 8px"><b>' + esc(addNote) + '</b></p>' : '') : '';
+      var nPicked = pickedIds().length, nHidden = nPicked - list.filter(function (m) { return picked[m.id]; }).length, nTesters = Object.keys(testers).length;
+      var off = busy ? ' disabled' : '';
+      var tools = !canAct() ? '' : (nPicked ? '<div class="bulkbar"><span class="grow"><b>' + nPicked + ' ticked</b>' + (nHidden ? ' (' + nHidden + ' not in the list you see now)' : '') + ' <button class="btn" id="muntick" style="padding:2px 10px"' + off + '>Untick all</button></span>' +
+        '<button class="btn strong" id="mcreators"' + off + '>Add as creators</button>' +
+        '<select id="mmore" aria-label="More actions for the ticked members"' + off + '><option value="">More actions…</option>' + BULK_MENU.map(function (g) {
+          return '<optgroup label="' + g[0] + '">' + g[1].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>' +
+        '<button class="btn danger" data-bulk="suspend"' + off + '>Suspend…</button>' +
+        (role === 'owner' ? '<button class="btn danger" data-bulk="delete"' + off + '>Delete…</button>' : '') + '</div>' :
+        '<p class="muted" style="margin:6px 0 10px"><b>' + nTesters + '</b> marked as testers (left out of ad and sign-up reports). Tick people to delete, suspend, message or change them together.</p>') +
+        (addNote ? '<p role="status" style="margin:0 0 8px"><b>' + esc(addNote) + '</b></p>' : '');
       var th = COLS.map(function (c) {
         var on = !!colf[c[0]], sorted = sortKey === c[0];
         return '<th' + (c[0] === 'name' ? ' class="stkn"' : '') + '><button class="hbtn' + (on ? ' on' : '') + '" data-h="' + c[0] + '" title="Filter or sort ' + esc(c[1].toLowerCase()) + '">' + esc(c[1]) + (sorted ? (sortDir === 'desc' ? ' ▼' : ' ▲') : '') + ' <span aria-hidden="true">' + (on ? '⧩' : '▾') + '</span></button></th>';
@@ -1490,7 +1636,7 @@
         '<div class="tablewrap"><table class="mt' + (canAct() ? ' hasck' : '') + '"><tr>' + (canAct() ? '<th class="stkc"><input type="checkbox" id="mall" aria-label="Tick everyone shown"' + (list.length && list.every(function (m) { return picked[m.id]; }) ? ' checked' : '') + '></th>' : '') + th + '<th></th></tr>' + list.map(function (m, i) {
           return '<tr>' + (canAct() ? '<td class="stkc"><input type="checkbox" data-pick="' + i + '" aria-label="Tick"' + (picked[m.id] ? ' checked' : '') + '></td>' : '') + cells(m, i, list) + '</tr>';
         }).join('') + '</table></div>') +
-        (!q && !local() && all.length < total ? '<div class="row" style="margin-top:10px"><button class="btn" id="mmore">Show more</button></div>' : '') + popHtml();
+        (!q && !local() && all.length < total ? '<div class="row" style="margin-top:10px"><button class="btn" id="mshow">Show more</button></div>' : '') + popHtml();
     }
     function loadList(from, upTo) {
       return rpc('admin_list_signups', { p_limit: upTo || PAGE, p_offset: from }).then(function (r) {
@@ -1523,10 +1669,16 @@
     var ex = $('exportMembers');
     if (ex) ex.onclick = function () {
       ex.disabled = true;
-      rpc('admin_export_members').then(function (rows) { downloadCsv('tabkheen-members', rows); }).catch(fail).then(function () { ex.disabled = false; });
+      rpcAll('admin_export_members').then(function (rows) { downloadCsv('tabkheen-members', rows); }).catch(fail).then(function () { ex.disabled = false; });
     };
     // Tick members in the table, then add them all to Creators in one go; the list stays where it is.
+    // Asks first when the ticks cover many people or people the filters are hiding.
+    function sureBulk(what) {
+      var ids = pickedIds(), seen = rows().filter(function (m) { return picked[m.id]; }).length;
+      return (ids.length <= 10 && seen === ids.length) || confirm(what + ' ' + ids.length + ' people?' + (seen < ids.length ? ' ' + (ids.length - seen) + ' of them ' + (ids.length - seen === 1 ? 'is' : 'are') + ' not in the list you see now.' : ''));
+    }
     function addPickedAsCreators() {
+      if (!sureBulk('Add as creators:')) return;
       var ids = pickedIds().filter(function (id) { return !creatorOf[id]; }), done = 0, skipped = pickedIds().length - ids.length;
       if (!ids.length) { addNote = 'They are all in Creators already.'; draw(); return; }
       var b = $('mcreators'); if (b) b.disabled = true;
@@ -1534,12 +1686,83 @@
         return chain.then(function () { return rpc('admin_add_member_as_creator', { p_member: id }).then(function (cid) { creatorOf[id] = cid; done++; }); });
       }, Promise.resolve()).then(function () {
         picked = {}; addNote = done + ' added to Creators' + (skipped ? ' (' + skipped + ' already in)' : '') + '.'; draw();
-      }).catch(function (er) { picked = {}; addNote = done + ' added before an error.'; draw(); fail(er); });
+      }).catch(function (er) { ids.forEach(function (id) { if (creatorOf[id]) delete picked[id]; }); addNote = done + ' added, then an error. The rest are still ticked: try again.'; draw(); fail(er); });
     }
     function setTesters(value) {
       var ids = pickedIds();
-      if (!ids.length) return;
-      rpc('admin_set_testers', { p_ids: ids, p_value: value }).then(function () { picked = {}; return loadTesters(); }).catch(fail);
+      if (!ids.length || !sureBulk(value ? 'Mark as testers:' : 'Remove the tester mark from:')) return;
+      rpc('admin_set_testers', { p_ids: ids, p_value: value }).then(function () { picked = {}; addNote = people(ids.length) + (value ? ' marked as testers.' : ' no longer testers.'); return loadTesters(); }).catch(fail);
+    }
+    // ---------- one action for everyone who is ticked ----------
+    // Runs one member at a time through the same checked and logged functions as the single buttons. Anyone who fails stays ticked, with the reason shown.
+    var BULK = {
+      delete: { title: 'Delete', go: 'Delete for good', done: 'deleted', sub: 'Their profile, posts, messages and orders are removed. This cannot be undone.', text: 'Reason (required, kept in the log)', sure: true, staff: false, run: function (m, t) { return rpc('admin_delete_member', { p_id: m.id, p_reason: t }); } },
+      suspend: { title: 'Suspend', go: 'Suspend', done: 'suspended', sub: 'They cannot post, like or comment until you lift it.', text: 'Reason (required, kept in the log)', staff: false, skip: function (m) { return m.suspended_at || m.banned_at ? 'already suspended' : ''; }, run: function (m, t) { return rpc('admin_set_suspended', { p_user_id: m.id, p_suspended: true, p_reason: t }); } },
+      lift: { title: 'Lift the suspension or ban of', go: 'Lift', done: 'back to active', skip: function (m) { return m.suspended_at || m.banned_at ? '' : 'already active'; }, run: function (m) { return m.banned_at ? rpc('admin_set_banned', { p_id: m.id, p_banned: false, p_reason: null }) : rpc('admin_set_suspended', { p_user_id: m.id, p_suspended: false, p_reason: null }); } },
+      ban: { title: 'Ban', go: 'Ban', done: 'banned', sub: 'They cannot sign in any more. You can lift the ban later.', text: 'Reason (required, kept in the log)', staff: false, skip: function (m) { return m.banned_at ? 'already banned' : ''; }, run: function (m, t) { return rpc('admin_set_banned', { p_id: m.id, p_banned: true, p_reason: t }); } },
+      warn: { title: 'Send a warning to', go: 'Send warning', done: 'warned', sub: 'They see it as a notification and it stays on their record.', text: 'The warning they will read (3 to 500 letters)', min: 3, run: function (m, t) { return rpc('admin_warn_member', { p_id: m.id, p_message: t }); } },
+      note: { title: 'Add a private note to', go: 'Add note', done: 'got the note', me: true, sub: 'Only staff can see it.', text: 'Note', run: function (m, t) { return rpc('admin_add_member_note', { p_id: m.id, p_body: t }); } },
+      join: { title: 'Add to a community:', go: 'Add', done: 'added', me: true, place: 'Choose the community…', text: 'Reason (required, kept in the log)', min: 3, run: function (m, t, c) { return rpc('admin_set_member_community', { p_id: m.id, p_community_id: c, p_member: true, p_reason: t }); } },
+      move: { title: 'Move to an area:', go: 'Move', done: 'moved', me: true, place: 'Choose the area…', sub: 'Their profile area changes and they leave their old area community.', text: 'Reason (required, kept in the log)', min: 3, run: function (m, t, c) { return rpc('admin_set_member_place', { p_id: m.id, p_area_id: c, p_reason: t }); } }
+    };
+    function people(n) { return n + (n === 1 ? ' member' : ' members'); }
+    function bulk(what) {
+      var all2 = pickedIds().map(function (id) { return picked[id]; });
+      if (!what || !all2.length || busy) return;
+      if (what === 'testers' || what === 'untesters') { setTesters(what === 'testers'); return; }
+      if (what === 'csv') { downloadCsv('tabkheen-ticked-members', all2.map(function (m) { var o = {}; COLS.forEach(function (c) { o[c[1]] = c[2](m); }); return o; })); return; }
+      if (what === 'emails' || what === 'phones') {
+        var vals = all2.map(function (m) { return what === 'emails' ? m.email : m.whatsapp || m.phone; }).filter(Boolean);
+        if (!vals.length) { addNote = 'None of them has ' + (what === 'emails' ? 'an email.' : 'a phone number.'); draw(); return; }
+        navigator.clipboard.writeText(vals.join(', ')).then(function () { addNote = vals.length + ' ' + (vals.length === 1 ? what.slice(0, -1) : what) + ' copied.'; draw(); }, function () { fail({ message: 'Your browser did not allow copying. Use Download instead.' }); });
+        return;
+      }
+      var a = BULK[what], left = [], go = all2.filter(function (m) {
+        var why = m.id === me && !a.me ? 'this is you' : a.staff === false && m.staff_role ? 'staff' : a.skip ? a.skip(m) : '';
+        if (why) left.push(label(m) + ' (' + why + ')');
+        return !why;
+      });
+      if (!go.length) { addNote = 'Nobody to change: ' + left.join(', ') + '.'; draw(); return; }
+      bulkAsk(a, go, left, what).then(function (ans) { if (ans) bulkRun(a, go, ans, left.length); }).catch(fail);
+    }
+    function label(m) { return (m.username ? '@' + m.username : (m.display_name || '').trim() || 'No name yet') + (m.email ? ' · ' + m.email : ''); }
+    // Shows exactly who will be changed before anything happens. Resolves { text, place } or null.
+    function bulkAsk(a, go, left, what) {
+      return (a.place ? rpc('admin_communities') : Promise.resolve([])).then(function (dir) {
+        return new Promise(function (resolve) {
+          var dlg = $('bulk'), places = dir.filter(function (c) { return (c.kind === 'area') === (what === 'move'); }).map(function (c) { return { value: c.id, text: (what === 'move' ? c.governorate + ' · ' : '') + c.name }; });
+          $('bkTitle').textContent = a.title + ' ' + people(go.length) + (a.sure || !a.text ? '?' : '');
+          $('bkSub').textContent = a.sub || '';
+          $('bkWho').innerHTML = go.map(function (m) { return '<div>' + esc(label(m)) + '</div>'; }).join('') + (left.length ? '<div class="muted" style="margin-top:6px">Left out: ' + esc(left.join(', ')) + '</div>' : '');
+          $('bkPlace').innerHTML = a.place ? searchSelect('bkSel', a.place, places) : ''; $('bkPlace').hidden = !a.place;
+          $('bkText').value = ''; $('bkText').hidden = !a.text; $('bkText').placeholder = a.text || ''; $('bkText').setAttribute('aria-label', a.text || '');
+          $('bkSure').value = ''; $('bkSureBox').hidden = !a.sure;
+          $('bkGo').textContent = a.go; showErr($('bkErr'), '');
+          function done(v) { dlg.onclose = null; if (dlg.open) dlg.close(); resolve(v); }
+          $('bkPlace').oninput = function (e) { if (e.target.hasAttribute('data-flt')) filterSelect(e.target, places, a.place); };
+          $('bkCancel').onclick = function () { done(null); }; dlg.onclose = function () { if (!dlg.open) done(null); };
+          $('bkGo').onclick = function () {
+            var t = $('bkText').value.trim(), c = a.place ? $('bkSel').value : null;
+            var bad = a.place && !c ? a.place.replace('…', ' first.') : a.text && t.length < (a.min || 1) ? 'Please write at least ' + (a.min || 1) + (a.min ? ' letters.' : ' letter.') : a.sure && $('bkSure').value.trim().toUpperCase() !== 'DELETE' ? 'Type DELETE in the box to confirm.' : '';
+            if (bad) { showErr($('bkErr'), bad); return; }
+            done({ text: t, place: c });
+          };
+          dlg.showModal(); if (a.text) $('bkText').focus();
+        });
+      });
+    }
+    function bulkRun(a, go, ans, left) {
+      var ok = 0, bad = [];
+      busy = true;
+      return go.reduce(function (chain, m, i) {
+        return chain.then(function () { addNote = 'Working: ' + (i + 1) + ' of ' + go.length + '…'; draw(); return a.run(m, ans.text, ans.place); })
+          .then(function () { ok++; delete picked[m.id]; }, function (e) { bad.push(label(m) + ': ' + msg(e)); });
+      }, Promise.resolve()).then(function () {
+        busy = false; if (!bad.length) picked = {};
+        addNote = people(ok) + ' ' + a.done + '.' + (left ? ' ' + left + ' left out.' : '') + (bad.length ? ' ' + bad.length + ' not done, still ticked.' : '');
+        draw(); if (bad.length) fail({ message: bad.slice(0, 3).join(' | ') + (bad.length > 3 ? ' | and ' + (bad.length - 3) + ' more' : '') });
+        return search();
+      });
     }
     function popSelectAll(on) {
       if (!popQ) { if (on) delete colf[pop]; else colf[pop] = {}; }
@@ -1560,9 +1783,10 @@
         if (popAll.every(function (x) { return set[x[0]]; })) delete colf[pop]; else colf[pop] = set;
         applyFilters(); return;
       }
-      if (e.target.id === 'mall') { list.forEach(function (m) { picked[m.id] = e.target.checked; }); draw(); return; }
+      if (e.target.id === 'mall') { list.forEach(function (m) { picked[m.id] = e.target.checked ? m : false; }); addNote = ''; draw(); return; }
+      if (e.target.id === 'mmore') { var act = e.target.value; e.target.value = ''; bulk(act); return; }
       var pk = e.target.closest('[data-pick]');
-      if (pk) { picked[list[pk.getAttribute('data-pick')].id] = pk.checked; draw(); }
+      if (pk) { var pm = list[pk.getAttribute('data-pick')]; picked[pm.id] = pk.checked ? pm : false; addNote = ''; draw(); }
     };
     $('mres').onkeydown = function (e) {
       if (e.key === 'Escape' && pop) { pop = ''; draw(); }
@@ -1576,15 +1800,20 @@
       }
     };
     // A column list is open at a fixed spot under its title; scrolling the page closes it.
-    window.addEventListener('scroll', function (ev) { if (pop && $('mpback') && !(ev.target.closest && ev.target.closest('.pop'))) { pop = ''; draw(); } }, true);
+    window.addEventListener('scroll', function closePop(ev) {
+      if (!v.isConnected) { window.removeEventListener('scroll', closePop, true); return; }
+      if (!pop || !$('mpback')) return;
+      var t = ev.target, table = t.classList && t.classList.contains('tablewrap');
+      if (table ? Math.abs(t.scrollLeft - tableX) > 4 : (t === document && Math.abs(window.scrollY - popPos.y) > 4)) { pop = ''; draw(); }
+    }, true);
     $('mres').onclick = function (e) {
       var list = rows();
       var hb = e.target.closest('[data-h]');
       if (hb) {
         var key = hb.getAttribute('data-h'), r = hb.getBoundingClientRect();
         if (pop === key) { pop = ''; draw(); return; }
-        pop = key; popQ = ''; popPos = { top: Math.round(r.bottom + 4), left: Math.round(Math.max(8, Math.min(r.left, window.innerWidth - 290))) };
-        $('mres').innerHTML = '<p class="muted">Loading everyone…</p>'; loadAll().then(draw).catch(fail); return;
+        pop = key; popQ = ''; popPos = { y: window.scrollY, top: Math.round(Math.max(8, Math.min(r.bottom + 4, window.innerHeight - 440))), left: Math.round(Math.max(8, Math.min(r.left, window.innerWidth - 290))) };
+        hb.textContent = 'Loading…'; loadAll().then(draw).catch(fail); return;
       }
       if (e.target.closest('#mpback') || e.target.closest('#mpclose')) { pop = ''; draw(); return; }
       var sb = e.target.closest('[data-sort]');
@@ -1592,10 +1821,11 @@
       if (e.target.closest('#mpclear')) { delete colf[pop]; applyFilters(); return; }
       if (e.target.closest('#mclear')) { colf = {}; sortKey = ''; pop = ''; applyFilters(); return; }
       if (e.target.closest('#mreal')) { colf.tester = { Real: true }; applyFilters(); return; }
+      if (e.target.closest('#muntick')) { picked = {}; draw(); return; }
       if (e.target.closest('#mcreators')) { addPickedAsCreators(); return; }
-      if (e.target.closest('#mtest')) { setTesters(true); return; }
-      if (e.target.closest('#muntest')) { setTesters(false); return; }
-      if (e.target.closest('#mmore')) { loadList(all.length); return; }
+      var bk = e.target.closest('[data-bulk]');
+      if (bk) { bulk(bk.getAttribute('data-bulk')); return; }
+      if (e.target.closest('#mshow')) { loadList(all.length); return; }
       var ac = e.target.closest('[data-addcreator]');
       if (ac) {
         var mm = list[ac.getAttribute('data-addcreator')];
@@ -1606,11 +1836,11 @@
         return;
       }
       var cr = e.target.closest('[data-critic]');
-      if (cr) { var mc = list[cr.getAttribute('data-critic')]; rpc('admin_set_critic', { p_user_id: mc.id, p_critic: !critics[mc.id] }).then(loadCritics).then(search).catch(fail); return; }
+      if (cr) { var mc = list[cr.getAttribute('data-critic')]; if (!confirm((critics[mc.id] ? 'Remove the food critic mark from ' : 'Make a food critic: ') + who(mc.username, mc.display_name) + '?')) return; rpc('admin_set_critic', { p_user_id: mc.id, p_critic: !critics[mc.id] }).then(loadCritics).then(search).catch(fail); return; }
       var vf = e.target.closest('[data-verify]'), li = e.target.closest('[data-lift]'), su = e.target.closest('[data-susp]'), mg = e.target.closest('[data-manage]');
       if (mg) manageMember(list[mg.getAttribute('data-manage')], search);
-      if (vf) { var m = list[vf.getAttribute('data-verify')]; rpc('admin_set_verified', { p_user_id: m.id, p_verified: !m.verified_at }).then(search).catch(fail); }
-      if (li) { var m2 = list[li.getAttribute('data-lift')]; rpc('admin_set_suspended', { p_user_id: m2.id, p_suspended: false, p_reason: null }).then(search).catch(fail); }
+      if (vf) { var m = list[vf.getAttribute('data-verify')]; if (confirm(m.verified_at ? 'Remove the verified tick from ' + who(m.username, m.display_name) + '?' : 'Give ' + who(m.username, m.display_name) + ' the verified tick now? This skips the ID checklist in Verification.')) rpc('admin_set_verified', { p_user_id: m.id, p_verified: !m.verified_at }).then(search).catch(fail); }
+      if (li) { var m2 = list[li.getAttribute('data-lift')]; if (confirm('Lift the suspension of ' + who(m2.username, m2.display_name) + '?')) rpc('admin_set_suspended', { p_user_id: m2.id, p_suspended: false, p_reason: null }).then(search).catch(fail); }
       if (su) { var m3 = list[su.getAttribute('data-susp')]; ask('Suspend ' + who(m3.username, m3.display_name) + '?', { action: 'Suspend' }).then(function (why) { if (why) return rpc('admin_set_suspended', { p_user_id: m3.id, p_suspended: true, p_reason: why }).then(search); }).catch(fail); }
     };
   }
@@ -1636,7 +1866,7 @@
       '<div class="card"><h3 style="margin-top:0">Ledger</h3><div id="ftypes"></div><div id="fledger"><p class="muted">Loading…</p></div></div>' +
       '<div class="card"><h3 style="margin-top:0">Other entry (bank fee, correction)</h3><p class="muted">Use only when nothing above fits. A reason is required and kept in the log.</p>' +
       '<div class="row"><input type="text" id="adCash" inputmode="decimal" placeholder="Cash change (EGP, minus if money left)" style="flex:1 1 200px"><input type="text" id="adCook" inputmode="decimal" placeholder="Owed to cook change (EGP)" style="flex:1 1 200px"></div>' +
-      '<div class="row" style="margin-top:8px"><select id="adWho" style="flex:1 1 200px"></select><input type="text" id="adWhy" placeholder="Reason" style="flex:2 1 260px" maxlength="500"><button class="btn" id="adGo">Add entry</button></div></div>';
+      '<div class="row" style="margin-top:8px"><select id="adWho" aria-label="Who" style="flex:1 1 200px"></select><input type="text" id="adWhy" placeholder="Reason" style="flex:2 1 260px" maxlength="500"><button class="btn" id="adGo">Add entry</button></div></div>';
 
     function chipsDays() {
       $('fdays').innerHTML = [7, 30, 90].map(function (d) { return '<button class="chip" data-d="' + d + '" aria-pressed="' + (d === days) + '">' + d + ' days</button>'; }).join('');
@@ -1870,7 +2100,7 @@
     };
     $('fexport').onclick = function () {
       var b = $('fexport'); b.disabled = true;
-      rpc('admin_export_ledger').then(function (rows) { downloadCsv('tabkheen-ledger', rows); }).catch(fail).then(function () { b.disabled = false; });
+      rpcAll('admin_export_ledger').then(function (rows) { downloadCsv('tabkheen-ledger', rows); }).catch(fail).then(function () { b.disabled = false; });
     };
     chipsDays();
     return refreshAll();
@@ -2141,7 +2371,7 @@
     function draw() {
       $('slist').innerHTML = items.length ? items.map(function (t, i) {
         var from = t.member_id ? esc(who(t.member_username, t.member_name)) + (t.member_email ? ' <span class="muted">· ' + esc(t.member_email) + '</span>' : '') : 'Not signed in <span class="muted">· ' + esc(t.contact || '') + '</span>';
-        return '<div class="card"><div class="row"><b class="grow" dir="auto">' + esc(t.subject) + '</b><span class="tag">' + esc(SUPPORT_STATUS[t.status] || t.status) + '</span></div>' +
+        return '<div class="card"><div class="row"><b class="grow" dir="auto">' + esc(t.subject) + '</b><span class="tag">' + esc(SUPPORT_STATUS[t.status] || t.status) + '</span>' + (drafts[t.id] ? '<span class="tag">DRAFT</span>' : '') + '</div>' +
           '<div>' + from + '</div>' +
           '<div class="muted">' + esc(when(t.updated_at)) + ' · ' + t.messages + ' message' + (t.messages === 1 ? '' : 's') + ' · ' + (t.source === 'web' ? 'website' : 'app') + (t.assigned_username ? ' · @' + esc(t.assigned_username) : '') + '</div>' +
           (t.last_body ? '<div dir="auto" class="muted">“' + esc(t.last_body.length > 160 ? t.last_body.slice(0, 160) + '…' : t.last_body) + '”</div>' : '') +
@@ -2160,7 +2390,7 @@
           var label = m.sender === 'member' ? 'Member' : m.sender === 'staff' ? 'Support' + (m.staff_username ? ' @' + m.staff_username : '') : 'Private note' + (m.staff_username ? ' @' + m.staff_username : '');
           return '<li><b>' + esc(label) + '</b> <span class="muted">' + esc(when(m.created_at)) + '</span><div dir="auto" style="white-space:pre-wrap">' + esc(m.body) + '</div></li>';
         }).join('') + '</ul>' +
-          '<textarea id="sr' + i + '" maxlength="2000" placeholder="Write a reply to the member" style="margin-top:8px"></textarea>' +
+          '<textarea id="sr' + i + '" maxlength="2000" data-draft="' + esc(t.id) + '" placeholder="Write a reply to the member" style="margin-top:8px">' + esc(drafts[t.id] || '') + '</textarea>' +
           '<div class="err" id="se' + i + '" hidden></div>' +
           '<div class="row" style="margin-top:8px"><button class="btn strong" data-reply="' + i + '">Send reply</button><button class="btn" data-replyclose="' + i + '">Send and close</button><button class="btn" data-snote="' + i + '">Add private note…</button>' +
           (t.status === 'closed' ? '<button class="btn" data-set="' + i + '|open">Reopen</button>' : '<button class="btn" data-set="' + i + '|closed">Close without reply</button>') + '</div>';
@@ -2170,8 +2400,10 @@
       var body = $('sr' + i).value.trim();
       if (!body) { showErr($('se' + i), 'Write a reply first.'); return; }
       var mine = items[i].id;
-      return rpc('admin_support_reply', { p_id: mine, p_body: body, p_close: close }).then(function () { openId = mine; return load(); }).catch(function (e) { showErr($('se' + i), msg(e)); });
+      return rpc('admin_support_reply', { p_id: mine, p_body: body, p_close: close }).then(function () { delete drafts[mine]; openId = mine; return load(); }).catch(function (e) { showErr($('se' + i), msg(e)); });
     }
+    // A reply you started stays here until you send it, even if you look at another section meanwhile.
+    $('slist').oninput = function (e) { var id = e.target.getAttribute('data-draft'); if (id) { if (e.target.value.trim()) drafts[id] = e.target.value; else delete drafts[id]; } };
     $('sstate').onclick = function (e) { var c = e.target.closest('[data-state]'); if (!c) return; state = c.getAttribute('data-state'); openId = null; chips(); load(); };
     $('slist').onclick = function (e) {
       var o = e.target.closest('[data-open]'), r = e.target.closest('[data-reply]'), rc = e.target.closest('[data-replyclose]'), n = e.target.closest('[data-snote]'), st = e.target.closest('[data-set]');
@@ -2312,7 +2544,7 @@
 
     function exportCsv(brandSafe, btn) {
       btn.disabled = true;
-      rpc('admin_export_creator_pipeline', { p_brand_safe: brandSafe }).then(function (r) {
+      rpcAll('admin_export_creator_pipeline', { p_brand_safe: brandSafe }).then(function (r) {
         if (!r.length) { fail({ message: brandSafe ? 'No creator has said yes to being shared with brands yet.' : 'No creators yet.' }); return; }
         downloadCsv(brandSafe ? 'tabkheen-creators-for-brands' : 'tabkheen-creators-all', r);
       }).catch(fail).then(function () { btn.disabled = false; });
@@ -2330,19 +2562,26 @@
       }).join('') + '</table></div>' : '<p class="muted">No member matches.</p>';
     }
     function runPick() {
-      rpc('admin_creator_candidates', { p_query: $('cpPickQ').value.trim() }).then(function (r) { pickList = r; drawPick(r); })
+      var asked = $('cpPickQ').value.trim();
+      rpc('admin_creator_candidates', { p_query: asked }).then(function (r) { if (asked !== $('cpPickQ').value.trim()) return; pickList = r; drawPick(r); })
         .catch(function (e) { $('cpPickRes').innerHTML = '<p class="muted">' + (/admin_creator_candidates/.test(msg(e)) ? 'This appears once the latest database update (0112) is run in Supabase.' : esc(msg(e))) + '</p>'; });
     }
     if ($('cpFromMembers')) $('cpFromMembers').onclick = function () { $('cpPickQ').value = ''; showErr($('cpPickErr'), ''); $('cpPickRes').innerHTML = '<p class="muted">Loading…</p>'; $('cpPick').showModal(); runPick(); $('cpPickQ').focus(); };
     $('cpPickClose').onclick = function () { $('cpPick').close(); };
-    $('cpPick').addEventListener('close', function () { if (pickDirty) { pickDirty = false; load(); } });
+    $('cpPick').onclose = function () { if (pickDirty) { pickDirty = false; load(); } };
     $('cpPickQ').oninput = function () { clearTimeout(pickTimer); pickTimer = setTimeout(runPick, 250); };
     $('cpPickRes').onclick = function (e) {
       var a = e.target.closest('[data-pickadd]'), o = e.target.closest('[data-pickopen]');
       if (!a && !o) return;
       var m = pickList[Number((a || o).getAttribute(a ? 'data-pickadd' : 'data-pickopen'))];
       if (!m) return;
-      if (o) { $('cpPick').close(); openCreator(rows.filter(function (r) { return r.id === m.creator_id; })[0]); return; }
+      if (o) {
+        // Someone just added is not in the list behind yet: fetch it first.
+        var find = function () { return rows.filter(function (r) { return r.id === m.creator_id; })[0]; };
+        pickDirty = false; $('cpPick').close();
+        load().then(function () { if (find()) openCreator(find()); else fail({ message: 'This creator is archived. Open the Archived list to see them.' }); });
+        return;
+      }
       a.disabled = true; showErr($('cpPickErr'), '');
       rpc('admin_add_member_as_creator', { p_member: m.id }).then(function (id) {
         // Stay in the picker so several members can be added in a row; the list behind refreshes when it closes.
@@ -2381,10 +2620,10 @@
       $('cpres').innerHTML = list.length ? '<div class="card"><div class="muted" style="margin-bottom:8px">' + list.length + ' creator' + (list.length === 1 ? '' : 's') + (canAct() ? ' · click a row to edit' : '') + '</div><div class="tablewrap"><table><tr><th>Creator</th><th>Status</th><th>Platforms and followers</th><th>Range</th><th>Niche</th><th>Area</th><th>Past brands</th><th>Contact</th><th>Brands OK</th></tr>' +
         list.map(function (r) {
           var nm = '<b dir="auto">' + esc(r.name || (r.username ? '@' + r.username : '') || '@' + (r.instagram_handle || r.tiktok_handle || r.facebook_handle || r.youtube_handle)) + '</b>' +
-            (r.member_id ? '<div class="muted">@' + esc(r.username || '') + ' · member' + (r.posts !== null ? ' · ' + r.posts + ' posts · ' + r.followers_here + ' followers here' : '') + '</div>' : '<div class="muted">not signed up yet</div>');
+            (r.member_id ? '<div class="muted">' + (r.username ? '@' + esc(r.username) : 'no username yet') + ' · member' + (r.posts !== null ? ' · ' + r.posts + ' posts · ' + r.followers_here + ' followers here' : '') + '</div>' : '<div class="muted">not signed up yet</div>');
           var contact = (r.last_contact_on ? 'Last: ' + esc(dayLabel(r.last_contact_on)) + ' (' + r.contacts + ')' : '<span class="muted">never</span>') +
             (r.next_follow_up_on ? '<div' + (due(r) ? ' style="color:var(--bad);font-weight:700"' : '') + '>Next: ' + esc(dayLabel(r.next_follow_up_on)) + '</div>' : '');
-          return '<tr data-id="' + esc(r.id) + '" style="cursor:' + (canAct() ? 'pointer' : 'default') + '"><td>' + nm + '</td><td>' + esc(cpLabel(CP_STATUS, r.status)) + '</td><td>' + handles(r) +
+          return '<tr data-id="' + esc(r.id) + '"' + (canAct() ? ' tabindex="0"' : '') + ' style="cursor:' + (canAct() ? 'pointer' : 'default') + '"><td>' + nm + '</td><td>' + esc(cpLabel(CP_STATUS, r.status)) + '</td><td>' + handles(r) +
             (r.followers_checked_on ? '<div class="muted">checked ' + esc(dayLabel(r.followers_checked_on)) + '</div>' : '') + '</td><td>' + esc(r.biggest_range || '') + '</td><td>' +
             esc((r.niches || []).map(function (x) { return cpLabel(CP_NICHE, x); }).join(', ')) + '</td><td>' + esc([r.area, r.governorate].filter(Boolean).join(', ')) + '</td><td dir="auto">' + esc(r.brand_work || '') + '</td><td>' + contact + '</td><td>' + esc(cpLabel(CP_SHARE, r.share_with_brands)) + '</td></tr>';
         }).join('') + '</table></div></div>' : '<div class="card muted">' + (rows.length ? 'Nothing matches.' : archived ? 'Nothing archived.' : 'No creators yet. Add one, or they appear as soon as someone answers Yes.') + '</div>';
@@ -2406,6 +2645,8 @@
       var tr = e.target.closest('tr[data-id]'); if (!tr || e.target.closest('a') || !canAct()) return;
       openCreator(rows.filter(function (r) { return r.id === tr.getAttribute('data-id'); })[0]);
     };
+
+    $('cpres').onkeydown = function (e) { if (e.key === 'Enter' && e.target.matches('tr[data-id]')) e.target.click(); };
 
     // ---------- edit dialog ----------
     var cur = null;
@@ -2431,10 +2672,15 @@
         '<label>' + esc(p[1]) + ' followers<input type="number" id="cp_' + p[0] + '_f" min="0" step="1" placeholder="e.g. 125000"></label>';
     }).join('');
     $('cpNiches').innerHTML = CP_NICHE.map(function (n) { return '<label class="cpcheck"><input type="checkbox" value="' + esc(n[0]) + '">' + esc(n[1]) + '</label>'; }).join('');
-    $('cpClose').onclick = function () { $('creator').close(); };
+    // Closing with changes you did not save asks first (Close button and Escape).
+    var edited = false;
+    $('creator').oninput = function (e) { if (!e.target.closest('#cpMore')) edited = true; };
+    function mayClose() { return !edited || confirm('Close without saving your changes?'); }
+    $('cpClose').onclick = function () { if (mayClose()) $('creator').close(); };
+    $('creator').oncancel = function (e) { if (!mayClose()) e.preventDefault(); };
 
     function fill(r) {
-      cur = r;
+      cur = r; edited = false;
       showErr($('cpErr'), '');
       $('cpTitle').textContent = r ? (r.name || (r.username ? '@' + r.username : 'Creator')) : 'Add a creator';
       $('cpSub').textContent = r ? (r.member_id ? 'Member @' + (r.username || '') + (r.email ? ' · ' + r.email : '') + '. Their own name, area and links come from their profile when left empty here.' : 'Not signed up yet. They join this row on their own if they sign up with the same handle.') :
@@ -2482,6 +2728,14 @@
         if (r) fill(r);
       });
     }
+    // After logging a contact or a brand: refresh those lists only, never what you are typing in the form above.
+    function refreshLists() {
+      return load().then(function () {
+        var r = rows.filter(function (x) { return x.id === cur.id; })[0];
+        if (r) { if ($('cpStatus').value === cur.status) $('cpStatus').value = r.status; cur = r; }
+        return loadDetail();
+      });
+    }
     $('cpSave').onclick = function () {
       var b = this, p = {
         display_name: $('cpName').value, status: $('cpStatus').value, area_id: $('cpArea').value,
@@ -2517,18 +2771,18 @@
     $('cpAddContact').onclick = function () {
       var b = this; b.disabled = true; showErr($('cpErr'), '');
       rpc('admin_add_creator_contact', { p_id: cur.id, p_channel: $('cpVia').value, p_direction: $('cpDir').value, p_on: $('cpOn').value || null, p_note: $('cpNote').value })
-        .then(function () { return refreshCur(cur.id); }).catch(function (e) { showErr($('cpErr'), msg(e)); }).then(function () { b.disabled = false; });
+        .then(function () { $('cpNote').value = ''; return refreshLists(); }).catch(function (e) { showErr($('cpErr'), msg(e)); }).then(function () { b.disabled = false; });
     };
     $('cpAddBrand').onclick = function () {
       var t = $('cpBrand').value.trim(), picked = (opts.brands.filter(function (x) { return x.name === t; })[0] || {}).id || null;
       var b = this; b.disabled = true; showErr($('cpErr'), '');
       rpc('admin_add_creator_brand', { p_id: cur.id, p_brand_text: t, p_kind: $('cpKind').value, p_year: $('cpYear').value ? Number($('cpYear').value) : null, p_brand_id: picked })
-        .then(function () { return refreshCur(cur.id); }).catch(function (e) { showErr($('cpErr'), msg(e)); }).then(function () { b.disabled = false; });
+        .then(function () { $('cpBrand').value = ''; $('cpYear').value = ''; return refreshLists(); }).catch(function (e) { showErr($('cpErr'), msg(e)); }).then(function () { b.disabled = false; });
     };
     $('cpBrands').onclick = function (e) {
       var x = e.target.closest('[data-unbrand]'); if (!x) return;
       x.disabled = true;
-      rpc('admin_archive_creator_brand', { p_work_id: x.getAttribute('data-unbrand') }).then(function () { return refreshCur(cur.id); }).catch(function (e2) { showErr($('cpErr'), msg(e2)); });
+      rpc('admin_archive_creator_brand', { p_work_id: x.getAttribute('data-unbrand') }).then(refreshLists).catch(function (e2) { x.disabled = false; showErr($('cpErr'), msg(e2)); });
     };
     return load().then(function () {
       if (cpOpenId) { var want = rows.filter(function (r) { return r.id === cpOpenId; })[0]; cpOpenId = null; if (want) openCreator(want); }
@@ -2563,8 +2817,8 @@
     if (!canAct()) { v.innerHTML = '<p class="muted">Only owners and moderators can send announcements.</p>'; return; }
     var all = true, chosen = {}, communities = [];
     v.innerHTML = '<h2>Send announcement</h2><div class="card"><h3>Who gets it</h3><div id="aw"></div><div id="ac"></div>' +
-      '<h3 style="margin-top:14px">Title</h3><input type="text" id="at" maxlength="80" style="width:100%">' +
-      '<h3 style="margin-top:14px">Message</h3><textarea id="ab" maxlength="1000"></textarea><div id="ares"></div>' +
+      '<h3 style="margin-top:14px">Title</h3><input type="text" id="at" aria-label="Announcement title" maxlength="80" style="width:100%">' +
+      '<h3 style="margin-top:14px">Message</h3><textarea id="ab" aria-label="Announcement message" maxlength="1000"></textarea><div id="ares"></div>' +
       '<div class="row" style="margin-top:12px"><button class="btn strong" id="asend">Send</button></div></div>';
     function who2() {
       $('aw').innerHTML = '<button class="chip" data-all="1" aria-pressed="' + all + '">Everyone</button><button class="chip" data-all="0" aria-pressed="' + !all + '">Chosen communities</button>';
@@ -2588,14 +2842,49 @@
   }
 
   // Action log
-  var ACTION_LABEL = { community_approved: 'Approved community', community_rejected: 'Rejected community', community_joined_existing: 'Added requester to existing community', community_resolved: 'Added requester to communities', community_created: 'Created community', community_edited: 'Edited community', community_hidden: 'Hid community', community_shown: 'Showed community again', community_merged: 'Merged communities', post_removed: 'Removed post', reports_dismissed: 'Dismissed reports', member_suspended: 'Suspended member', member_unsuspended: 'Lifted suspension', staff_role_set: 'Changed staff role', announcement_posted: 'Sent announcement', control_changed: 'Changed a control', member_verified: 'Verified member', member_note_added: 'Added a note on a member', order_note_added: 'Added a note on an order', order_status_forced: 'Changed an order status', member_warned: 'Warned a member', member_banned: 'Banned member', member_unbanned: 'Lifted a ban', member_deleted: 'Deleted member account', member_unverified: 'Removed verified mark', member_critic_on: 'Made a member a critic', member_critic_off: 'Removed critic status', data_exported: 'Downloaded data', data_browsed: 'Opened a table in the data browser', verification_saved: 'Saved a verification checklist', support_replied: 'Replied to a support message', support_note_added: 'Added a note on a support message', support_status_set: 'Changed a support message status', ranking_excluded: 'Kept a member out of the rankings', ranking_restored: 'Put a member back in the rankings', creator_added: 'Added a creator', creator_updated: 'Edited a creator', creator_archived: 'Archived a creator', creator_restored: 'Restored a creator' };
+  var ACTION_LABEL = { community_approved: 'Approved community', community_rejected: 'Rejected community', community_joined_existing: 'Added requester to existing community', community_resolved: 'Added requester to communities', community_created: 'Created community', community_edited: 'Edited community', community_hidden: 'Hid community', community_shown: 'Showed community again', community_merged: 'Merged communities', post_removed: 'Removed post', reports_dismissed: 'Dismissed reports', member_suspended: 'Suspended member', member_unsuspended: 'Lifted suspension', staff_role_set: 'Changed staff role', announcement_posted: 'Sent announcement', control_changed: 'Changed a control', member_verified: 'Verified member', member_note_added: 'Added a note on a member', order_note_added: 'Added a note on an order', order_status_forced: 'Changed an order status', member_warned: 'Warned a member', member_banned: 'Banned member', member_unbanned: 'Lifted a ban', member_deleted: 'Deleted member account', member_unverified: 'Removed verified mark', member_critic_on: 'Made a member a critic', member_critic_off: 'Removed critic status', data_exported: 'Downloaded data', data_browsed: 'Opened a table in the data browser', verification_saved: 'Saved a verification checklist', support_replied: 'Replied to a support message', support_note_added: 'Added a note on a support message', support_status_set: 'Changed a support message status', ranking_excluded: 'Kept a member out of the rankings', ranking_restored: 'Put a member back in the rankings', creator_added: 'Added a creator', creator_updated: 'Edited a creator', creator_archived: 'Archived a creator', creator_restored: 'Restored a creator', testers_marked: 'Marked as testers', testers_unmarked: 'Removed tester marks', member_area_set: 'Set a member’s area', member_place_changed: 'Changed a member’s place', page_changed: 'Edited a legal page', comment_removed: 'Removed comment', brand_insights_viewed: 'Opened brand insights', food_catalogue_imported: 'Loaded the food catalogue', food_exact_matches_approved: 'Approved exact food matches', food_review_answered: 'Answered a food review', campaign_created: 'Created a campaign', campaign_changed: 'Edited a campaign', banner_campaign_set: 'Linked a banner to a campaign', competition_created: 'Created a competition', competition_changed: 'Edited a competition', competition_cancelled: 'Cancelled a competition', competition_rules_changed: 'Edited competition rules', competition_banner_added: 'Added a competition banner', competition_banner_changed: 'Edited a competition banner', competition_banner_removed: 'Removed a competition banner', balance_checked: 'Checked the balance', ledger_adjustment: 'Adjusted the ledger', ledger_payment_recorded: 'Recorded a payment', ledger_payout_recorded: 'Recorded a payout', ledger_refund_recorded: 'Recorded a refund', ledger_reversed: 'Reversed a ledger entry', payment_rejected: 'Rejected a payment', payment_case_opened: 'Opened a payment case', payment_case_resolved: 'Closed a payment case' };
+  function actionName(a) { return ACTION_LABEL[a] || String(a).replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }); }
   function viewLog(v) {
-    return rpc('admin_recent_actions', { p_limit: 200 }).then(function (rows) {
-      v.innerHTML = '<h2>Action log</h2><div class="card"><div class="tablewrap"><table><tr><th>When</th><th>Who</th><th>What</th><th>Why</th></tr>' + rows.map(function (a) {
-        var d = a.details || {}, n = d.name || d.title || d.dish || (a.action === 'data_exported' ? a.target_type : '');
-        return '<tr><td>' + esc(when(a.created_at)) + '</td><td>' + esc(a.actor_username ? '@' + a.actor_username : 'Staff') + '</td><td dir="auto">' + esc((ACTION_LABEL[a.action] || a.action) + (n ? ': ' + n : '')) + '</td><td dir="auto">' + esc(a.reason || '') + '</td></tr>';
-      }).join('') + '</table></div></div>';
-    });
+    var PEOPLE = { profile: 1, member: 1 }, items = [], names = {}, limit = 200, q = '', kind = '', by = '';
+    v.innerHTML = '<h2>Action log</h2><div class="card"><div class="row"><input type="text" id="lq" aria-label="Search the log" placeholder="Search a person, action or reason" autocomplete="off" style="flex:1 1 220px"><select id="lkind" aria-label="Action"></select><select id="lby" aria-label="Staff member"></select></div><p class="muted" id="lcount" style="margin:8px 0 0"></p></div><div class="card" id="llist"><p class="muted">Loading…</p></div>';
+    function target(a) {
+      var d = a.details || {};
+      if (PEOPLE[a.target_type] && names[a.target_id]) return names[a.target_id];
+      return d.name || d.title || d.dish || (d.username ? '@' + d.username : '') || (a.action === 'data_exported' || a.action === 'data_browsed' ? a.target_id || a.target_type : '');
+    }
+    function opts(first, list) { return '<option value="">' + first + '</option>' + list.map(function (x) { return '<option value="' + esc(x[0]) + '">' + esc(x[1]) + '</option>'; }).join(''); }
+    function uniq(f) { var o = {}; items.forEach(function (a) { o[f(a)] = 1; }); return Object.keys(o); }
+    function byName(a) { return a.actor_username ? '@' + a.actor_username : 'Staff'; }
+    function draw() {
+      var list = items.filter(function (a) {
+        return (!kind || a.action === kind) && (!by || byName(a) === by) && (!q || [byName(a), actionName(a.action), target(a), a.reason].join(' ').toLowerCase().indexOf(q) >= 0);
+      });
+      $('lcount').textContent = list.length + ' of the latest ' + items.length + ' actions';
+      $('llist').innerHTML = (list.length ? '<div class="tablewrap"><table><tr><th>When</th><th>Who</th><th>What</th><th>Why</th></tr>' + list.map(function (a) {
+        var t = target(a);
+        return '<tr><td style="white-space:nowrap">' + esc(when(a.created_at)) + '</td><td>' + esc(byName(a)) + '</td><td dir="auto">' + esc(actionName(a.action)) + (t ? ': <b>' + esc(t) + '</b>' : '') + '</td><td dir="auto">' + esc(a.reason || '') + '</td></tr>';
+      }).join('') + '</table></div>' : '<p class="muted">Nothing matches.</p>') + (items.length === limit && limit < 500 ? '<div class="row" style="margin-top:10px"><button class="btn" id="lmore">Show older</button></div>' : '');
+      if ($('lmore')) $('lmore').onclick = function () { limit = 500; load().catch(fail); };
+    }
+    function load() {
+      return rpc('admin_recent_actions', { p_limit: limit }).then(function (r) {
+        items = r;
+        $('lkind').innerHTML = opts('Every action', uniq(function (a) { return a.action; }).map(function (k) { return [k, actionName(k)]; }).sort(function (a, b) { return a[1].localeCompare(b[1]); })); $('lkind').value = kind;
+        $('lby').innerHTML = opts('All staff', uniq(byName).sort().map(function (k) { return [k, k]; })); $('lby').value = by;
+        draw();
+      });
+    }
+    // The log stores member ids; show their names. A deleted member keeps the name saved with the action, if any.
+    function loadNames(off) {
+      return rpc('admin_list_signups', { p_limit: 200, p_offset: off }).then(function (r) {
+        r.forEach(function (m) { names[m.id] = who(m.username, m.display_name); });
+        return r.length && off + r.length < Number(r[0].total) ? loadNames(off + r.length) : null;
+      });
+    }
+    $('lq').oninput = function () { q = this.value.trim().toLowerCase(); draw(); };
+    $('lkind').onchange = function () { kind = this.value; draw(); };
+    $('lby').onchange = function () { by = this.value; draw(); };
+    return load().then(function () { loadNames(0).then(draw).catch(function () {}); });
   }
 
   // History: every change members made, with the value before and after, oldest-to-newest per record (from 0052).
@@ -2643,7 +2932,7 @@
       }).catch(function (e) { $('hlist').innerHTML = ''; showErr($('globalErr'), msg(e)); });
     }
     v.innerHTML = '<h2>History</h2><div class="card"><p class="muted" style="margin:0 0 8px">Every change members make is kept here with who, when, and the value before and after. Deleting something in the app only hides it from members; the original stays here. Click a record to see every change to it in order, oldest first.</p>' +
-      '<div class="row"><select id="htable">' + TABLES.map(function (t) { return '<option value="' + t[0] + '">' + esc(t[1]) + '</option>'; }).join('') + '</select>' +
+      '<div class="row"><select id="htable" aria-label="Kind of record">' + TABLES.map(function (t) { return '<option value="' + t[0] + '">' + esc(t[1]) + '</option>'; }).join('') + '</select>' +
       '<input type="text" id="hrow" placeholder="Record id (optional)" autocomplete="off" style="flex:1 1 260px"><button class="btn strong" id="hgo">Show</button></div></div><div class="card" id="hlist"></div>';
     $('htable').onchange = function () { table = this.value; load(); };
     $('hgo').onclick = function () { rowId = $('hrow').value.trim(); load(); };
@@ -2681,7 +2970,8 @@
     }).catch(function (e) { showErr($('signinErr'), msg(e)); });
   }
   function showSignin(note) {
-    $('app').hidden = true; $('signin').hidden = false; $('signout').hidden = true; $('who').textContent = '';
+    Array.prototype.forEach.call(document.querySelectorAll('dialog[open]'), function (d) { d.close(); });
+    showErr($('globalErr'), ''); $('app').hidden = true; $('signin').hidden = false; $('signout').hidden = true; $('who').textContent = '';
     showErr($('signinErr'), note || '');
     renderGoogle();
   }
@@ -2693,12 +2983,16 @@
         try { me = JSON.parse(localStorage.getItem('tabkheen.admin.session')).user.id; } catch (e) { me = null; }
         $('signin').hidden = true; $('app').hidden = false; $('signout').hidden = false;
         $('who').textContent = 'Signed in as ' + role;
-        rpc('admin_support_open_count').then(function (n) { counts.support = n; renderTabs(); }, function () {});
-        open('overview');
+        // sb.rpc, not rpc: these numbers belong to the menu, whichever section is open.
+        sb.rpc('admin_support_open_count').then(function (n) { counts.support = n; renderTabs(); }, function () {});
+        var first = hashTab() || 'overview';
+        if (first !== 'overview') sb.rpc('admin_overview').then(function (o) { o = o[0] || {}; counts.communities = o.pending_communities; counts.reports = o.open_reports; renderTabs(); }, function () {});
+        current = first; open(first);
       });
     });
   }
-  $('signout').onclick = function () { sb.signOut().then(function () { role = null; showSignin(''); }); };
+  $('signout').onclick = function () { if (unsaved() && !confirm('You typed something that is not saved. Sign out without saving it?')) return;
+    sb.signOut().then(function () { role = null; drafts = {}; counts = {}; section++; $('view').innerHTML = ''; showSignin(''); }); };
 
   if (sb.hasSession()) start().catch(function (e) { showSignin(/expired|JWT/i.test(msg(e)) ? '' : msg(e)); });
   else showSignin('');
