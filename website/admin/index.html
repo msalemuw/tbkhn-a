@@ -1502,8 +1502,10 @@
       ['reports', 'Open reports', function (m) { return String(m.open_reports || 0); }]
     ];
     var BULK_MENU = [['Tell', [['warn', 'Send a warning…'], ['note', 'Add a private note…']]], ['Place', [['join', 'Add to a community…'], ['move', 'Move to an area…']]],
-      ['Mark', [['testers', 'Mark as testers'], ['untesters', 'Remove tester mark']]], ['Take out', [['csv', 'Download (CSV)'], ['emails', 'Copy emails'], ['phones', 'Copy phone numbers']]],
+      ['Mark', [['testers', 'Mark as testers'], ['untesters', 'Remove tester mark']]],
       ['Account', [['ban', 'Ban…'], ['lift', 'Lift suspension or ban…']]]];
+    // Names, emails and phones leave the admin with the owner only, like the full export.
+    if (role === 'owner') BULK_MENU.splice(3, 0, ['Take out', [['csv', 'Download (CSV)'], ['emails', 'Copy emails'], ['phones', 'Copy phone numbers']]]);
     var colf = {}, sortKey = '', sortDir = 'asc', pop = '', popQ = '', popPos = null, popAll = [], tableX = 0;
     function col(k) { return COLS.filter(function (c) { return c[0] === k; })[0]; }
     function filtersOn() { return Object.keys(colf).length > 0; }
