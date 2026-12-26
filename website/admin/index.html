@@ -126,6 +126,7 @@
 
 <dialog id="ask">
   <h3 id="askTitle"></h3>
+  <select id="askPick" aria-label="Reason" style="width:100%;margin-bottom:10px" hidden></select>
   <textarea id="askText" maxlength="500"></textarea>
   <div class="err" id="askErr" hidden></div>
   <div class="row" style="margin-top:12px;justify-content:flex-end">
@@ -163,6 +164,7 @@
   <p class="muted" id="bkSub" style="margin-top:0"></p>
   <div id="bkWho" dir="auto" style="max-height:180px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px"></div>
   <div id="bkPlace" class="row" style="margin-top:10px"></div>
+  <select id="bkPick" aria-label="Reason" style="width:100%;margin-top:10px" hidden></select>
   <textarea id="bkText" maxlength="500" style="margin-top:10px"></textarea>
   <label id="bkSureBox" class="muted" style="display:block;margin-top:10px">Type DELETE to confirm<input type="text" id="bkSure" autocomplete="off" style="display:block;min-width:0;width:100%;margin-top:4px"></label>
   <div class="err" id="bkErr" hidden></div>
@@ -371,6 +373,13 @@
             .then(function (r) { if (!r.ok) throw new Error('The picture could not be uploaded (' + r.status + '). Try again.'); return path; });
         });
       },
+      // Removes files from the media bucket. The rules let only the owner do it, and only in the folders of deleted accounts.
+      removeMedia: function (paths) {
+        return fresh().then(function (ok) {
+          if (!ok) throw new Error('Your sign-in expired. Please sign in again.');
+          return call('/storage/v1/object/media', { method: 'DELETE', body: { prefixes: paths } });
+        }).then(function (res) { if (res.error) throw new Error(msg(res.error)); return (res.data || []).length; });
+      },
       rpc: function (fn, args, page) {
         return fresh().then(function (ok) {
           if (!ok) return Promise.reject(new Error('Your sign-in expired. Please sign in again.'));
@@ -391,7 +400,7 @@
   // 1. an answer that arrives after you moved to another section is dropped, so it can never draw over the new one;
   // 2. a change already being saved is not sent twice (a double click on "Send reply" sends one reply);
   // 3. saves are counted, so leaving a section waits until they are done (see open()).
-  var WRITES = /^admin_(add|archive|cancel|case_open|case_resolve|confirm|create_|delete|dismiss|food_approve|food_import|food_resolve|force|ledger_(adjust|record|reverse)|merge|post_|ranking_exclude$|ranking_restore|record|reject|remove|resolve|review_|save|set_|support_(note|reply|set)|update|verification_(complete|save)|warn)/;
+  var WRITES = /^admin_(add|archive|cancel|case_open|case_resolve|confirm|create_|delete_|dismiss|erase_|food_approve|food_import|food_resolve|force|ledger_(adjust|record|reverse)|merge|post_|ranking_exclude$|ranking_restore|record|reject|remove|resolve|review_|save|set_|support_(note|reply|set)|update|verification_(complete|save)|warn)/;
   var section = 0, saving = 0, inFlight = {};
   function rpc(fn, args) {
     var mine = section, write = WRITES.test(fn), key = fn + JSON.stringify(args || {});
@@ -468,23 +477,42 @@
     }).join('');
   }
 
+  // ---------- why an account is deleted: always one of these, so the reasons can be counted (0113 reads the part before the colon) ----------
+  var DELETE_WHY = ['Test account', 'Spam or fake', 'Duplicate account', 'Broke the rules', 'The member asked us', 'Other'];
+  function pickOptions(el, list) { el.hidden = !list; el.innerHTML = list ? '<option value="">Choose the reason…</option>' + list.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('') : ''; }
+  // "Spam or fake: many adverts", or what to fix first.
+  function pickedReason(choice, note) {
+    if (!choice) return { bad: 'Choose the reason first.' };
+    if (choice === 'Other' && note.length < 3) return { bad: 'Please write what the reason is.' };
+    return { text: choice + (note ? ': ' + note : '') };
+  }
+  // Photos of deleted members are removed after the account. What could not be removed now stays listed in Deleted accounts.
+  function clearPhotos(id) {
+    return sb.rpc('admin_deleted_photos', { p_ids: [id] }).then(function (paths) {
+      if (!paths || !paths.length) return 0;
+      return sb.removeMedia(paths).then(function (n) { if (!n) throw new Error('The photos could not be removed. Try again.'); return paths.length < 1000 ? n : clearPhotos(id).then(function (k) { return n + k; }); });
+    });
+  }
+
   // ---------- the "why?" dialog ----------
   function ask(title, opts) {
     opts = opts || {};
     return new Promise(function (resolve) {
       var dlg = $('ask'), text = $('askText'), go = $('askGo');
       $('askTitle').textContent = title;
+      pickOptions($('askPick'), opts.choices);
       text.value = opts.initial || ''; text.placeholder = opts.placeholder || (opts.optional ? 'Note (optional)' : 'Reason (required, kept in the log)');
       showErr($('askErr'), '');
       function done(v) { go.onclick = null; $('askCancel').onclick = null; dlg.onclose = null; if (dlg.open) dlg.close(); resolve(v); }
       go.textContent = opts.action || 'Confirm';
       go.onclick = function () {
+        if (opts.choices) { var pr = pickedReason($('askPick').value, text.value.trim()); if (pr.bad) showErr($('askErr'), pr.bad); else done(pr.text); return; }
         if (!opts.optional && !text.value.trim()) { showErr($('askErr'), opts.errMsg || 'Please write a reason.'); return; }
         done(text.value.trim());
       };
       $('askCancel').onclick = function () { done(null); };
       dlg.onclose = function () { done(null); };
-      dlg.showModal(); text.focus();
+      dlg.showModal(); (opts.choices ? $('askPick') : text).focus();
     });
   }
 
@@ -616,6 +644,7 @@
     support: { label: 'Support', render: viewSupport },
     referrals: { label: 'Referrals', render: viewReferrals },
     creators: { label: 'Creators', render: viewCreators, only: 'act' },
+    deleted: { label: 'Deleted accounts', render: viewDeleted, only: 'act' },
     funnel: { label: 'Sign-up funnel', render: viewFunnel },
     announce: { label: 'Announcements', render: viewAnnounce, only: 'act' },
     controls: { label: 'Controls', render: viewControls, only: 'act' },
@@ -627,7 +656,7 @@
     log: { label: 'Action log', render: viewLog },
     history: { label: 'History', render: viewHistory, only: 'act' }
   };
-  var GROUPS = [['', ['overview']], ['To do', ['communities', 'reports', 'support', 'areas', 'verification']], ['People', ['members', 'creators', 'referrals', 'rankings']],
+  var GROUPS = [['', ['overview']], ['To do', ['communities', 'reports', 'support', 'areas', 'verification']], ['People', ['members', 'creators', 'referrals', 'rankings', 'deleted']],
     ['Insights', ['funnel', 'food', 'brand', 'data']], ['Run the app', ['announce', 'controls', 'legal', 'finance', 'staff']], ['Records', ['log', 'history']]];
   var current = 'overview', counts = {}, wanted = null;
   function allowed(k) { var o = views[k] && views[k].only; return !!views[k] && (!o || o === role || (o === 'act' && canAct())); }
@@ -1464,8 +1493,8 @@
       if (a === 'ban') ask('Ban ' + name + '? They cannot sign in or act any more. You can lift the ban later.', { action: 'Ban' }).then(function (t) {
         if (t) return run(function () { return rpc('admin_set_banned', { p_id: m.id, p_banned: true, p_reason: t }); }).then(function () { return reload().then(load); }); });
       if (a === 'unban' && confirm('Lift the ban on ' + name + '?')) run(function () { return rpc('admin_set_banned', { p_id: m.id, p_banned: false, p_reason: null }); }).then(function () { return reload().then(load); });
-      if (a === 'delete') ask('Delete the account of ' + name + ' for good? Their profile, posts, messages and orders are removed. This cannot be undone.', { action: 'Delete account' }).then(function (t) {
-        if (t && window.confirm('Delete ' + name + ' permanently?')) return run(function () { return rpc('admin_delete_member', { p_id: m.id, p_reason: t }); }).then(function (ok) { if (ok) done(); }); });
+      if (a === 'delete') ask('Delete the account of ' + name + ' for good? Their profile, posts and messages leave the app and cannot be put back. A private record stays in Deleted accounts.', { action: 'Delete account', choices: DELETE_WHY, placeholder: 'Note (optional, needed for Other)' }).then(function (t) {
+        if (t && window.confirm('Delete ' + name + ' permanently?')) return run(function () { return rpc('admin_delete_member', { p_id: m.id, p_reason: t }).then(function () { return clearPhotos(m.id).catch(function () {}); }); }).then(function (ok) { if (ok) done(); }); });
     };
     draw(); dlg.showModal(); load();
   }
@@ -1696,7 +1725,7 @@
     // ---------- one action for everyone who is ticked ----------
     // Runs one member at a time through the same checked and logged functions as the single buttons. Anyone who fails stays ticked, with the reason shown.
     var BULK = {
-      delete: { title: 'Delete', go: 'Delete for good', done: 'deleted', sub: 'Their profile, posts, messages and orders are removed. This cannot be undone.', text: 'Reason (required, kept in the log)', sure: true, staff: false, run: function (m, t) { return rpc('admin_delete_member', { p_id: m.id, p_reason: t }); } },
+      delete: { title: 'Delete', go: 'Delete for good', done: 'deleted', sub: 'Their profile, posts and messages leave the app and cannot be put back. A private record stays in Deleted accounts.', choices: DELETE_WHY, text: 'Note (optional, needed for Other)', sure: true, staff: false, run: function (m, t) { return rpc('admin_delete_member', { p_id: m.id, p_reason: t }).then(function () { return clearPhotos(m.id).catch(function () {}); }); } },
       suspend: { title: 'Suspend', go: 'Suspend', done: 'suspended', sub: 'They cannot post, like or comment until you lift it.', text: 'Reason (required, kept in the log)', staff: false, skip: function (m) { return m.suspended_at || m.banned_at ? 'already suspended' : ''; }, run: function (m, t) { return rpc('admin_set_suspended', { p_user_id: m.id, p_suspended: true, p_reason: t }); } },
       lift: { title: 'Lift the suspension or ban of', go: 'Lift', done: 'back to active', skip: function (m) { return m.suspended_at || m.banned_at ? '' : 'already active'; }, run: function (m) { return m.banned_at ? rpc('admin_set_banned', { p_id: m.id, p_banned: false, p_reason: null }) : rpc('admin_set_suspended', { p_user_id: m.id, p_suspended: false, p_reason: null }); } },
       ban: { title: 'Ban', go: 'Ban', done: 'banned', sub: 'They cannot sign in any more. You can lift the ban later.', text: 'Reason (required, kept in the log)', staff: false, skip: function (m) { return m.banned_at ? 'already banned' : ''; }, run: function (m, t) { return rpc('admin_set_banned', { p_id: m.id, p_banned: true, p_reason: t }); } },
@@ -1735,6 +1764,7 @@
           $('bkSub').textContent = a.sub || '';
           $('bkWho').innerHTML = go.map(function (m) { return '<div>' + esc(label(m)) + '</div>'; }).join('') + (left.length ? '<div class="muted" style="margin-top:6px">Left out: ' + esc(left.join(', ')) + '</div>' : '');
           $('bkPlace').innerHTML = a.place ? searchSelect('bkSel', a.place, places) : ''; $('bkPlace').hidden = !a.place;
+          pickOptions($('bkPick'), a.choices);
           $('bkText').value = ''; $('bkText').hidden = !a.text; $('bkText').placeholder = a.text || ''; $('bkText').setAttribute('aria-label', a.text || '');
           $('bkSure').value = ''; $('bkSureBox').hidden = !a.sure;
           $('bkGo').textContent = a.go; showErr($('bkErr'), '');
@@ -1742,12 +1772,12 @@
           $('bkPlace').oninput = function (e) { if (e.target.hasAttribute('data-flt')) filterSelect(e.target, places, a.place); };
           $('bkCancel').onclick = function () { done(null); }; dlg.onclose = function () { if (!dlg.open) done(null); };
           $('bkGo').onclick = function () {
-            var t = $('bkText').value.trim(), c = a.place ? $('bkSel').value : null;
-            var bad = a.place && !c ? a.place.replace('…', ' first.') : a.text && t.length < (a.min || 1) ? 'Please write at least ' + (a.min || 1) + (a.min ? ' letters.' : ' letter.') : a.sure && $('bkSure').value.trim().toUpperCase() !== 'DELETE' ? 'Type DELETE in the box to confirm.' : '';
+            var t = $('bkText').value.trim(), c = a.place ? $('bkSel').value : null, pr = a.choices ? pickedReason($('bkPick').value, t) : null;
+            var bad = pr && pr.bad ? pr.bad : a.place && !c ? a.place.replace('…', ' first.') : a.text && !pr && t.length < (a.min || 1) ? 'Please write at least ' + (a.min || 1) + (a.min ? ' letters.' : ' letter.') : a.sure && $('bkSure').value.trim().toUpperCase() !== 'DELETE' ? 'Type DELETE in the box to confirm.' : '';
             if (bad) { showErr($('bkErr'), bad); return; }
-            done({ text: t, place: c });
+            done({ text: pr ? pr.text : t, place: c });
           };
-          dlg.showModal(); if (a.text) $('bkText').focus();
+          dlg.showModal(); if (a.choices) $('bkPick').focus(); else if (a.text) $('bkText').focus();
         });
       });
     }
@@ -2842,7 +2872,7 @@
   }
 
   // Action log
-  var ACTION_LABEL = { community_approved: 'Approved community', community_rejected: 'Rejected community', community_joined_existing: 'Added requester to existing community', community_resolved: 'Added requester to communities', community_created: 'Created community', community_edited: 'Edited community', community_hidden: 'Hid community', community_shown: 'Showed community again', community_merged: 'Merged communities', post_removed: 'Removed post', reports_dismissed: 'Dismissed reports', member_suspended: 'Suspended member', member_unsuspended: 'Lifted suspension', staff_role_set: 'Changed staff role', announcement_posted: 'Sent announcement', control_changed: 'Changed a control', member_verified: 'Verified member', member_note_added: 'Added a note on a member', order_note_added: 'Added a note on an order', order_status_forced: 'Changed an order status', member_warned: 'Warned a member', member_banned: 'Banned member', member_unbanned: 'Lifted a ban', member_deleted: 'Deleted member account', member_unverified: 'Removed verified mark', member_critic_on: 'Made a member a critic', member_critic_off: 'Removed critic status', data_exported: 'Downloaded data', data_browsed: 'Opened a table in the data browser', verification_saved: 'Saved a verification checklist', support_replied: 'Replied to a support message', support_note_added: 'Added a note on a support message', support_status_set: 'Changed a support message status', ranking_excluded: 'Kept a member out of the rankings', ranking_restored: 'Put a member back in the rankings', creator_added: 'Added a creator', creator_updated: 'Edited a creator', creator_archived: 'Archived a creator', creator_restored: 'Restored a creator', testers_marked: 'Marked as testers', testers_unmarked: 'Removed tester marks', member_area_set: 'Set a member’s area', member_place_changed: 'Changed a member’s place', page_changed: 'Edited a legal page', comment_removed: 'Removed comment', brand_insights_viewed: 'Opened brand insights', food_catalogue_imported: 'Loaded the food catalogue', food_exact_matches_approved: 'Approved exact food matches', food_review_answered: 'Answered a food review', campaign_created: 'Created a campaign', campaign_changed: 'Edited a campaign', banner_campaign_set: 'Linked a banner to a campaign', competition_created: 'Created a competition', competition_changed: 'Edited a competition', competition_cancelled: 'Cancelled a competition', competition_rules_changed: 'Edited competition rules', competition_banner_added: 'Added a competition banner', competition_banner_changed: 'Edited a competition banner', competition_banner_removed: 'Removed a competition banner', balance_checked: 'Checked the balance', ledger_adjustment: 'Adjusted the ledger', ledger_payment_recorded: 'Recorded a payment', ledger_payout_recorded: 'Recorded a payout', ledger_refund_recorded: 'Recorded a refund', ledger_reversed: 'Reversed a ledger entry', payment_rejected: 'Rejected a payment', payment_case_opened: 'Opened a payment case', payment_case_resolved: 'Closed a payment case' };
+  var ACTION_LABEL = { community_approved: 'Approved community', community_rejected: 'Rejected community', community_joined_existing: 'Added requester to existing community', community_resolved: 'Added requester to communities', community_created: 'Created community', community_edited: 'Edited community', community_hidden: 'Hid community', community_shown: 'Showed community again', community_merged: 'Merged communities', post_removed: 'Removed post', reports_dismissed: 'Dismissed reports', member_suspended: 'Suspended member', member_unsuspended: 'Lifted suspension', staff_role_set: 'Changed staff role', announcement_posted: 'Sent announcement', control_changed: 'Changed a control', member_verified: 'Verified member', member_note_added: 'Added a note on a member', order_note_added: 'Added a note on an order', order_status_forced: 'Changed an order status', member_warned: 'Warned a member', member_banned: 'Banned member', member_unbanned: 'Lifted a ban', member_deleted: 'Deleted member account', deleted_account_erased: 'Erased a deleted account’s details', member_unverified: 'Removed verified mark', member_critic_on: 'Made a member a critic', member_critic_off: 'Removed critic status', data_exported: 'Downloaded data', data_browsed: 'Opened a table in the data browser', verification_saved: 'Saved a verification checklist', support_replied: 'Replied to a support message', support_note_added: 'Added a note on a support message', support_status_set: 'Changed a support message status', ranking_excluded: 'Kept a member out of the rankings', ranking_restored: 'Put a member back in the rankings', creator_added: 'Added a creator', creator_updated: 'Edited a creator', creator_archived: 'Archived a creator', creator_restored: 'Restored a creator', testers_marked: 'Marked as testers', testers_unmarked: 'Removed tester marks', member_area_set: 'Set a member’s area', member_place_changed: 'Changed a member’s place', page_changed: 'Edited a legal page', comment_removed: 'Removed comment', brand_insights_viewed: 'Opened brand insights', food_catalogue_imported: 'Loaded the food catalogue', food_exact_matches_approved: 'Approved exact food matches', food_review_answered: 'Answered a food review', campaign_created: 'Created a campaign', campaign_changed: 'Edited a campaign', banner_campaign_set: 'Linked a banner to a campaign', competition_created: 'Created a competition', competition_changed: 'Edited a competition', competition_cancelled: 'Cancelled a competition', competition_rules_changed: 'Edited competition rules', competition_banner_added: 'Added a competition banner', competition_banner_changed: 'Edited a competition banner', competition_banner_removed: 'Removed a competition banner', balance_checked: 'Checked the balance', ledger_adjustment: 'Adjusted the ledger', ledger_payment_recorded: 'Recorded a payment', ledger_payout_recorded: 'Recorded a payout', ledger_refund_recorded: 'Recorded a refund', ledger_reversed: 'Reversed a ledger entry', payment_rejected: 'Rejected a payment', payment_case_opened: 'Opened a payment case', payment_case_resolved: 'Closed a payment case' };
   function actionName(a) { return ACTION_LABEL[a] || String(a).replace(/_/g, ' ').replace(/^./, function (c) { return c.toUpperCase(); }); }
   function viewLog(v) {
     var PEOPLE = { profile: 1, member: 1 }, items = [], names = {}, limit = 200, q = '', kind = '', by = '';
@@ -2885,6 +2915,116 @@
     $('lkind').onchange = function () { kind = this.value; draw(); };
     $('lby').onchange = function () { by = this.value; draw(); };
     return load().then(function () { loadNames(0).then(draw).catch(function () {}); });
+  }
+
+  // Deleted accounts: why people leave, by group, who came back, and one record per account (from 0113).
+  // Names and contacts are erased after 90 days; the groups, numbers and reasons stay.
+  function viewDeleted(v) {
+    var REASON = { not_using: 'Don’t use it enough', few_posts: 'Too few posts', privacy: 'Privacy worries', other_app: 'Found another app', not_working: 'Something isn’t working', prefer_not: 'Prefer not to say',
+      test_account: 'Test account', spam_or_fake: 'Spam or fake', duplicate: 'Duplicate account', broke_rules: 'Broke the rules', member_asked: 'The member asked us', staff_other: 'Other', not_said: 'Not said' };
+    var BY = [['all', 'Everyone'], ['area', 'Area'], ['governorate', 'Governorate'], ['gender', 'Gender'], ['age_group', 'Age'], ['heard_from', 'How they heard'], ['source', 'Sign-up source'], ['loves', 'Love cooking / eating'], ['creator', 'Creators'], ['stay', 'How long they stayed'], ['platform', 'Phone']];
+    var VALUE = { female: 'Women', male: 'Men', prefer_not: 'Prefer not to say', prefer_not_to_say: 'Prefer not to say', first_day: 'First day', first_week: 'First week', first_month: 'First month', to_3_months: '1 to 3 months', longer: 'Longer', creator: 'Creators', not_creator: 'Not creators', not_known: 'Not known',
+      ios: 'iPhone', android: 'Android', web: 'Website', direct: 'Direct', invite: 'Invite', cooking: 'Cooking', eating: 'Eating', both: 'Both', friend: 'A friend', family: 'Family', community: 'My community', social_media: 'Social media', ad: 'An ad', search: 'Search', event: 'An event', media: 'Media', other: 'Other' };
+    var RECORD = { profiles: 'Profile', posts: 'Post', post_media: 'Photo', comments: 'Comment', messages: 'Message', deleted_messages: 'Deleted message', likes: 'Like', post_crave: 'Crave rating', follows: 'Follow', blocks: 'Block', community_members: 'Community', communities: 'Community', reservations: 'Order', reviews: 'Review', reports: 'Report', pickup_points: 'Pickup spot', creator_pipeline: 'Creators list' };
+    var DONE = { INSERT: 'added', UPDATE: 'changed', DELETE: 'removed' };
+    var items = [], groups = [], by = 'all', days = 365, whoLeft = 'member', q = '', openId = '', full = {}, asked = 0;
+    function val(x) { return VALUE[x] || x; }
+    function reason(d) { return REASON[d.reason_code || 'not_said'] || d.reason_code; }
+    function name(d) { return d.person ? who(d.person.username, d.person.display_name) : 'Details erased'; }
+    function byWhom(d) { return d.deleted_by === 'member' ? 'The member' : d.deleted_by === 'staff' ? (d.staff ? '@' + d.staff : 'Staff') : 'Outside the app'; }
+    function stayed(n) { return n === null || n === undefined ? '–' : n < 1 ? 'under a day' : n + (n === 1 ? ' day' : ' days'); }
+    function shown() {
+      return items.filter(function (d) {
+        return (whoLeft === 'all' || d.deleted_by === whoLeft) && (!q || [name(d), d.person && d.person.email, d.person && d.person.phone, d.area, d.governorate, reason(d), d.staff_note, d.returned_username].join(' ').toLowerCase().indexOf(q) >= 0);
+      });
+    }
+    function drawTiles() {
+      var real = items.filter(function (d) { return !d.was_tester; }), n = function (f) { return real.filter(f).length; };
+      $('dtiles').innerHTML = [['Accounts deleted', real.length], ['By the member', n(function (d) { return d.deleted_by === 'member'; })], ['By staff', n(function (d) { return d.deleted_by === 'staff'; })], ['Came back', n(function (d) { return d.returned_at; })]]
+        .map(function (x) { return '<div class="tile"><b>' + x[1] + '</b><span>' + x[0] + '</span></div>'; }).join('');
+      var t = items.length - real.length;
+      $('dtest').textContent = t ? t + (t === 1 ? ' test account is' : ' test accounts are') + ' not counted here.' : ''; $('dtest').hidden = !t;
+    }
+    function drawGroups() {
+      var g = {}, order = [];
+      groups.forEach(function (r) {
+        var x = g[r.label]; if (!x) { x = g[r.label] = { label: r.label, gone: 0, back: 0, now: r.members_now, why: [] }; order.push(x); }
+        x.gone += r.gone; x.back += r.came_back; x.why.push([r.reason_code, r.gone]);
+      });
+      order.sort(function (a, b) { return b.gone - a.gone; });
+      $('dgroups').innerHTML = order.length ? '<div class="tablewrap"><table><tr><th>' + esc(BY.filter(function (b) { return b[0] === by; })[0][1]) + '</th><th>Left</th><th>Members now</th><th>Share that left</th><th>Came back</th><th>Reasons</th></tr>' + order.map(function (x) {
+        return '<tr><td dir="auto"><b>' + esc(val(x.label)) + '</b></td><td>' + x.gone + '</td><td>' + (x.now === null ? '–' : x.now) + '</td><td>' + (x.now === null ? '–' : Math.round(100 * x.gone / (x.gone + x.now)) + '%') + '</td><td>' + x.back + '</td><td style="min-width:240px">' +
+          x.why.sort(function (a, b) { return b[1] - a[1]; }).map(function (w) { return esc(REASON[w[0]] || w[0]) + ' <b>' + w[1] + '</b>'; }).join(' · ') + '</td></tr>';
+      }).join('') + '</table></div>' + (order.some(function (x) { return x.gone >= 5; }) ? '' : '<p class="muted" style="margin:8px 0 0">Fewer than 5 people in each group so far: too few to draw a conclusion.</p>') : '<p class="muted">Nobody in this period.</p>';
+    }
+    function line(k, x) { return x === null || x === undefined || x === '' || x === false ? '' : '<div><span class="muted">' + k + '</span> <span dir="auto">' + esc(x === true ? 'Yes' : x) + '</span></div>'; }
+    function said(a) {
+      var o = a.old_data || {}, n = a.new_data || {}, d = a.new_data || a.old_data || {};
+      if (a.action === 'UPDATE') return Object.keys(n).filter(function (k) { return k !== 'updated_at' && k !== 'last_lat' && k !== 'last_lng' && JSON.stringify(o[k]) !== JSON.stringify(n[k]); }).map(function (k) {
+        var s = function (x) { x = x === null || x === undefined ? 'empty' : typeof x === 'object' ? JSON.stringify(x) : String(x); return x.length > 80 ? x.slice(0, 80) + '…' : x; };
+        return k.replace(/_/g, ' ') + ': ' + s(o[k]) + ' → ' + s(n[k]); }).join(', ');
+      return String(d.original_body || d.body || d.caption || d.dish_name || d.name || d.username || '').slice(0, 160);
+    }
+    function notes(title, list) { return list && list.length ? '<h4 style="margin:12px 0 4px">' + title + '</h4>' + list.map(function (n) { return '<div style="margin:4px 0"><span dir="auto">' + esc(n.text) + '</span> <span class="muted">' + esc(when(n.at)) + (n.by ? ' · by @' + esc(n.by) : '') + '</span></div>'; }).join('') : ''; }
+    function more(d) {
+      var p = d.person || {}, f = full[d.member_id];
+      var out = '<div class="grid2"><div><h4 style="margin:0 0 4px">Who</h4>' + (d.person ? line('Name', p.display_name) + line('Email', p.email) + line('Phone', p.phone) + line('Instagram', p.instagram_url) + line('TikTok', p.tiktok_url) + line('Facebook', p.facebook_url) + line('Suspended for', p.suspended_reason) +
+          '<p class="muted" style="margin:6px 0">These details are erased on ' + esc(when(new Date(new Date(d.deleted_at).getTime() + 90 * 864e5).toISOString()).split(',')[0]) + '.</p>' : '<p class="muted">Name, contacts and texts were erased on ' + esc(when(d.erased_at).split(',')[0]) + '.</p>') +
+        line('Staff note', d.staff_note) + line('Joined', when(d.joined_at)) + line('Last seen', when(d.last_active_at)) + line('Stayed', stayed(d.days_stayed)) + line('Finished sign-up', d.finished_signup === null ? '' : d.finished_signup ? 'Yes' : 'No') +
+        (d.returned_at ? '<p><span class="tag">Came back</span> ' + esc(when(d.returned_at)) + (d.returned_username ? ' as @' + esc(d.returned_username) : '') + ', same ' + ({ account: 'Google or Apple account', email: 'email', phone: 'phone number' }[d.returned_by] || 'details') + '.</p>' : '') +
+        (d.came_back_before ? '<p><span class="tag">Had an account before</span> This person had deleted ' + d.came_back_before + (d.came_back_before === 1 ? ' account' : ' accounts') + ' earlier.</p>' : '') + '</div>' +
+        '<div><h4 style="margin:0 0 4px">Group</h4>' + line('Area', [d.area, d.governorate].filter(Boolean).join(', ')) + line('Gender', { female: 'Woman', male: 'Man' }[d.gender]) + line('Age', d.age_group) + line('Heard from', d.heard_from && val(d.heard_from)) + line('Source', d.source && val(d.source) + (d.via === 'website' ? ', on the website' : '')) + line('Loves', d.loves && val(d.loves)) + line('Used on', d.platform && val(d.platform) + (d.app_version ? ' ' + d.app_version : '')) + line('Creator', d.is_creator) + line('Verified', d.was_verified) + line('Suspended', d.was_suspended) + line('Banned', d.was_banned) +
+        '<h4 style="margin:12px 0 4px">Activity</h4>' + (d.posts === null ? '<p class="muted">Not kept for accounts deleted before this page existed.</p>' : line('Posts', d.posts) + line('Stories', d.stories) + line('Comments', d.comments) + line('Likes given', d.likes_given) + line('Likes received', d.likes_received) + line('Followers', d.followers) + line('Following', d.following) + line('Communities', d.communities) + line('Reports against', d.reports_against)) + '</div></div>' +
+        notes('Warnings', p.warnings) + notes('Staff notes', p.notes);
+      if (!f) return out + '<p class="muted">Loading the history…</p>';
+      if (f.err) return out + '<p class="err">' + esc(f.err) + '</p>';
+      out += '<h4 style="margin:12px 0 4px">What staff did</h4>' + (f.staff_actions.length ? '<div class="tablewrap"><table>' + f.staff_actions.map(function (a) { return '<tr><td style="white-space:nowrap">' + esc(when(a.at)) + '</td><td>' + (a.by ? '@' + esc(a.by) : 'Staff') + '</td><td>' + esc(actionName(a.action)) + '</td><td dir="auto">' + esc(a.reason || '') + '</td></tr>'; }).join('') + '</table></div>' : '<p class="muted">Nothing.</p>');
+      out += '<details style="margin-top:12px"><summary><b>Full history</b> <span class="muted">(' + f.timeline.length + (f.timeline.length === 300 ? ' latest' : '') + ', newest first)</span></summary>' + (f.timeline.length ? '<div class="tablewrap"><table><tr><th>When</th><th>Who</th><th>What</th><th>Detail</th></tr>' + f.timeline.map(function (a) {
+        return '<tr><td style="white-space:nowrap">' + esc(when(a.at)) + '</td><td>' + (a.by_member ? 'The member' : a.by_member === null ? 'System' : 'Someone else') + '</td><td>' + esc(RECORD[a.table_name] || a.table_name.replace(/_/g, ' ')) + ' ' + (DONE[a.action] || a.action) + '</td><td dir="auto" style="word-break:break-word">' + esc(said(a)) + '</td></tr>'; }).join('') + '</table></div>' : '<p class="muted">Nothing recorded.</p>') + '</details>';
+      if (role === 'owner') out += '<div class="row" style="margin-top:12px;gap:8px">' + (f.photos ? '<button class="btn" data-photos="' + esc(d.member_id) + '">Remove ' + f.photos + (f.photos === 1 ? ' photo' : ' photos') + ' left in storage</button>' : '') + (d.erased_at ? '' : '<button class="btn danger" data-erase="' + esc(d.member_id) + '">Erase their details now…</button>') + '</div>';
+      return out;
+    }
+    function drawList() {
+      var list = shown();
+      $('dlist').innerHTML = list.length ? '<div class="tablewrap"><table><tr><th>Deleted</th><th>Account</th><th>By</th><th>Reason</th><th>Area</th><th>Stayed</th><th></th></tr>' + list.map(function (d) {
+        var on = d.member_id === openId;
+        return '<tr><td style="white-space:nowrap">' + esc(when(d.deleted_at)) + '</td><td dir="auto"><b>' + esc(name(d)) + '</b>' + (d.returned_at ? ' <span class="tag">Came back</span>' : '') + (d.was_tester ? ' <span class="tag">Test</span>' : '') + (d.is_creator ? ' <span class="tag">Creator</span>' : '') + '</td><td>' + esc(byWhom(d)) + '</td><td dir="auto">' + esc(reason(d)) + '</td><td dir="auto">' + esc(d.area || d.governorate || '–') + '</td><td style="white-space:nowrap">' + stayed(d.days_stayed) + '</td>' +
+          '<td><button class="btn" data-more="' + esc(d.member_id) + '" aria-expanded="' + on + '">' + (on ? 'Close' : 'Details') + '</button></td></tr>' + (on ? '<tr><td colspan="7" style="background:var(--bg, transparent)">' + more(d) + '</td></tr>' : '');
+      }).join('') + '</table></div>' + (items.length === 1000 ? '<p class="muted">Showing the latest 1,000.</p>' : '') : '<p class="muted">' + (items.length ? 'Nobody matches.' : 'No account was deleted in this period.') + '</p>';
+    }
+    function loadGroups() {
+      var turn = ++asked;
+      return rpc('admin_deleted_reasons', { p_by: by, p_days: days, p_who: whoLeft }).then(function (r) { if (turn === asked) { groups = r || []; drawGroups(); } });
+    }
+    function load() { return Promise.all([rpc('admin_deleted_accounts', { p_days: days, p_limit: 1000 }).then(function (r) { items = r || []; drawTiles(); drawList(); }), loadGroups()]); }
+    function loadFull(id) { return rpc('admin_deleted_account', { p_id: id }).then(function (r) { full[id] = r; }, function (e) { full[id] = { err: msg(e) }; }).then(function () { if (openId === id) drawList(); }); }
+    v.innerHTML = '<h2>Deleted accounts</h2><div class="tiles" id="dtiles"></div><p class="muted" id="dtest" hidden></p>' +
+      '<div class="card"><div class="row"><select id="dwho" aria-label="Who deleted"><option value="member">Members who left</option><option value="staff">Deleted by staff</option><option value="all">Everyone</option></select>' +
+      '<select id="ddays" aria-label="Period"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365" selected>Last 12 months</option><option value="36500">All time</option></select></div></div>' +
+      '<div class="card"><h3 style="margin-top:0">Why, by group</h3><div id="dby">' + BY.map(function (b) { return '<button type="button" class="chip" data-by="' + b[0] + '" aria-pressed="' + (b[0] === by) + '">' + b[1] + '</button>'; }).join('') + '</div><div id="dgroups"></div></div>' +
+      '<div class="card"><div class="row" style="margin-bottom:8px"><h3 class="grow" style="margin:0">Accounts</h3><input type="text" id="dq" aria-label="Search deleted accounts" placeholder="Search a name, email, area or reason" autocomplete="off" style="flex:1 1 240px"></div><div id="dlist"></div>' +
+      '<p class="muted" style="margin:10px 0 0">Names, contacts and texts are erased 90 days after the account is deleted. Reasons, groups and numbers stay.</p></div>';
+    $('dwho').onchange = function () { whoLeft = this.value; drawList(); loadGroups().catch(fail); };
+    $('ddays').onchange = function () { days = Number(this.value); load().catch(fail); };
+    $('dq').oninput = function () { q = this.value.trim().toLowerCase(); drawList(); };
+    $('dby').onclick = function (e) {
+      var b = e.target.closest('[data-by]'); if (!b) return; by = b.getAttribute('data-by');
+      Array.prototype.forEach.call(this.children, function (x) { x.setAttribute('aria-pressed', String(x === b)); });
+      loadGroups().catch(fail);
+    };
+    $('dlist').onclick = function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      var id = b.getAttribute('data-more');
+      if (id) { openId = openId === id ? '' : id; drawList(); if (openId && (!full[id] || full[id].err)) loadFull(id); return; }
+      if ((id = b.getAttribute('data-photos'))) { b.disabled = true; clearPhotos(id).then(function () { return loadFull(id); }).catch(function (e2) { b.disabled = false; fail(e2); }); return; }
+      if ((id = b.getAttribute('data-erase')) && confirm('Erase this person’s name, contacts, notes and texts now? This cannot be undone. The reason, group and numbers stay.')) {
+        b.disabled = true; rpc('admin_erase_deleted', { p_id: id }).then(function () { return Promise.all([load(), loadFull(id)]); }).catch(function (e2) { b.disabled = false; fail(e2); });
+      }
+    };
+    return load().catch(function (e) {
+      if (!/Could not find the function/.test(msg(e))) throw e;
+      v.innerHTML = '<h2>Deleted accounts</h2><div class="card"><p>This page starts once the latest database update (0113) is run in Supabase.</p></div>';
+    });
   }
 
   // History: every change members made, with the value before and after, oldest-to-newest per record (from 0052).

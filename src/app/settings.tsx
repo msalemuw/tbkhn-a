@@ -38,7 +38,7 @@ export default function Settings() {
   function confirmDelete() {
     Alert.alert(
       t('Delete your account?'),
-      t('This permanently removes your profile, photos, posts, comments, messages and orders. You can’t undo it.'),
+      t('Your profile, photos, posts, comments and messages leave the app right away. We erase your personal details within 90 days. You can’t undo it.'),
       [
         { text: t('Keep my account'), style: 'cancel' },
         {
