@@ -25,6 +25,8 @@
   nav button[aria-current="page"] { background:var(--navy); color:var(--white); }
   nav .count, #menuBtn .count { background:var(--yellow); color:var(--navy); border-radius:999px; padding:0 7px; font-size:12px; margin-left:auto; }
   #menuBtn { display:none; }
+  .bulkbar { position:sticky; top:0; z-index:5; display:flex; flex-wrap:wrap; gap:8px; align-items:center; background:var(--blue); border-radius:14px; padding:10px 12px; margin:6px 0 10px; }
+  @media (max-width:900px) { .bulkbar { position:static; } }
   :focus-visible { outline:3px solid var(--teal); outline-offset:2px; }
   #toast { position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:80; display:flex; gap:12px; align-items:center; width:max-content; max-width:min(640px,92vw); background:var(--white); border:2px solid var(--bad); border-radius:14px; padding:12px 14px; box-shadow:0 10px 30px rgba(40,48,58,.25); }
   #toast .err { margin:0; }
@@ -154,6 +156,20 @@
   <h4 style="margin:14px 0 6px">Staff notes <span class="muted" style="font-weight:400">(private, the member never sees them)</span></h4>
   <div class="row" style="gap:8px"><input type="text" id="mmNote" maxlength="1000" placeholder="Add a note" style="min-width:0;flex:1 1 220px"><button class="btn strong" id="mmAdd" type="button">Add note</button></div>
   <div id="mmNotes"></div>
+</dialog>
+
+<dialog id="bulk" style="width:min(560px,94vw)">
+  <h3 id="bkTitle"></h3>
+  <p class="muted" id="bkSub" style="margin-top:0"></p>
+  <div id="bkWho" dir="auto" style="max-height:180px;overflow:auto;border:1.5px solid var(--line);border-radius:12px;padding:8px 12px;font-size:14px"></div>
+  <div id="bkPlace" class="row" style="margin-top:10px"></div>
+  <textarea id="bkText" maxlength="500" style="margin-top:10px"></textarea>
+  <label id="bkSureBox" class="muted" style="display:block;margin-top:10px">Type DELETE to confirm<input type="text" id="bkSure" autocomplete="off" style="display:block;min-width:0;width:100%;margin-top:4px"></label>
+  <div class="err" id="bkErr" hidden></div>
+  <div class="row" style="margin-top:12px;justify-content:flex-end">
+    <button class="btn" id="bkCancel" type="button">Cancel</button>
+    <button class="btn danger" id="bkGo" type="button"></button>
+  </div>
 </dialog>
 
 <dialog id="edit" style="width:min(520px,94vw)">
@@ -1459,7 +1475,7 @@
   var STAGE_HELP = ['signed in with Google or Apple but did not save a username', 'photo, name and username saved, required details not yet', 'required details saved (the account is complete), optional extras not yet', 'optional extras saved or skipped'];
   // Members: everyone who signed up (newest first), search, verify, suspend, download
   function viewMembers(v) {
-    var PAGE = 50, items = [], q = '', all = [], total = 0, listErr = '', stages = null, testers = {}, critics = {}, creatorOf = {}, addNote = '', picked = {}, fil = { who: 'all' };
+    var PAGE = 50, items = [], q = '', all = [], total = 0, listErr = '', stages = null, testers = {}, critics = {}, creatorOf = {}, addNote = '', picked = {}, busy = false, fil = { who: 'all' };
     v.innerHTML = '<div class="row"><h2 class="grow">Members</h2>' + (role === 'owner' ? '<button class="btn" id="exportMembers">Download all members (CSV)</button>' : '') + '</div>' +
       '<div class="card"><div class="row"><input type="text" id="mq" placeholder="Username, name, phone or email" autocomplete="off"><button class="btn strong" id="mgo">Search</button></div><div id="mres"></div></div>';
     // Excel-style filters: every column header opens a list of its values to tick, with sort. They work on the full list,
@@ -1485,6 +1501,9 @@
       ['orders', 'Orders', function (m) { return String(m.orders || 0); }],
       ['reports', 'Open reports', function (m) { return String(m.open_reports || 0); }]
     ];
+    var BULK_MENU = [['Tell', [['warn', 'Send a warning…'], ['note', 'Add a private note…']]], ['Place', [['join', 'Add to a community…'], ['move', 'Move to an area…']]],
+      ['Mark', [['testers', 'Mark as testers'], ['untesters', 'Remove tester mark']]], ['Take out', [['csv', 'Download (CSV)'], ['emails', 'Copy emails'], ['phones', 'Copy phone numbers']]],
+      ['Account', [['ban', 'Ban…'], ['lift', 'Lift suspension or ban…']]]];
     var colf = {}, sortKey = '', sortDir = 'asc', pop = '', popQ = '', popPos = null, popAll = [], tableX = 0;
     function col(k) { return COLS.filter(function (c) { return c[0] === k; })[0]; }
     function filtersOn() { return Object.keys(colf).length > 0; }
@@ -1598,9 +1617,15 @@
         '<p class="muted">Everyone who signed up, newest first: ' + total + ' in all' + (all.length < total ? ', showing ' + all.length : '') + '. Click a column title to filter or sort it, or search for one person.</p>' +
         (stages ? '<p class="muted" style="margin-top:-6px">' + STAGES.map(function (n, k) { return '<span title="' + esc(STAGE_HELP[k]) + '"><b>' + (stages[k] || 0) + '</b> ' + esc(n.toLowerCase()) + '</span>'; }).join(' · ') + '</p>' : '');
       var nPicked = pickedIds().length, nHidden = nPicked - list.filter(function (m) { return picked[m.id]; }).length, nTesters = Object.keys(testers).length;
-      var tools = canAct() ? '<div class="row" style="margin:6px 0 10px;gap:8px"><span class="muted grow"><b>' + nTesters + '</b> marked as testers (left out of ad and sign-up reports). ' + (nPicked ? '<b>' + nPicked + '</b> ticked' + (nHidden ? ', <b>' + nHidden + ' not in the list you see now</b>' : '') + '. <button class="btn" id="muntick" style="padding:2px 10px">Untick all</button>' : 'Tick people in the table, then:') + '</span>' +
-        '<button class="btn" id="mtest"' + (nPicked ? '' : ' disabled') + '>Mark ' + nPicked + ' as testers</button><button class="btn" id="muntest"' + (nPicked ? '' : ' disabled') + '>Remove tester mark</button>' +
-        '<button class="btn strong" id="mcreators"' + (nPicked ? '' : ' disabled') + '>Add ' + nPicked + ' as creators</button></div>' + (addNote ? '<p class="muted" style="margin:-4px 0 8px"><b>' + esc(addNote) + '</b></p>' : '') : '';
+      var off = busy ? ' disabled' : '';
+      var tools = !canAct() ? '' : (nPicked ? '<div class="bulkbar"><span class="grow"><b>' + nPicked + ' ticked</b>' + (nHidden ? ' (' + nHidden + ' not in the list you see now)' : '') + ' <button class="btn" id="muntick" style="padding:2px 10px"' + off + '>Untick all</button></span>' +
+        '<button class="btn strong" id="mcreators"' + off + '>Add as creators</button>' +
+        '<select id="mmore" aria-label="More actions for the ticked members"' + off + '><option value="">More actions…</option>' + BULK_MENU.map(function (g) {
+          return '<optgroup label="' + g[0] + '">' + g[1].map(function (x) { return '<option value="' + x[0] + '">' + x[1] + '</option>'; }).join('') + '</optgroup>'; }).join('') + '</select>' +
+        '<button class="btn danger" data-bulk="suspend"' + off + '>Suspend…</button>' +
+        (role === 'owner' ? '<button class="btn danger" data-bulk="delete"' + off + '>Delete…</button>' : '') + '</div>' :
+        '<p class="muted" style="margin:6px 0 10px"><b>' + nTesters + '</b> marked as testers (left out of ad and sign-up reports). Tick people to delete, suspend, message or change them together.</p>') +
+        (addNote ? '<p role="status" style="margin:0 0 8px"><b>' + esc(addNote) + '</b></p>' : '');
       var th = COLS.map(function (c) {
         var on = !!colf[c[0]], sorted = sortKey === c[0];
         return '<th' + (c[0] === 'name' ? ' class="stkn"' : '') + '><button class="hbtn' + (on ? ' on' : '') + '" data-h="' + c[0] + '" title="Filter or sort ' + esc(c[1].toLowerCase()) + '">' + esc(c[1]) + (sorted ? (sortDir === 'desc' ? ' ▼' : ' ▲') : '') + ' <span aria-hidden="true">' + (on ? '⧩' : '▾') + '</span></button></th>';
@@ -1609,7 +1634,7 @@
         '<div class="tablewrap"><table class="mt' + (canAct() ? ' hasck' : '') + '"><tr>' + (canAct() ? '<th class="stkc"><input type="checkbox" id="mall" aria-label="Tick everyone shown"' + (list.length && list.every(function (m) { return picked[m.id]; }) ? ' checked' : '') + '></th>' : '') + th + '<th></th></tr>' + list.map(function (m, i) {
           return '<tr>' + (canAct() ? '<td class="stkc"><input type="checkbox" data-pick="' + i + '" aria-label="Tick"' + (picked[m.id] ? ' checked' : '') + '></td>' : '') + cells(m, i, list) + '</tr>';
         }).join('') + '</table></div>') +
-        (!q && !local() && all.length < total ? '<div class="row" style="margin-top:10px"><button class="btn" id="mmore">Show more</button></div>' : '') + popHtml();
+        (!q && !local() && all.length < total ? '<div class="row" style="margin-top:10px"><button class="btn" id="mshow">Show more</button></div>' : '') + popHtml();
     }
     function loadList(from, upTo) {
       return rpc('admin_list_signups', { p_limit: upTo || PAGE, p_offset: from }).then(function (r) {
@@ -1664,7 +1689,78 @@
     function setTesters(value) {
       var ids = pickedIds();
       if (!ids.length || !sureBulk(value ? 'Mark as testers:' : 'Remove the tester mark from:')) return;
-      rpc('admin_set_testers', { p_ids: ids, p_value: value }).then(function () { picked = {}; return loadTesters(); }).catch(fail);
+      rpc('admin_set_testers', { p_ids: ids, p_value: value }).then(function () { picked = {}; addNote = people(ids.length) + (value ? ' marked as testers.' : ' no longer testers.'); return loadTesters(); }).catch(fail);
+    }
+    // ---------- one action for everyone who is ticked ----------
+    // Runs one member at a time through the same checked and logged functions as the single buttons. Anyone who fails stays ticked, with the reason shown.
+    var BULK = {
+      delete: { title: 'Delete', go: 'Delete for good', done: 'deleted', sub: 'Their profile, posts, messages and orders are removed. This cannot be undone.', text: 'Reason (required, kept in the log)', sure: true, staff: false, run: function (m, t) { return rpc('admin_delete_member', { p_id: m.id, p_reason: t }); } },
+      suspend: { title: 'Suspend', go: 'Suspend', done: 'suspended', sub: 'They cannot post, like or comment until you lift it.', text: 'Reason (required, kept in the log)', staff: false, skip: function (m) { return m.suspended_at || m.banned_at ? 'already suspended' : ''; }, run: function (m, t) { return rpc('admin_set_suspended', { p_user_id: m.id, p_suspended: true, p_reason: t }); } },
+      lift: { title: 'Lift the suspension or ban of', go: 'Lift', done: 'back to active', skip: function (m) { return m.suspended_at || m.banned_at ? '' : 'already active'; }, run: function (m) { return m.banned_at ? rpc('admin_set_banned', { p_id: m.id, p_banned: false, p_reason: null }) : rpc('admin_set_suspended', { p_user_id: m.id, p_suspended: false, p_reason: null }); } },
+      ban: { title: 'Ban', go: 'Ban', done: 'banned', sub: 'They cannot sign in any more. You can lift the ban later.', text: 'Reason (required, kept in the log)', staff: false, skip: function (m) { return m.banned_at ? 'already banned' : ''; }, run: function (m, t) { return rpc('admin_set_banned', { p_id: m.id, p_banned: true, p_reason: t }); } },
+      warn: { title: 'Send a warning to', go: 'Send warning', done: 'warned', sub: 'They see it as a notification and it stays on their record.', text: 'The warning they will read (3 to 500 letters)', min: 3, run: function (m, t) { return rpc('admin_warn_member', { p_id: m.id, p_message: t }); } },
+      note: { title: 'Add a private note to', go: 'Add note', done: 'got the note', me: true, sub: 'Only staff can see it.', text: 'Note', run: function (m, t) { return rpc('admin_add_member_note', { p_id: m.id, p_body: t }); } },
+      join: { title: 'Add to a community:', go: 'Add', done: 'added', me: true, place: 'Choose the community…', text: 'Reason (required, kept in the log)', min: 3, run: function (m, t, c) { return rpc('admin_set_member_community', { p_id: m.id, p_community_id: c, p_member: true, p_reason: t }); } },
+      move: { title: 'Move to an area:', go: 'Move', done: 'moved', me: true, place: 'Choose the area…', sub: 'Their profile area changes and they leave their old area community.', text: 'Reason (required, kept in the log)', min: 3, run: function (m, t, c) { return rpc('admin_set_member_place', { p_id: m.id, p_area_id: c, p_reason: t }); } }
+    };
+    function people(n) { return n + (n === 1 ? ' member' : ' members'); }
+    function bulk(what) {
+      var all2 = pickedIds().map(function (id) { return picked[id]; });
+      if (!what || !all2.length || busy) return;
+      if (what === 'testers' || what === 'untesters') { setTesters(what === 'testers'); return; }
+      if (what === 'csv') { downloadCsv('tabkheen-ticked-members', all2.map(function (m) { var o = {}; COLS.forEach(function (c) { o[c[1]] = c[2](m); }); return o; })); return; }
+      if (what === 'emails' || what === 'phones') {
+        var vals = all2.map(function (m) { return what === 'emails' ? m.email : m.whatsapp || m.phone; }).filter(Boolean);
+        if (!vals.length) { addNote = 'None of them has ' + (what === 'emails' ? 'an email.' : 'a phone number.'); draw(); return; }
+        navigator.clipboard.writeText(vals.join(', ')).then(function () { addNote = vals.length + ' ' + (vals.length === 1 ? what.slice(0, -1) : what) + ' copied.'; draw(); }, function () { fail({ message: 'Your browser did not allow copying. Use Download instead.' }); });
+        return;
+      }
+      var a = BULK[what], left = [], go = all2.filter(function (m) {
+        var why = m.id === me && !a.me ? 'this is you' : a.staff === false && m.staff_role ? 'staff' : a.skip ? a.skip(m) : '';
+        if (why) left.push(label(m) + ' (' + why + ')');
+        return !why;
+      });
+      if (!go.length) { addNote = 'Nobody to change: ' + left.join(', ') + '.'; draw(); return; }
+      bulkAsk(a, go, left, what).then(function (ans) { if (ans) bulkRun(a, go, ans, left.length); }).catch(fail);
+    }
+    function label(m) { return (m.username ? '@' + m.username : (m.display_name || '').trim() || 'No name yet') + (m.email ? ' · ' + m.email : ''); }
+    // Shows exactly who will be changed before anything happens. Resolves { text, place } or null.
+    function bulkAsk(a, go, left, what) {
+      return (a.place ? rpc('admin_communities') : Promise.resolve([])).then(function (dir) {
+        return new Promise(function (resolve) {
+          var dlg = $('bulk'), places = dir.filter(function (c) { return (c.kind === 'area') === (what === 'move'); }).map(function (c) { return { value: c.id, text: (what === 'move' ? c.governorate + ' · ' : '') + c.name }; });
+          $('bkTitle').textContent = a.title + ' ' + people(go.length) + (a.sure || !a.text ? '?' : '');
+          $('bkSub').textContent = a.sub || '';
+          $('bkWho').innerHTML = go.map(function (m) { return '<div>' + esc(label(m)) + '</div>'; }).join('') + (left.length ? '<div class="muted" style="margin-top:6px">Left out: ' + esc(left.join(', ')) + '</div>' : '');
+          $('bkPlace').innerHTML = a.place ? searchSelect('bkSel', a.place, places) : ''; $('bkPlace').hidden = !a.place;
+          $('bkText').value = ''; $('bkText').hidden = !a.text; $('bkText').placeholder = a.text || ''; $('bkText').setAttribute('aria-label', a.text || '');
+          $('bkSure').value = ''; $('bkSureBox').hidden = !a.sure;
+          $('bkGo').textContent = a.go; showErr($('bkErr'), '');
+          function done(v) { dlg.onclose = null; if (dlg.open) dlg.close(); resolve(v); }
+          $('bkPlace').oninput = function (e) { if (e.target.hasAttribute('data-flt')) filterSelect(e.target, places, a.place); };
+          $('bkCancel').onclick = function () { done(null); }; dlg.onclose = function () { if (!dlg.open) done(null); };
+          $('bkGo').onclick = function () {
+            var t = $('bkText').value.trim(), c = a.place ? $('bkSel').value : null;
+            var bad = a.place && !c ? a.place.replace('…', ' first.') : a.text && t.length < (a.min || 1) ? 'Please write at least ' + (a.min || 1) + (a.min ? ' letters.' : ' letter.') : a.sure && $('bkSure').value.trim().toUpperCase() !== 'DELETE' ? 'Type DELETE in the box to confirm.' : '';
+            if (bad) { showErr($('bkErr'), bad); return; }
+            done({ text: t, place: c });
+          };
+          dlg.showModal(); if (a.text) $('bkText').focus();
+        });
+      });
+    }
+    function bulkRun(a, go, ans, left) {
+      var ok = 0, bad = [];
+      busy = true;
+      return go.reduce(function (chain, m, i) {
+        return chain.then(function () { addNote = 'Working: ' + (i + 1) + ' of ' + go.length + '…'; draw(); return a.run(m, ans.text, ans.place); })
+          .then(function () { ok++; delete picked[m.id]; }, function (e) { bad.push(label(m) + ': ' + msg(e)); });
+      }, Promise.resolve()).then(function () {
+        busy = false; if (!bad.length) picked = {};
+        addNote = people(ok) + ' ' + a.done + '.' + (left ? ' ' + left + ' left out.' : '') + (bad.length ? ' ' + bad.length + ' not done, still ticked.' : '');
+        draw(); if (bad.length) fail({ message: bad.slice(0, 3).join(' | ') + (bad.length > 3 ? ' | and ' + (bad.length - 3) + ' more' : '') });
+        return search();
+      });
     }
     function popSelectAll(on) {
       if (!popQ) { if (on) delete colf[pop]; else colf[pop] = {}; }
@@ -1685,9 +1781,10 @@
         if (popAll.every(function (x) { return set[x[0]]; })) delete colf[pop]; else colf[pop] = set;
         applyFilters(); return;
       }
-      if (e.target.id === 'mall') { list.forEach(function (m) { picked[m.id] = e.target.checked; }); draw(); return; }
+      if (e.target.id === 'mall') { list.forEach(function (m) { picked[m.id] = e.target.checked ? m : false; }); addNote = ''; draw(); return; }
+      if (e.target.id === 'mmore') { var act = e.target.value; e.target.value = ''; bulk(act); return; }
       var pk = e.target.closest('[data-pick]');
-      if (pk) { picked[list[pk.getAttribute('data-pick')].id] = pk.checked; draw(); }
+      if (pk) { var pm = list[pk.getAttribute('data-pick')]; picked[pm.id] = pk.checked ? pm : false; addNote = ''; draw(); }
     };
     $('mres').onkeydown = function (e) {
       if (e.key === 'Escape' && pop) { pop = ''; draw(); }
@@ -1724,9 +1821,9 @@
       if (e.target.closest('#mreal')) { colf.tester = { Real: true }; applyFilters(); return; }
       if (e.target.closest('#muntick')) { picked = {}; draw(); return; }
       if (e.target.closest('#mcreators')) { addPickedAsCreators(); return; }
-      if (e.target.closest('#mtest')) { setTesters(true); return; }
-      if (e.target.closest('#muntest')) { setTesters(false); return; }
-      if (e.target.closest('#mmore')) { loadList(all.length); return; }
+      var bk = e.target.closest('[data-bulk]');
+      if (bk) { bulk(bk.getAttribute('data-bulk')); return; }
+      if (e.target.closest('#mshow')) { loadList(all.length); return; }
       var ac = e.target.closest('[data-addcreator]');
       if (ac) {
         var mm = list[ac.getAttribute('data-addcreator')];
