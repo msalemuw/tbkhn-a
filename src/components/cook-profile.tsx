@@ -117,13 +117,9 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
 
   const handle = cook.username ? `@${cook.username}` : personName(cook);
 
-  // Members were putting recipes in a story, which disappears: say what each one does before the camera opens.
-  const newPost = { label: 'Post (stays on your profile)', onPress: () => startCompose('post', '/compose/signature') };
-  const newStory = { label: 'Story (gone after 24 hours)', onPress: () => startCompose('story', '/compose/story') };
-
   // Block / unblock and report this member, from the "…" on their profile.
   function openMyPhoto() {
-    const actions: SheetAction[] = [{ label: 'Change profile photo', onPress: () => router.push('/edit-profile') }, newPost, newStory];
+    const actions: SheetAction[] = [{ label: 'Change profile photo', onPress: () => router.push('/edit-profile') }, { label: 'Add to your story', onPress: () => startCompose('story', '/compose/story') }];
     if (ring !== 'none') actions.push({ label: 'View your story', onPress: () => router.push({ pathname: '/story/[id]', params: { id } }) });
     if (!cook?.avatar_path && ring === 'none') return router.push('/edit-profile');
     setMenu({ title: 'Profile photo', actions });
@@ -177,11 +173,6 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
                 <Avatar person={cook} size={74} />
               </Pressable>
             )}
-            {mine ? (
-              <Pressable onPress={() => setMenu({ title: 'What do you want to share?', actions: [newPost, newStory] })} hitSlop={8} accessibilityRole="button" accessibilityLabel="Add a post or story" style={styles.addStory}>
-                <MaterialIcons name="add" size={18} color={colors.navy} />
-              </Pressable>
-            ) : null}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.row}>
@@ -283,7 +274,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingTop: 14 },
   // Same size as the plain photo (86), so the page does not move when a story starts or ends.
   avatarBox: { width: 86, height: 86 },
-  addStory: { position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white },
   storyRing: { width: 86, height: 86, borderRadius: 43, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   ringUnseen: { borderColor: colors.yellow },
   ringSeen: { borderColor: 'rgba(40,48,58,0.2)' },

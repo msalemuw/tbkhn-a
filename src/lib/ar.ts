@@ -153,9 +153,6 @@ export const ar: Record<string, string> = {
   'PICKUP SPOT': 'مكان الاستلام',
   Add: 'إضافة',
   'Add a story': 'ضيف ستوري',
-  'Add a post or story': 'ضيف بوست أو ستوري',
-  'Post (stays on your profile)': 'بوست (بيفضل على صفحتك)',
-  'Story (gone after 24 hours)': 'ستوري (بتختفي بعد ٢٤ ساعة)',
   'Your story': 'الستوري بتاعتك',
 
   // Menu tab
