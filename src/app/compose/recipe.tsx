@@ -11,7 +11,7 @@ import { colors, fonts } from '@/constants/theme';
 import { lang } from '@/lib/i18n';
 import { brandName, cleanQuantity, clock, type FoodIndex, ingredientName, ingredientSearchOn, loadFoodIndex, loadRecentIngredients, recentIngredients, rememberIngredients, searchBrands, searchIngredients, unitName, unitsFor } from '@/lib/food';
 import { aligned, cleanRecipe, clearRecipeWip, emptyRecipe, fetchBrandSuggestions, fixSections, loadRecipeWip, matchBrands, PARALLEL, type ParallelKey, peekRecipeDraft, peekRecipeResume, type Recipe, recipeHasText, type RecipeWip, saveRecipeWip, setRecipeDraft } from '@/lib/recipe';
-import { itemLine, type NoteItem, noteToRecipe, parseNote, recipeToNote, replaceLine } from '@/lib/ingredient-note';
+import { addSteps, itemLine, type NoteItem, noteSteps, noteToRecipe, parseNote, recipeToNote, replaceLine, withoutSteps } from '@/lib/ingredient-note';
 import { track } from '@/lib/track';
 import { Pressable } from '@/components/pressable';
 import { Alert } from '@/lib/alert';
@@ -243,8 +243,8 @@ export default function ComposeRecipe() {
   const writing = mode === 'write' && searchOn && !!index;
   const toRows = () => {
     setR((x) => {
-      const n = noteToRecipe(x, items);
-      const next: Recipe = { ...n, ingredients: [...n.ingredients, ''] };
+      const n = noteToRecipe(x, items, note);
+      const next: Recipe = { ...n, ingredients: [...n.ingredients, ''], steps: [...n.steps.filter((t) => t.trim()), ''] };
       for (const k of PARALLEL) next[k] = [...aligned(n, k), ''];
       return next;
     });
@@ -266,6 +266,15 @@ export default function ComposeRecipe() {
   // Leaving with words on the screen keeps them: the recipe goes back to the post (and its saved draft) as it stands, never lost.
   function go(n: number) {
     closeKeyboard();
+    // Steps written under "Method:" in the note move to the Steps page as you leave the ingredients.
+    const moved = writing ? noteSteps(note) : [];
+    if (moved.length) {
+      setR((x) => {
+        const next = addSteps(x, moved);
+        return { ...next, steps: [...next.steps, ''] };
+      });
+      setNote(withoutSteps(note));
+    }
     setPage(n);
     scrollRef.current?.scrollTo({ y: 0, animated: false });
   }
@@ -284,7 +293,7 @@ export default function ComposeRecipe() {
         },
       });
     }
-    const finished = writing ? noteToRecipe(r, items) : r;
+    const finished = writing ? noteToRecipe(r, items, note) : r;
     rememberIngredients(finished.ingredient_ids ?? []);
     handedOver.current = true;
     setRecipeDraft(cleanRecipe(finished));
@@ -296,7 +305,7 @@ export default function ComposeRecipe() {
   const latest = useRef<Recipe | null>(null);
   useEffect(() => {
     const has = recipeHasText(r) || !!note.trim();
-    latest.current = has ? (writing ? noteToRecipe(r, items) : r) : null;
+    latest.current = has ? (writing ? noteToRecipe(r, items, note) : r) : null;
   }, [r, note, writing, items]);
   useFocusEffect(
     useCallback(
@@ -501,7 +510,7 @@ export default function ComposeRecipe() {
           {writing ? (
             <View>
               <TextInput value={note} onChangeText={(v) => { setNote(v); setFixLine(null); }} onSelectionChange={(e) => setCursor(e.nativeEvent.selection.start)} placeholder={'Type it like a note, one per line:\n2 cups flour\n500 g chicken breast\n1 tbsp oil (Afia)\nFor the sauce:\n3 tomatoes'} placeholderTextColor={colors.faint} multiline maxLength={4000} style={[formStyles.input, styles.noteInput]} accessibilityLabel="Ingredients, written like a note" />
-              <Text style={styles.hint}>A line ending with a colon starts a section, like “For the sauce:”. Put a brand in brackets.</Text>
+              <Text style={styles.hint}>A line ending with a colon starts a section, like “For the sauce:”. Put a brand in brackets. Write “Method:” above your steps.</Text>
               {index && (note === '' || note.endsWith('\n')) && recentIngredients(index).length ? (
                 <View style={styles.liveBox}>
                   <Text style={styles.hint}>Your recent ingredients:</Text>
@@ -537,6 +546,7 @@ export default function ComposeRecipe() {
               {items.length ? (
                 <Text style={styles.summary}>{`We understood ${items.length} ingredient${items.length === 1 ? '' : 's'}${new Set(items.filter((i) => i.section).map((i) => i.section)).size ? ` in ${new Set(items.filter((i) => i.section).map((i) => i.section)).size + (items[0].section ? 0 : 1)} sections` : ''}. Tap one to fix it.`}</Text>
               ) : null}
+              {noteSteps(note).length ? <Text style={styles.summary}>{`Steps found: ${noteSteps(note).length}. They go to the Steps page.`}</Text> : null}
               {items.map((it) => {
                 const u = it.unitId ? index?.units.get(it.unitId) : undefined;
                 const sure = !!it.ingredientId;

@@ -71,12 +71,38 @@ function lookups(index: FoodIndex): Lookups {
 /** The unit words used when a recipe is written back as a note (short, in the member's language). */
 export const unitWord = (u: Unit) => stripBrackets(unitName(u));
 
+// A line like "Method:" or "طريقة التحضير" ends the ingredients: what follows are the steps, never ingredients or brands.
+const METHOD = /^[#*\s]*(method|steps|instructions|directions|preparation|how to (make|cook|prepare)( it)?|الطريقة|طريقة (التحضير|العمل|الطبخ)|الخطوات)\s*[:：]?[*\s]*$/i;
+const methodLine = (lines: string[]) => lines.findIndex((l) => METHOD.test(l.trim()));
+
+/** The steps written under a "Method:" line in the note, without their numbers or bullets. */
+export function noteSteps(note: string): string[] {
+  const lines = note.split(/\r?\n/);
+  const at = methodLine(lines);
+  if (at < 0) return [];
+  return lines.slice(at + 1).map((l) => l.replace(/^\s*(?:(?:step\s*)?[\d\u0660-\u0669]+\s*[.):\-\u2013\u2014]|[-\u2022*])\s*/i, '').trim().slice(0, 400)).filter(Boolean);
+}
+
+/** The note without its method part (used once the steps have moved to the Steps page). */
+export function withoutSteps(note: string): string {
+  const lines = note.split(/\r?\n/);
+  const at = methodLine(lines);
+  return at < 0 ? note : lines.slice(0, at).join('\n').trimEnd();
+}
+
+/** The recipe with these steps added after the ones already there. */
+export function addSteps(base: Recipe, steps: string[]): Recipe {
+  return steps.length ? { ...base, steps: [...base.steps.filter((x) => x.trim()), ...steps].slice(0, 40) } : base;
+}
+
 /** Reads the note, line by line. A line that ends with ":" starts a section; every other line is one ingredient. */
 export function parseNote(note: string, index: FoodIndex): NoteItem[] {
   const { units, brands } = lookups(index);
   const items: NoteItem[] = [];
   let section = '';
-  const all = note.split(/\r?\n/);
+  const every = note.split(/\r?\n/);
+  const end = methodLine(every);
+  const all = end < 0 ? every : every.slice(0, end);
   all.forEach((raw, line) => {
     let s = raw.trim();
     if (!s) return;
@@ -132,12 +158,22 @@ export function parseNote(note: string, index: FoodIndex): NoteItem[] {
         }
       }
     }
-    // A brand in brackets at the end is kept as typed; matched to the brand list when it is there.
+    // Brackets at the end are a brand only when they hold a brand from our list, or say so ("(brand: X)").
+    // Anything else ("(washed)", "(about 5 minutes)") stays with the ingredient as written.
     let brand = '';
     let brandId = '';
-    const paren = rest.match(/\(([^)]{1,40})\)\s*$/);
+    let extra = '';
+    const paren = rest.match(/\(([^)]*)\)\s*$/);
     if (paren) {
-      brand = paren[1].trim();
+      const inside = paren[1].trim();
+      const said = inside.match(/^(?:brand|ماركة)\s*[:：]\s*(.{1,40})$/i);
+      const id = brands.get(foodKey(said ? said[1] : inside));
+      const known = id ? index.brands.get(id) : undefined;
+      if (id && known) {
+        brandId = id;
+        brand = brandName(known);
+      } else if (said) brand = said[1].trim();
+      else extra = paren[0].trim();
       rest = rest.slice(0, paren.index).trim();
     }
     const whole = rest ? searchIngredients(index, rest, 1) : [];
@@ -160,12 +196,6 @@ export function parseNote(note: string, index: FoodIndex): NoteItem[] {
           }
         }
       }
-    } else if (brand) {
-      const id = brands.get(foodKey(brand));
-      if (id && index.brands.get(id)) {
-        brandId = id;
-        brand = brandName(index.brands.get(id)!);
-      }
     }
     rest = rest.replace(/\s+/g, ' ').trim().slice(0, 120);
     if (!rest) return;
@@ -176,7 +206,7 @@ export function parseNote(note: string, index: FoodIndex): NoteItem[] {
     items.push({
       line,
       section,
-      text: sure ? ingredientName(top.ingredient) : rest,
+      text: [sure ? ingredientName(top.ingredient) : rest, extra].filter(Boolean).join(' ').slice(0, 120),
       ingredientId: sure ? top.ingredient.id : '',
       qty: unitId === 'u_to_taste' || unitId === 'u_as_needed' ? '' : qty,
       unitId,
@@ -188,10 +218,15 @@ export function parseNote(note: string, index: FoodIndex): NoteItem[] {
   return items;
 }
 
-/** The recipe lists for the note (servings, time and steps are kept from `base`). */
-export function noteToRecipe(base: Recipe, items: NoteItem[]): Recipe {
+/** How a brand is written back into a note so it is read as a brand again. */
+function brandTag(brand: string, index: FoodIndex | null): string {
+  return index && lookups(index).brands.has(foodKey(brand)) ? `(${brand})` : `(brand: ${brand})`;
+}
+
+/** The recipe lists for the note (servings and time are kept from `base`; steps under "Method:" are added to its steps). */
+export function noteToRecipe(base: Recipe, items: NoteItem[], note = ''): Recipe {
   return {
-    ...base,
+    ...addSteps(base, noteSteps(note)),
     ingredients: items.map((i) => i.text),
     brands: items.map((i) => i.brand),
     groups: items.map((i) => i.section),
@@ -215,7 +250,7 @@ export function recipeToNote(r: Recipe, index: FoodIndex | null): string {
     const word = unit ? unitWord(unit) : '';
     const tail = unit && (unit.id === 'u_to_taste' || unit.id === 'u_as_needed');
     const line = tail ? `${text.trim()} ${word}` : [qty, word, text.trim()].filter(Boolean).join(' ');
-    out.push(brand ? `${line} (${brand})` : line);
+    out.push(brand ? `${line} ${brandTag(brand, index)}` : line);
   });
   return out.join('\n');
 }
@@ -234,5 +269,5 @@ export function itemLine(i: Pick<NoteItem, 'qty' | 'unitId' | 'text' | 'brand'>,
   const tail = unit && (unit.id === 'u_to_taste' || unit.id === 'u_as_needed');
   const word = unit ? unitWord(unit) : '';
   const base = tail ? `${i.text} ${word}` : [i.qty, word, i.text].filter(Boolean).join(' ');
-  return i.brand ? `${base} (${i.brand})` : base;
+  return i.brand ? `${base} ${brandTag(i.brand, index)}` : base;
 }

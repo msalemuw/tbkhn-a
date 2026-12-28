@@ -173,11 +173,6 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
                 <Avatar person={cook} size={74} />
               </Pressable>
             )}
-            {mine ? (
-              <Pressable onPress={() => startCompose('story', '/compose/story')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Add a story" style={styles.addStory}>
-                <MaterialIcons name="add" size={18} color={colors.navy} />
-              </Pressable>
-            ) : null}
           </View>
           <View style={{ flex: 1, minWidth: 0 }}>
             <View style={styles.row}>
@@ -279,7 +274,6 @@ const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 22, paddingTop: 14 },
   // Same size as the plain photo (86), so the page does not move when a story starts or ends.
   avatarBox: { width: 86, height: 86 },
-  addStory: { position: 'absolute', right: -2, bottom: -2, width: 28, height: 28, borderRadius: 14, backgroundColor: colors.teal, alignItems: 'center', justifyContent: 'center', borderWidth: 3, borderColor: colors.white },
   storyRing: { width: 86, height: 86, borderRadius: 43, borderWidth: 3, alignItems: 'center', justifyContent: 'center' },
   ringUnseen: { borderColor: colors.yellow },
   ringSeen: { borderColor: 'rgba(40,48,58,0.2)' },
