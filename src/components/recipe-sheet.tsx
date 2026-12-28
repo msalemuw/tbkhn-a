@@ -5,8 +5,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { GrabHandle } from '@/components/grab-handle';
 import { Text } from '@/components/text';
 import { colors, fonts, ui } from '@/constants/theme';
-import { type FoodIndex, loadFoodIndex, unitName } from '@/lib/food';
+import { type FoodIndex, loadFoodIndex, plainName, unitName } from '@/lib/food';
 import type { Recipe } from '@/lib/recipe';
+import { tr } from '@/lib/i18n';
 import { Pressable } from '@/components/pressable';
 import { Modal } from '@/components/tracked-modal';
 
@@ -26,7 +27,9 @@ export function RecipeSheet({ recipe, visible, onClose }: { recipe: Recipe; visi
     if (unit && unit.dimension === 'qualitative') return { before: '', after: ` · ${unitName(unit)}` };
     return { before: [qty, unit ? unitName(unit) : ''].filter(Boolean).join(' '), after: '' };
   };
-  const facts = [recipe.servings, recipe.minutes].filter(Boolean).join(' · ');
+  // A bare number ("3", "10") means nothing on its own, so it gets its word.
+  const bare = (v: string) => /^\d+$/.test(v.trim());
+  const facts = [bare(recipe.servings) ? tr(`Serves ${recipe.servings.trim()}`) : recipe.servings, bare(recipe.minutes) ? tr(`${recipe.minutes.trim()} min`) : recipe.minutes].filter(Boolean).join(' · ');
   return (
     <Modal name="recipe" visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.root}>
@@ -44,7 +47,7 @@ export function RecipeSheet({ recipe, visible, onClose }: { recipe: Recipe; visi
                 <View style={styles.bullet} />
                 <Text verbatim style={styles.body}>
                   {amountOf(i).before ? `${amountOf(i).before} ` : ''}
-                  {x}
+                  {plainName(x)}
                   {amountOf(i).after}
                   {recipe.brands[i] ? <Text verbatim style={styles.brand}>{`  ·  ${recipe.brands[i]}`}</Text> : null}
                 </Text>

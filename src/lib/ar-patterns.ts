@@ -37,6 +37,8 @@ export const arPatterns: [RegExp, To][] = [
   [/^Show (\d+) (?:dish|dishes)$/, 'شوف $1 أكلة'],
   [/^Pickup near (.+)$/, (_, a) => `الاستلام قريب من ${nm(a)}`],
   [/^The exact pickup spot is shared once (.+) (?:accepts your order|accepts)\.$/, 'مكان الاستلام بالظبط هيظهر لك لما $1 يقبل الطلب.'],
+  [/^Serves (\d+)$/, 'يكفي $1'],
+  [/^(\d+) min$/, '$1 دقيقة'],
   [/^in (\d+) min$/, 'بعد $1 دقيقة'],
   [/^in (\d+) h (\d+) min$/, 'بعد $1 س و$2 د'],
   [/^in (\d+) h$/, 'بعد $1 ساعة'],

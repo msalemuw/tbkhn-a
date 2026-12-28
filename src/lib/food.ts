@@ -137,7 +137,9 @@ export async function ingredientSearchOn(): Promise<boolean> {
 export const clock = () => Date.now();
 
 /** The name in the member's language. */
-export const ingredientName = (i: Ingredient) => (lang === 'ar' ? i.ar || i.en : i.en || i.ar);
+// The food list marks a general ingredient as "Flour (unspecified)"; members only need "Flour". The ID still says which one it is.
+export const plainName = (s: string) => s.replace(/\s*\((?:unspecified|غير محدد[ةه]?)\)/gi, '');
+export const ingredientName = (i: Ingredient) => plainName(lang === 'ar' ? i.ar || i.en : i.en || i.ar);
 export const unitName = (u: Unit) => (lang === 'ar' ? u.ar || u.en : u.en || u.ar);
 export const brandName = (b: Brand) => (lang === 'ar' ? b.ar || b.en : b.en);
 
