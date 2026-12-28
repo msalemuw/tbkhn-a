@@ -117,9 +117,13 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
 
   const handle = cook.username ? `@${cook.username}` : personName(cook);
 
+  // Members were putting recipes in a story, which disappears: say what each one does before the camera opens.
+  const newPost = { label: 'Post (stays on your profile)', onPress: () => startCompose('post', '/compose/signature') };
+  const newStory = { label: 'Story (gone after 24 hours)', onPress: () => startCompose('story', '/compose/story') };
+
   // Block / unblock and report this member, from the "…" on their profile.
   function openMyPhoto() {
-    const actions: SheetAction[] = [{ label: 'Change profile photo', onPress: () => router.push('/edit-profile') }, { label: 'Add to your story', onPress: () => startCompose('story', '/compose/story') }];
+    const actions: SheetAction[] = [{ label: 'Change profile photo', onPress: () => router.push('/edit-profile') }, newPost, newStory];
     if (ring !== 'none') actions.push({ label: 'View your story', onPress: () => router.push({ pathname: '/story/[id]', params: { id } }) });
     if (!cook?.avatar_path && ring === 'none') return router.push('/edit-profile');
     setMenu({ title: 'Profile photo', actions });
@@ -174,7 +178,7 @@ export function CookProfileView({ id, onBack, actions, footer, barRight }: { id:
               </Pressable>
             )}
             {mine ? (
-              <Pressable onPress={() => startCompose('story', '/compose/story')} hitSlop={8} accessibilityRole="button" accessibilityLabel="Add a story" style={styles.addStory}>
+              <Pressable onPress={() => setMenu({ title: 'What do you want to share?', actions: [newPost, newStory] })} hitSlop={8} accessibilityRole="button" accessibilityLabel="Add a post or story" style={styles.addStory}>
                 <MaterialIcons name="add" size={18} color={colors.navy} />
               </Pressable>
             ) : null}
