@@ -188,7 +188,8 @@ export function CraveMeter({ post }: { post: FeedPost }) {
 
   const shown = drag ?? (pending ? pending.level : saved);
   const label = failed ? 'Couldn’t save. Try again' : 'Vote to see results';
-  const result = counts && saved != null ? (total === 1 ? 'You’re the first to vote' : `${share(saved - 1)}% voted like you`) : null;
+  // With a single vote there is nothing to compare with, and members are not told they are the only one.
+  const result = counts && saved != null && total > 1 ? `${share(saved - 1)}% voted like you` : null;
   const spanLeft = Math.min(trail.from, trail.to);
   const span = Math.abs(trail.to - trail.from);
 
