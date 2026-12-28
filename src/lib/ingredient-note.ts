@@ -75,19 +75,29 @@ export const unitWord = (u: Unit) => stripBrackets(unitName(u));
 const METHOD = /^[#*\s]*(method|steps|instructions|directions|preparation|how to (make|cook|prepare)( it)?|الطريقة|طريقة (التحضير|العمل|الطبخ)|الخطوات)\s*[:：]?[*\s]*$/i;
 const methodLine = (lines: string[]) => lines.findIndex((l) => METHOD.test(l.trim()));
 
-/** The steps written under a "Method:" line in the note, without their numbers or bullets. */
+// A sentence that tells the cook what to do ("تخبز في فرن ساخن…", "Bake for 30 minutes in…") is a step, even without a "Method:" line.
+const STEP_VERB = /^(bake|mix|preheat|whisk|stir|pour|fry|boil|add|knead|تخبز|نخبز|اخبزي|يخلط|نخلط|اخلطي|تخلط|اضربي|نضرب|يضرب|يضاف|تضاف|نضيف|ضيفي|سخني|نسخن|يقلب|نقلب|قلبي|يوضع|نضع|ضعي)\s/i;
+const bare = (l: string) => l.trim().replace(/^\s*(?:(?:step\s*)?[\d\u0660-\u0669]+\s*[.):\-\u2013\u2014]|[-\u2013\u2014\u2022*·▪])\s*/i, '').trim();
+const isStep = (l: string) => STEP_VERB.test(bare(l)) && bare(l).split(/\s+/).length >= 6;
+
+// Titles people write without a ":" ("التوبينج...", "Sauce").
+const TITLE_WORD = /^(?:for the |ل)?(topping|sauce|filling|frosting|dough|dressing|icing|glaze|التوبينج|الصوص|الصلصة|الحشو|الحشوة|العجينة|الكريمة|التزيين|للتزيين|التتبيلة)$/i;
+// A line with an amount or a measure in it ("علبه زبادي ١٧٠ جم", "كوب جزر") is an ingredient, never a title.
+const MEASURE = /\d|(?:^|\s)(علبه|علبة|كوب|كوباية|معلقه|معلقة|ملعقه|ملعقة|كيس|باكو|رشة|رشه|قالب|حبه|حبة|cup|cups|can|pack|pinch|tbsp|tsp)(?:\s|$)/i;
+
+/** The steps in the note (those under a "Method:" line, and sentences that are clearly steps), without their numbers or bullets. */
 export function noteSteps(note: string): string[] {
   const lines = note.split(/\r?\n/);
   const at = methodLine(lines);
-  if (at < 0) return [];
-  return lines.slice(at + 1).map((l) => l.replace(/^\s*(?:(?:step\s*)?[\d\u0660-\u0669]+\s*[.):\-\u2013\u2014]|[-\u2022*])\s*/i, '').trim().slice(0, 400)).filter(Boolean);
+  const inline = (at < 0 ? lines : lines.slice(0, at)).filter(isStep);
+  return [...inline, ...(at < 0 ? [] : lines.slice(at + 1))].map((l) => bare(l).slice(0, 400)).filter(Boolean);
 }
 
 /** The note without its method part (used once the steps have moved to the Steps page). */
 export function withoutSteps(note: string): string {
   const lines = note.split(/\r?\n/);
   const at = methodLine(lines);
-  return at < 0 ? note : lines.slice(0, at).join('\n').trimEnd();
+  return (at < 0 ? lines : lines.slice(0, at)).filter((l) => !isStep(l)).join('\n').trimEnd();
 }
 
 /** The recipe with these steps added after the ones already there. */
@@ -105,7 +115,7 @@ export function parseNote(note: string, index: FoodIndex): NoteItem[] {
   const all = end < 0 ? every : every.slice(0, end);
   all.forEach((raw, line) => {
     let s = raw.trim();
-    if (!s) return;
+    if (!s || isStep(s)) return;
     const head = s.match(/^[#*\s]*(.+?)\s*[:：]\s*$/);
     if (head) {
       section = head[1].replace(/[*#]+/g, '').trim().slice(0, 50);
@@ -114,7 +124,12 @@ export function parseNote(note: string, index: FoodIndex): NoteItem[] {
     // A short line with no amount, right above lines that start with an amount, is a section title even without a ":" ("Noodles and vegetables", "Stir-fry sauce").
     // A title can also be a real ingredient name ("Stir-fry sauce"), so a known name only counts as a title when it has 2+ words and 2+ amount lines follow it.
     const clean = s.replace(/^[-–—•*·▪#\s]+/, '');
-    if (clean && !readQuantity(clean).qty && clean.split(/\s+/).length <= 6 && clean.length <= 50) {
+    const title = clean.replace(/[\s.…:：*#]+$/g, '');
+    if (TITLE_WORD.test(title)) {
+      section = title.slice(0, 50);
+      return;
+    }
+    if (clean && !MEASURE.test(western(clean)) && !readQuantity(clean).qty && clean.split(/\s+/).length <= 6 && clean.length <= 50) {
       let follow = 0;
       for (const l of all.slice(line + 1)) {
         if (!l.trim()) continue;
