@@ -10,6 +10,32 @@ export function nameKey(name: string): string {
     .replace(/ى/g, 'ي');
 }
 
+// Names people use for the same area. Typing any one of them finds communities carrying any of the others.
+const AREA_NAMES = [
+  ['Heliopolis', 'مصر الجديدة', 'هليوبوليس', 'Masr al-Gadida', 'Masr el Gedida', 'Misr el Gedida'],
+  ['Fifth Settlement', '5th Settlement', 'التجمع الخامس', 'التجمع', 'Tagamoa', 'El Tagamoa', 'Tagamo3'],
+  ['Sheikh Zayed', 'الشيخ زايد', 'زايد', 'Zayed'],
+  ['6th of October', '6 October', 'October', '6 أكتوبر', '٦ أكتوبر', 'أكتوبر'],
+  ['Maadi', 'المعادي', 'معادي'],
+  ['Zamalek', 'الزمالك', 'زمالك'],
+  ['Nasr City', 'مدينة نصر', 'Madinet Nasr'],
+  ['Madinaty', 'مدينتي'],
+  ['Al Rehab', 'El Rehab', 'Rehab', 'الرحاب', 'رحاب'],
+  ['Mokattam', 'Moqattam', 'المقطم', 'مقطم'],
+  ['Downtown', 'وسط البلد', 'Wust el Balad', 'West el Balad'],
+  ['Dokki', 'Doki', 'الدقي', 'دقي'],
+  ['Mohandessin', 'Mohandeseen', 'Mohandiseen', 'المهندسين', 'مهندسين'],
+  ['Giza', 'Gizah', 'الجيزة', 'جيزة'],
+].map((names) => names.map(nameKey));
+
+/** Everything to look for when someone searches `q`: what they typed, plus the other names of that area. */
+export function searchKeys(q: string): string[] {
+  const k = nameKey(q);
+  if (k.length < 4) return [k];
+  const others = AREA_NAMES.filter((names) => names.some((n) => n.startsWith(k))).flat();
+  return [...new Set([k, ...others])];
+}
+
 function distance(a: string, b: string): number {
   const row = Array.from({ length: b.length + 1 }, (_, i) => i);
   for (let i = 1; i <= a.length; i++) {
