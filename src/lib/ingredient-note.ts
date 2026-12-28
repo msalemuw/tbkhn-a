@@ -78,7 +78,13 @@ const methodLine = (lines: string[]) => lines.findIndex((l) => METHOD.test(l.tri
 // A sentence that tells the cook what to do ("تخبز في فرن ساخن…", "Bake for 30 minutes in…") is a step, even without a "Method:" line.
 const STEP_VERB = /^(bake|mix|preheat|whisk|stir|pour|fry|boil|add|knead|تخبز|نخبز|اخبزي|يخلط|نخلط|اخلطي|تخلط|اضربي|نضرب|يضرب|يضاف|تضاف|نضيف|ضيفي|سخني|نسخن|يقلب|نقلب|قلبي|يوضع|نضع|ضعي)\s/i;
 const bare = (l: string) => l.trim().replace(/^\s*(?:(?:step\s*)?[\d\u0660-\u0669]+\s*[.):\-\u2013\u2014]|[-\u2013\u2014\u2022*·▪])\s*/i, '').trim();
-const isStep = (l: string) => STEP_VERB.test(bare(l)) && bare(l).split(/\s+/).length >= 6;
+const NUMBERED = /^\s*[\d\u0660-\u0669]+\s*[.)\-]\s+/;
+const isStep = (l: string) => {
+  const t = bare(l);
+  const words = t.split(/\s+/).length;
+  // Numbered sentences ("1. Prep the onions: thinly slice…") are steps too, unless what follows the number is an amount.
+  return (words >= 6 && STEP_VERB.test(t)) || (words >= 8 && NUMBERED.test(l) && !readQuantity(t).qty);
+};
 
 // Titles people write without a ":" ("التوبينج...", "Sauce").
 const TITLE_WORD = /^(?:for the |ل)?(topping|sauce|filling|frosting|dough|dressing|icing|glaze|التوبينج|الصوص|الصلصة|الحشو|الحشوة|العجينة|الكريمة|التزيين|للتزيين|التتبيلة)$/i;
