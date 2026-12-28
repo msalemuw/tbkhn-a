@@ -22,6 +22,7 @@ export type EventName =
   | 'crave_rating_updated'
   | 'crave_rating_removed'
   | 'crave_rating_failed'
+  | 'crave_results_seen'
   | 'unlike'
   | 'save'
   | 'unsave'
