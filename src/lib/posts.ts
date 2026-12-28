@@ -76,7 +76,12 @@ export async function fetchDish(id: string): Promise<Dish | null> {
   return data as unknown as Dish | null;
 }
 
+/** Area photos chosen by the founder live on the website: a path like "site:areas/x.jpg" is https://tabkheen-a.com/areas/x.jpg. */
+const SITE_PHOTO = /^site:(areas\/[a-z0-9-]+\.jpg)$/;
+
 export function mediaUrl(path: string | null): string | null {
+  const site = path ? SITE_PHOTO.exec(path) : null;
+  if (site) return `https://tabkheen-a.com/${site[1]}`;
   return path ? supabase.storage.from('media').getPublicUrl(path).data.publicUrl : null;
 }
 
