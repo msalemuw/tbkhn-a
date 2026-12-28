@@ -4,6 +4,7 @@ import { type Dish, fetchDishesBy, type Person } from '@/lib/posts';
 import { withoutBlocked } from '@/lib/blocks';
 import { supabase } from '@/lib/supabase';
 import { track } from '@/lib/track';
+import { nameKey } from './community-names';
 
 // Cook profile (design flow 12): who they are, follow, signature dishes, today's menu, reviews.
 
@@ -165,7 +166,8 @@ export type FoundCommunity = { id: string; name: string; kind: string; governora
 export async function searchCommunities(text: string): Promise<FoundCommunity[]> {
   const q = text.trim().replace(/[%,()*]/g, ' ').trim();
   let query = supabase.from('communities').select('id, name, kind, governorate, area').eq('status', 'approved').order('name').limit(q ? 30 : 300);
-  if (q) query = query.ilike('name', `%${q}%`);
+  // name_key ignores spaces and Arabic spelling variants (أ/ا, ة/ه, ى/ي), so “مصرالجديدة” finds “مصر الجديدة”.
+  if (q) query = query.ilike('name_key', `%${nameKey(q)}%`);
   const { data, error } = await query;
   if (error) throw error;
   return data ?? [];

@@ -13,6 +13,7 @@ import { fetchCommunitiesOf, type FoundCommunity, setMembership } from '@/lib/co
 import { fetchMyCommunities, mediaUrl } from '@/lib/posts';
 import { useSession } from '@/lib/session';
 import { Pressable } from '@/components/pressable';
+import { nameKey } from '@/lib/community-names';
 
 const KIND_LABEL: Record<string, string> = { area: 'Area', compound: 'Compound', club: 'Club', sahel: 'Sahel', school: 'School', work: 'Workplace', other: 'Community' };
 const KIND_ICON: Record<string, React.ComponentProps<typeof MaterialIcons>['name']> = {
@@ -87,7 +88,7 @@ export default function CommunitiesOf() {
         <ActivityIndicator color={colors.teal} style={{ marginTop: 20 }} />
       ) : (
         <FlatList keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag"
-          data={list.filter((c) => !q.trim() || c.name.toLowerCase().includes(q.trim().toLowerCase()))}
+          data={list.filter((c) => nameKey(c.name).includes(nameKey(q)))}
           keyExtractor={(c) => c.id}
           contentContainerStyle={{ paddingHorizontal: 22, paddingBottom: 30, paddingTop: 8 }}
           ListEmptyComponent={<Text style={styles.empty}>{q.trim() ? 'No community found.' : 'No communities yet.'}</Text>}
