@@ -27,6 +27,7 @@ const DAYS_AR = ['الأحد', 'الاتنين', 'التلات', 'الأربع',
 
 export const arPatterns: [RegExp, To][] = [
   [/^Rated ([1-5])\/5$/, (_, n) => `تم التقييم ${'٠١٢٣٤٥'[Number(n)]}/٥`],
+  [/^(\d+)% voted like you$/, '$1% صوّتوا زيك'],
   // Time and distance (format.ts)
   [/^Show (\d+) posts?$/, 'شوف $1 بوست'],
   [/^(\d+) selected$/, '$1 مختارة'],

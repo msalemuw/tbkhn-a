@@ -11,6 +11,8 @@ export const ar: Record<string, string> = {
   // Crave (dish rating)
   Crave: 'اشتهاء',
   'How much do you crave this?': 'نفسك تجرب الطبق ده قد إيه؟',
+  'Vote to see results': 'صوّت وشوف النتيجة',
+  'You’re the first to vote': 'أنت أول صوت',
   'Not for me': 'مش ذوقي',
   'Must try!': 'لازم أجربه!',
   'Couldn’t save. Try again': 'معرفناش نحفظ. جرّب تاني',

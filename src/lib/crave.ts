@@ -57,6 +57,22 @@ export async function setCrave(me: string, postId: string, rating: number | null
   }
 }
 
+const seen = new Set<string>();
+
+/** How everyone voted, as a count per level 1 to 5 (0114_crave_results.sql). Null until the member has voted, or if it cannot be read. */
+export async function fetchCraveResults(postId: string): Promise<number[] | null> {
+  const { data, error } = await supabase.rpc('crave_results', { p_post: postId });
+  const rows = (data ?? []) as { rating: number; votes: number }[];
+  if (error || !rows.length) return null;
+  const counts = [0, 0, 0, 0, 0];
+  for (const r of rows) counts[r.rating - 1] = r.votes;
+  if (!seen.has(postId)) {
+    seen.add(postId);
+    track('crave_results_seen', { type: 'post', id: postId });
+  }
+  return counts;
+}
+
 export function craveSwipe(postId: string, started: boolean) {
   track(started ? 'crave_swipe_started' : 'crave_swipe_cancelled', { type: 'post', id: postId });
 }

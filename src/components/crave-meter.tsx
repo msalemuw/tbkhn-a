@@ -6,7 +6,7 @@ import { Gesture, GestureDetector, GestureHandlerRootView } from 'react-native-g
 
 import { Text } from '@/components/text';
 import { colors, fonts } from '@/constants/theme';
-import { craveNow, craveSwipe, setCrave, subscribeCrave } from '@/lib/crave';
+import { craveNow, craveSwipe, fetchCraveResults, setCrave, subscribeCrave } from '@/lib/crave';
 import type { FeedPost } from '@/lib/feed';
 import { bump, done, tick } from '@/lib/haptics';
 import { isRTL } from '@/lib/i18n';
@@ -50,6 +50,10 @@ export function CraveMeter({ post }: { post: FeedPost }) {
   const [w, setW] = useState(0);
   const [trail, setTrail] = useState({ from: 0, to: 0 });
   const [reduce, setReduce] = useState(false);
+  // How everyone voted, shown only after this member votes. Kept with the post and vote it belongs to, as cards are reused.
+  const [fetched, setFetched] = useState<{ key: string; counts: number[] } | null>(null);
+  const voteKey = `${postId}:${saved}`;
+  const [fills] = useState(() => ICONS.map(() => new Animated.Value(0)));
 
   const g = noteOf(postId);
   const [scales] = useState(() => ICONS.map(() => new Animated.Value(1)));
@@ -84,6 +88,28 @@ export function CraveMeter({ post }: { post: FeedPost }) {
     loop.start();
     return () => loop.stop();
   }, [drag, reduce, bob]);
+
+  useEffect(() => {
+    if (!me || saved == null || me === post.author_id) return;
+    let live = true;
+    void fetchCraveResults(postId).then((counts) => {
+      if (live && counts) setFetched({ key: voteKey, counts });
+    });
+    return () => {
+      live = false;
+    };
+  }, [me, saved, postId, post.author_id, voteKey]);
+
+  const counts = saved != null && !pending && drag == null && fetched?.key === voteKey ? fetched.counts : null;
+  const total = counts ? counts.reduce((a, b) => a + b, 0) : 0;
+  const share = (i: number) => (counts && total ? Math.round((counts[i] * 100) / total) : 0);
+
+  // The bars rise when the results arrive.
+  useEffect(() => {
+    fills.forEach((f, i) => {
+      Animated.timing(f, { toValue: counts && total ? counts[i] / total : 0, duration: counts && !reduce ? 450 : 0, easing: Easing.out(Easing.cubic), useNativeDriver: false }).start();
+    });
+  }, [counts, total, reduce, fills]);
 
   const level = useCallback(
     (x: number) => {
@@ -161,7 +187,8 @@ export function CraveMeter({ post }: { post: FeedPost }) {
   if (!me || me === post.author_id) return null;
 
   const shown = drag ?? (pending ? pending.level : saved);
-  const label = failed ? 'Couldn’t save. Try again' : 'How much do you crave this?';
+  const label = failed ? 'Couldn’t save. Try again' : 'Vote to see results';
+  const result = counts && saved != null ? (total === 1 ? 'You’re the first to vote' : `${share(saved - 1)}% voted like you`) : null;
   const spanLeft = Math.min(trail.from, trail.to);
   const span = Math.abs(trail.to - trail.from);
 
@@ -175,7 +202,7 @@ export function CraveMeter({ post }: { post: FeedPost }) {
           {saved != null && !pending && !failed && drag == null ? (
             <>
               <Ionicons name="checkmark-circle" size={16} color={colors.teal} />
-              <Text style={styles.rated} numberOfLines={1}>{`Rated ${saved}/5`}</Text>
+              <Text style={styles.rated} numberOfLines={1}>{result ?? `Rated ${saved}/5`}</Text>
             </>
           ) : (
             <Text style={styles.promptText} numberOfLines={1}>{label}</Text>
@@ -198,10 +225,14 @@ export function CraveMeter({ post }: { post: FeedPost }) {
             else if (a === 'activate') void commit(null);
           }}>
           {ICONS.map((icon, i) => {
-            const on = shown != null && i + 1 <= shown;
+            const on = !counts && shown != null && i + 1 <= shown;
+            const mine = !!counts && saved === i + 1;
             const active = drag === i + 1;
             return (
-              <Animated.View key={i} style={[styles.cell, on && styles.cellOn, { transform: [{ scale: scales[i] }] }, active && styles.cellActive]}>
+              <Animated.View key={i} style={[styles.cell, on && styles.cellOn, mine && styles.cellMine, { transform: [{ scale: scales[i] }] }, active && styles.cellActive]}>
+                {counts ? (
+                  <Animated.View pointerEvents="none" style={[styles.fill, { height: fills[i].interpolate({ inputRange: [0, 1], outputRange: [0, CELL_H - 3] }) }]} />
+                ) : null}
                 {active ? (
                   <Animated.View pointerEvents="none" style={[styles.rays, { opacity: rays }]}>
                     <View style={[styles.ray, { transform: [{ rotate: '-28deg' }] }]} />
@@ -217,11 +248,19 @@ export function CraveMeter({ post }: { post: FeedPost }) {
           })}
         </View>
       </GestureDetector>
-      <View style={styles.trailBox} pointerEvents="none">
-        {span > 6 ? (
-          <Animated.View style={[styles.trail, { left: spanLeft, width: span, opacity: trailOpacity }]} />
-        ) : null}
-      </View>
+      {counts ? (
+        <View style={styles.shares}>
+          {ICONS.map((_, i) => (
+            <Text key={i} style={[styles.share, saved === i + 1 && styles.shareMine]}>{`${share(i)}%`}</Text>
+          ))}
+        </View>
+      ) : (
+        <View style={styles.trailBox} pointerEvents="none">
+          {span > 6 ? (
+            <Animated.View style={[styles.trail, { left: spanLeft, width: span, opacity: trailOpacity }]} />
+          ) : null}
+        </View>
+      )}
       <View style={styles.ends}>
         <Text style={styles.end}>Not for me</Text>
         <Text style={styles.end}>Must try!</Text>
@@ -251,6 +290,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   cellOn: { backgroundColor: colors.yellow, borderColor: colors.yellow },
+  cellMine: { borderColor: colors.navy, borderWidth: 2 },
+  fill: { position: 'absolute', left: 0, right: 0, bottom: 0, borderRadius: 12, backgroundColor: colors.yellow },
+  shares: { flexDirection: 'row', gap: GAP, height: 16, marginTop: 0 },
+  share: { flex: 1, textAlign: 'center', fontFamily: fonts.regular, fontSize: 12, color: colors.muted },
+  shareMine: { fontFamily: fonts.bold, color: colors.navy },
   cellActive: { zIndex: 2, shadowColor: colors.yellow, shadowOpacity: 0.55, shadowRadius: 9, shadowOffset: { width: 0, height: 0 }, elevation: 3 },
   icon: { width: 40, height: 40 },
   rays: { position: 'absolute', top: -9, flexDirection: 'row', alignItems: 'flex-end', gap: 7 },
